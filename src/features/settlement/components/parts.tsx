@@ -77,7 +77,18 @@ export function Quiet({
 }
 
 /** The sticky line at the bottom of each step: figures on the left, one main button on the right. */
-export function Dock({ children, actions, testId }: { children?: ReactNode; actions: ReactNode; testId?: string }) {
+export function Dock({
+  children,
+  actions,
+  testId,
+  wrapActions = false,
+}: {
+  children?: ReactNode;
+  actions: ReactNode;
+  testId?: string;
+  /** Several actions: let them wrap under the figures on a phone instead of running off the side. */
+  wrapActions?: boolean;
+}) {
   return (
     <Box
       data-testid={testId}
@@ -93,14 +104,25 @@ export function Dock({ children, actions, testId }: { children?: ReactNode; acti
         display: "flex",
         alignItems: "center",
         gap: { xs: 1.5, sm: 3 },
-        flexWrap: { xs: "nowrap", sm: "wrap" },
+        flexWrap: wrapActions ? "wrap" : { xs: "nowrap", sm: "wrap" },
         mt: "auto",
       }}
     >
       <Box sx={{ display: "flex", alignItems: "baseline", gap: { xs: 1.5, sm: 3 }, flexWrap: "wrap", minWidth: 0, flex: 1 }}>
         {children}
       </Box>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          gap: 1,
+          flexShrink: wrapActions ? 1 : 0,
+          minWidth: 0,
+          flexWrap: "wrap",
+          justifyContent: "flex-end",
+          ...(wrapActions ? { flexBasis: { xs: "100%", md: "auto" } } : {}),
+        }}
+      >
         {actions}
       </Box>
     </Box>

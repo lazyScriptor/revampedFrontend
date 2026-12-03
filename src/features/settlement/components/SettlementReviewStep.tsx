@@ -170,6 +170,7 @@ export function SettlementReviewStep(p: SettlementReviewStepProps) {
       {p.saved ? (
         <Dock
           testId="settlement-after-save-dock"
+          wrapActions
           actions={
             <>
               <Button variant="outlined" onClick={p.onOpenReceipt} data-testid="settlement-open-receipt-btn">

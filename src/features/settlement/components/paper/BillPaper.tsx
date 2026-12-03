@@ -507,7 +507,7 @@ function FigureRow({
         ) : null}
       </Box>
       <Box component="b" sx={{ ml: "auto", font: `500 13px ${MONO}`, whiteSpace: "nowrap", color: "text.primary", ...NUM }}>
-        {changed && !mark ? <Was>{fmtAmount(was!)}</Was> : null}
+        {changed && !mark && !near0(was!) ? <Was>{fmtAmount(was!)}</Was> : null}
         {changed || mark ? <Highlight>{fmtAmount(value)}</Highlight> : fmtAmount(value)}
       </Box>
     </>
