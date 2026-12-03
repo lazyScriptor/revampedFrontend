@@ -7,8 +7,8 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  GlobalStyles,
   IconButton,
-  Paper,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -16,287 +16,160 @@ import {
   useTheme,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import PrintIcon from "@mui/icons-material/Print";
-import WhatsAppIcon from "@mui/icons-material/WhatsApp";
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { formatDisplayDate } from "@/lib/dates";
-import type { SettlementCommitResponse } from "../types";
+import type { SavedSettlement } from "../types";
+import { MONO, NUM, billNo, fmtLkr, machineName } from "../lib/format";
+import { changeLabel } from "../lib/changeLabel";
 
 interface SettlementReceiptDialogProps {
   open: boolean;
   onClose: () => void;
-  settlement: SettlementCommitResponse | null;
-  customerPhone?: string | null;
+  settlement: SavedSettlement | null;
 }
 
-const fmtLkr = (n: number) =>
-  `Rs ${Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-
-export function buildSettlementWhatsAppText(
-  settlement: SettlementCommitResponse,
-  lang: "en" | "si" = "en",
-): string {
+/** The WhatsApp message: the same before → after as the receipt, from the normalised reply. */
+export function buildSettlementWhatsAppText(s: SavedSettlement, t: TFunction, lang: "en" | "si" = "en"): string {
+  const o = { lng: lang };
   const lines: string[] = [];
-  lines.push(
-    lang === "si"
-      ? `*GearGrid ගෙවීම් සහ ආපසු භාරදීම් රිසිට්පත #S-${settlement.settlement_id}*`
-      : `*GearGrid Settlement Receipt #S-${settlement.settlement_id}*`,
-  );
-  lines.push(`${settlement.customer_name} · ${formatDisplayDate(settlement.settled_at)}`);
+  lines.push(`*${t("settlement.receipt.header", o)} #S-${s.settlement_id}*`);
+  lines.push(`${s.customer_name} · ${formatDisplayDate(s.settled_at)}`);
   lines.push("");
-  lines.push(
-    lang === "si"
-      ? `හිඟ මුදල: ~${fmtLkr(settlement.totals.owed_before)}~ → *${fmtLkr(settlement.totals.owed_after)}*`
-      : `Owed: ~${fmtLkr(settlement.totals.owed_before)}~ → *${fmtLkr(settlement.totals.owed_after)}*`,
-  );
-  lines.push(
-    lang === "si"
-      ? `පිටත ඇති යන්ත්‍ර: ~${settlement.totals.machines_out_before}~ → *${settlement.totals.machines_out_after}*`
-      : `Machines out: ~${settlement.totals.machines_out_before}~ → *${settlement.totals.machines_out_after}*`,
-  );
+  lines.push(`${t("settlement.receipt.owed", o)} ~${fmtLkr(s.totals.owed_before)}~ → *${fmtLkr(s.totals.owed_after)}*`);
+  if (s.totals.machines_out_before !== s.totals.machines_out_after) {
+    lines.push(`${t("settlement.receipt.machinesOut", o)} ~${s.totals.machines_out_before}~ → *${s.totals.machines_out_after}*`);
+  }
   lines.push("");
-
-  for (const bill of settlement.bills.filter((b) => b.changed)) {
-    lines.push(`• *INV-${bill.invoice_id}*: ~${fmtLkr(bill.before.balance)}~ → *${fmtLkr(bill.after.balance)}*`);
-    for (const ch of bill.changes || []) {
-      const lbl = lang === "si" && ch.label_si ? ch.label_si : ch.label_en;
-      if (lbl) lines.push(`   - ${lbl}`);
-    }
-    for (const ml of bill.lines || []) {
-      if (ml.returned_qty > 0) {
-        const mName = lang === "si" && ml.equipment_name_si ? ml.equipment_name_si : ml.equipment_name;
-        lines.push(`   - ${mName}: ~${ml.out_before}~ → *${ml.out_after} out* (${ml.returned_qty} back)`);
-      }
+  for (const b of s.bills.filter((x) => x.changed)) {
+    lines.push(`• *${billNo(b.invoice_id)}* ~${fmtLkr(b.before.balance)}~ → *${fmtLkr(b.after.balance)}*`);
+    for (const c of b.changes) lines.push(`   - ${changeLabel(t, c, lang)}`);
+    for (const l of b.lines.filter((x) => x.returned_qty > 0)) {
+      lines.push(`   - ${machineName(l, lang)}: ${t("settlement.paper.outFromTo", { ...o, from: l.out_before, to: l.out_after })}`);
     }
   }
-
-  const summary = lang === "si" ? settlement.summary?.si : settlement.summary?.en;
-  if (summary) {
+  if (s.totals.leftover_amount > 0) {
     lines.push("");
-    lines.push(summary);
+    lines.push(
+      s.totals.leftover_mode === "credit"
+        ? t("settlement.receipt.keptCredit", { ...o, amount: fmtLkr(s.totals.leftover_amount) })
+        : t("settlement.receipt.changeGiven", { ...o, amount: fmtLkr(s.totals.leftover_amount) }),
+    );
   }
   return lines.join("\n");
 }
 
-export function SettlementReceiptDialog({
-  open,
-  onClose,
-  settlement,
-  customerPhone,
-}: SettlementReceiptDialogProps) {
+export function openWhatsApp(phone: string | null | undefined, text: string) {
+  const digits = String(phone || "").replace(/\D/g, "");
+  const normalized = digits.startsWith("0") ? `94${digits.slice(1)}` : digits;
+  const url = normalized ? `https://wa.me/${normalized}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+export function SettlementReceiptDialog({ open, onClose, settlement }: SettlementReceiptDialogProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const [format, setFormat] = useState<"thermal" | "a4">("thermal");
-  const [lang, setLang] = useState<"en" | "si">(
-    i18n.language?.startsWith("si") ? "si" : "en",
-  );
-  const [copied, setCopied] = useState(false);
-
-  const changedBills = useMemo(
-    () => (settlement?.bills ?? []).filter((b) => b.changed),
-    [settlement],
-  );
-
-  const whatsappText = useMemo(
-    () => (settlement ? buildSettlementWhatsAppText(settlement, lang) : ""),
-    [settlement, lang],
-  );
-
+  const [lang, setLang] = useState<"en" | "si">(i18n.language?.startsWith("si") ? "si" : "en");
+  const changed = useMemo(() => (settlement?.bills ?? []).filter((b) => b.changed), [settlement]);
   if (!settlement) return null;
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handleOpenWhatsApp = () => {
-    const digits = String(customerPhone || "").replace(/\D/g, "");
-    const normalized = digits.startsWith("0") ? `94${digits.slice(1)}` : digits;
-    const url = normalized
-      ? `https://wa.me/${normalized}?text=${encodeURIComponent(whatsappText)}`
-      : `https://wa.me/?text=${encodeURIComponent(whatsappText)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const handleCopyWhatsApp = async () => {
-    try {
-      await navigator.clipboard.writeText(whatsappText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // ignore
-    }
-  };
+  const o = { lng: lang };
+  const s = settlement;
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      maxWidth={format === "a4" ? "md" : "sm"}
-      fullWidth
-      fullScreen={isMobile}
-      slotProps={{ paper: { sx: { borderRadius: isMobile ? 0 : 3 } } }}
-    >
-      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-        <Typography component="span" variant="subtitle1" sx={{ fontWeight: 900 }}>
-          {t("settlement.receipt.title", {
-            id: settlement.settlement_id,
-            defaultValue: `Settlement Receipt #S-${settlement.settlement_id}`,
-          })}
-        </Typography>
-        <IconButton size="small" onClick={onClose} aria-label={t("common.close", "Close")}>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth fullScreen={isMobile} slotProps={{ paper: { sx: { borderRadius: isMobile ? 0 : "12px" } } }}>
+      {/* Print only the receipt, not the page behind the dialog. */}
+      {open && (
+        <GlobalStyles
+          styles={{
+            "@media print": {
+              "body *": { visibility: "hidden !important" },
+              "#printable-settlement-receipt, #printable-settlement-receipt *": { visibility: "visible !important" },
+              "#printable-settlement-receipt": {
+                position: "fixed !important",
+                left: "0 !important",
+                top: "0 !important",
+                width: "72mm !important",
+                margin: "0 !important",
+                boxShadow: "none !important",
+                border: "0 !important",
+              },
+              "@page": { margin: "4mm" },
+            },
+          }}
+        />
+      )}
+      <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, fontWeight: 700, fontSize: 17 }}>
+        {t("settlement.receipt.title", { id: s.settlement_id })}
+        <IconButton size="small" onClick={onClose} aria-label={t("settlement.receipt.close")}>
           <CloseIcon />
         </IconButton>
       </DialogTitle>
-
       <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        {/* Format & Language controls */}
-        <Box sx={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
-          <ToggleButtonGroup
-            size="small"
-            exclusive
-            value={format}
-            onChange={(_, v) => v && setFormat(v)}
-          >
-            <ToggleButton value="thermal">{t("settlement.receipt.thermal", "Thermal (80mm)")}</ToggleButton>
-            <ToggleButton value="a4">{t("settlement.receipt.a4", "A4")}</ToggleButton>
-          </ToggleButtonGroup>
+        <ToggleButtonGroup size="small" exclusive value={lang} onChange={(_, v) => v && setLang(v)} sx={{ alignSelf: "flex-start" }}>
+          <ToggleButton value="en">English</ToggleButton>
+          <ToggleButton value="si">සිංහල</ToggleButton>
+        </ToggleButtonGroup>
 
-          <ToggleButtonGroup
-            size="small"
-            exclusive
-            value={lang}
-            onChange={(_, v) => v && setLang(v)}
-          >
-            <ToggleButton value="en">English</ToggleButton>
-            <ToggleButton value="si">සිංහල</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-
-        {/* Printable Before -> After Receipt */}
-        <Paper
+        <Box
           id="printable-settlement-receipt"
           data-testid="settlement-receipt-preview"
-          variant="outlined"
-          sx={{
-            p: format === "thermal" ? 2 : 3,
-            mx: "auto",
-            width: format === "thermal" ? 320 : "100%",
-            bgcolor: "#ffffff",
-            color: "#0f172a",
-            fontFamily: format === "thermal" ? "'JetBrains Mono', monospace" : "inherit",
-          }}
+          sx={{ p: 2, mx: "auto", width: "100%", maxWidth: 320, bgcolor: "#ffffff", color: "#0f172a", border: 1, borderColor: "divider", fontFamily: MONO, fontSize: 12.5, lineHeight: 1.5, ...NUM }}
         >
-          <Typography variant="subtitle2" sx={{ fontWeight: 900, textAlign: "center" }}>
-            {t("settlement.receipt.header", { lng: lang, defaultValue: "CUSTOMER SETTLEMENT" })} #S-{settlement.settlement_id}
+          <Typography sx={{ fontWeight: 700, textAlign: "center", fontFamily: "inherit", fontSize: 13 }}>
+            {t("settlement.receipt.header", o)} #S-{s.settlement_id}
           </Typography>
-          <Typography variant="caption" sx={{ display: "block", textAlign: "center", color: "#475569", fontVariantNumeric: "tabular-nums" }}>
-            {settlement.customer_name} · {formatDisplayDate(settlement.settled_at)}
+          <Typography sx={{ textAlign: "center", color: "#475569", fontFamily: "inherit", fontSize: 12.5 }}>
+            {s.customer_name} · {formatDisplayDate(s.settled_at)}
           </Typography>
-
-          <Divider sx={{ my: 1.25 }} />
-
-          {/* Totals strip before -> after */}
-          <Box sx={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 1, fontSize: "0.82rem", fontVariantNumeric: "tabular-nums" }}>
-            <Box>
-              <span>{lang === "si" ? "හිඟ මුදල:" : "Owed:"} </span>
-              <span style={{ textDecoration: "line-through", color: "#64748b" }}>
-                {fmtLkr(settlement.totals.owed_before)}
-              </span>{" "}
-              <strong>→ {fmtLkr(settlement.totals.owed_after)}</strong>
-            </Box>
-            <Box>
-              <span>{lang === "si" ? "යන්ත්‍ර:" : "Machines:"} </span>
-              <span style={{ textDecoration: "line-through", color: "#64748b" }}>
-                {settlement.totals.machines_out_before}
-              </span>{" "}
-              <strong>→ {settlement.totals.machines_out_after}</strong>
-            </Box>
-          </Box>
-
-          <Divider sx={{ my: 1.25 }} />
-
-          {/* Changed bills in same before -> after layout */}
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
-            {changedBills.map((bill) => (
-              <Box key={bill.invoice_id} sx={{ pb: 1, borderBottom: "1px dashed #cbd5e1" }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", fontVariantNumeric: "tabular-nums" }}>
-                  <strong style={{ fontSize: "0.82rem" }}>INV-{bill.invoice_id}</strong>
-                  <span style={{ fontSize: "0.82rem" }}>
-                    <span style={{ textDecoration: "line-through", color: "#64748b" }}>
-                      {fmtLkr(bill.before.balance)}
-                    </span>{" "}
-                    → <strong>{fmtLkr(bill.after.balance)}</strong>
-                  </span>
-                </Box>
-                {(bill.changes || []).map((ch, idx) => (
-                  <Typography key={idx} variant="caption" sx={{ display: "block", color: "#334155" }}>
-                    • {lang === "si" && ch.label_si ? ch.label_si : ch.label_en}
-                  </Typography>
+          <Divider sx={{ my: 1, borderColor: "#0f172a" }} />
+          <Row label={t("settlement.receipt.owed", o)} was={fmtLkr(s.totals.owed_before)} now={fmtLkr(s.totals.owed_after)} />
+          {s.totals.machines_out_before !== s.totals.machines_out_after && (
+            <Row label={t("settlement.receipt.machinesOut", o)} was={String(s.totals.machines_out_before)} now={String(s.totals.machines_out_after)} />
+          )}
+          <Divider sx={{ my: 1, borderStyle: "dashed" }} />
+          {changed.map((b) => (
+            <Box key={b.invoice_id} sx={{ pb: 1, mb: 1, borderBottom: "1px dashed #cbd5e1" }}>
+              <Row label={billNo(b.invoice_id)} was={fmtLkr(b.before.balance)} now={fmtLkr(b.after.balance)} bold />
+              {b.changes.map((c, i) => (
+                <div key={i}>· {changeLabel(t, c, lang)}</div>
+              ))}
+              {b.lines
+                .filter((l) => l.returned_qty > 0)
+                .map((l) => (
+                  <div key={l.line_id}>
+                    · {machineName(l, lang)}: {t("settlement.paper.outFromTo", { ...o, from: l.out_before, to: l.out_after })}
+                  </div>
                 ))}
-                {(bill.lines || [])
-                  .filter((l) => l.returned_qty > 0)
-                  .map((l) => (
-                    <Typography key={l.invoice_line_id} variant="caption" sx={{ display: "block", color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>
-                      {lang === "si" && l.equipment_name_si ? l.equipment_name_si : l.equipment_name}:{" "}
-                      <span style={{ textDecoration: "line-through" }}>{l.out_before} out</span> →{" "}
-                      <strong>{l.out_after} out</strong>
-                    </Typography>
-                  ))}
-              </Box>
-            ))}
-          </Box>
-
-          <Typography variant="caption" sx={{ display: "block", mt: 1.25, color: "#334155" }}>
-            {lang === "si" ? settlement.summary?.si : settlement.summary?.en}
-          </Typography>
-        </Paper>
-
-        {/* WhatsApp preview */}
-        <Box>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: "block", mb: 0.5 }}>
-            {t("settlement.receipt.whatsappPreview", "WhatsApp message (same before → after layout)")}
-          </Typography>
-          <Paper
-            variant="outlined"
-            sx={{ p: 1.25, borderRadius: 2, fontSize: "0.78rem", whiteSpace: "pre-wrap", fontFamily: "monospace" }}
-          >
-            {whatsappText}
-          </Paper>
+            </Box>
+          ))}
+          {s.totals.leftover_amount > 0 && (
+            <div>
+              {s.totals.leftover_mode === "credit"
+                ? t("settlement.receipt.keptCredit", { ...o, amount: fmtLkr(s.totals.leftover_amount) })
+                : t("settlement.receipt.changeGiven", { ...o, amount: fmtLkr(s.totals.leftover_amount) })}
+            </div>
+          )}
         </Box>
       </DialogContent>
-
-      <DialogActions sx={{ px: 2.5, py: 1.5, flexWrap: "wrap", gap: 1 }}>
-        <Button
-          size="small"
-          variant="outlined"
-          startIcon={<ContentCopyIcon fontSize="small" />}
-          onClick={handleCopyWhatsApp}
-          sx={{ textTransform: "none", fontWeight: 700 }}
-        >
-          {copied ? t("common.copied", "Copied") : t("settlement.receipt.copyWhatsApp", "Copy WhatsApp")}
-        </Button>
-        <Button
-          size="small"
-          variant="outlined"
-          color="success"
-          startIcon={<WhatsAppIcon fontSize="small" />}
-          onClick={handleOpenWhatsApp}
-          sx={{ textTransform: "none", fontWeight: 700 }}
-        >
-          {t("settlement.receipt.sendWhatsApp", "Send WhatsApp")}
-        </Button>
-        <Button
-          size="small"
-          variant="contained"
-          startIcon={<PrintIcon fontSize="small" />}
-          onClick={handlePrint}
-          sx={{ textTransform: "none", fontWeight: 800 }}
-        >
-          {t("settlement.receipt.print", "Print")}
+      <DialogActions sx={{ px: 2.5, py: 1.5 }}>
+        <Button onClick={onClose}>{t("settlement.receipt.close")}</Button>
+        <Button variant="contained" onClick={() => window.print()} data-testid="settlement-print-btn">
+          {t("settlement.receipt.print")}
         </Button>
       </DialogActions>
     </Dialog>
+  );
+}
+
+function Row({ label, was, now, bold = false }: { label: string; was: string; now: string; bold?: boolean }) {
+  return (
+    <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, fontWeight: bold ? 700 : 400 }}>
+      <span>{label}</span>
+      <span>
+        {was !== now && <span style={{ textDecoration: "line-through", color: "#64748b", marginRight: 6 }}>{was}</span>}
+        <strong>{now}</strong>
+      </span>
+    </Box>
   );
 }

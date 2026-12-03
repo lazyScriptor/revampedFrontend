@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Paper, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { todayLocalStr } from "@/lib/dates";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useInvoiceDetails } from "@/features/invoices/hooks/useInvoiceHooks";
 import { ReadOnlyInvoiceModal } from "@/features/invoices/components/ReadOnlyInvoiceModal";
+import { isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
 import {
   useCommitSettlement,
@@ -12,29 +13,32 @@ import {
   useCustomerOpenBills,
   useDebouncedSettlementPreview,
   useSettlementOverview,
-  useSettlementViewPrefs,
 } from "../hooks/useSettlementHooks";
+import { conflictPreviewOf } from "../api/normalizeSettlement";
 import type {
   LeftoverMode,
   OpenBillsDatePreset,
   OpenBillsFilter,
   OpenBillsSort,
+  PreviewBill,
   QueueRule,
-  SettlementCommitResponse,
+  SavedSettlement,
   SettlementDiscountInput,
   SettlementPaymentInput,
+  SettlementPreview,
   SettlementPreviewRequest,
-  SettlementPreviewResponse,
   SettlementReturnInput,
   SplitRule,
 } from "../types";
+import { shareMoney, splitEvenly } from "../lib/shareMoney";
+import { billNo, fmtLkr, machineName } from "../lib/format";
 import { SettlementStepBar, type SettlementStep } from "./SettlementStepBar";
-import { SettlementViewMenu } from "./SettlementViewMenu";
-import { SettlementCustomerStep } from "./SettlementCustomerStep";
-import { SettlementBillsStep } from "./SettlementBillsStep";
-import { SettlementMachinesStep } from "./SettlementMachinesStep";
-import { SettlementPaymentStep } from "./SettlementPaymentStep";
+import { SettlementCustomerStep, getCustomerDisplayName } from "./SettlementCustomerStep";
+import { SettlementBillsStep, type SettledOpenBill } from "./SettlementBillsStep";
+import { SettlementMachinesStep, type MachineRow, type ReturnDraft } from "./SettlementMachinesStep";
+import { SettlementPaymentStep, type PaymentBillView, type SecondMethod } from "./SettlementPaymentStep";
 import { SettlementReviewStep } from "./SettlementReviewStep";
+import { SettlementReceiptDialog, buildSettlementWhatsAppText, openWhatsApp } from "./SettlementReceiptDialog";
 
 interface CustomerSettlementViewProps {
   initialCustomerId?: number;
@@ -46,95 +50,121 @@ const makeIdempotencyKey = () =>
     ? `settle-${crypto.randomUUID()}`
     : `settle-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-export function CustomerSettlementView({
-  initialCustomerId,
-  showToast,
-}: CustomerSettlementViewProps) {
-  const { t } = useTranslation();
+const near0 = (n: number) => Math.abs(n) < 0.005;
+
+/** Damaged units go on the placed lines in order. */
+const toReturnsInput = (returns: Record<number, ReturnDraft>): SettlementReturnInput[] =>
+  Object.entries(returns)
+    .filter(([, d]) => d.qty > 0)
+    .map(([eq, d]) => {
+      const out: SettlementReturnInput = { equipment_id: Number(eq), qty: d.qty, damaged_qty: Math.min(d.damaged, d.qty) };
+      if (d.placement) {
+        let bad = out.damaged_qty;
+        const placement = Object.entries(d.placement)
+          .filter(([, q]) => q > 0)
+          .map(([line, q]) => {
+            const dq = Math.min(bad, q);
+            bad -= dq;
+            return { invoice_line_id: Number(line), qty: q, damaged_qty: dq };
+          });
+        if (placement.reduce((s, x) => s + x.qty, 0) === d.qty) out.placement = placement;
+      }
+      return out;
+    });
+
+export function CustomerSettlementView({ initialCustomerId, showToast }: CustomerSettlementViewProps) {
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("lg"));
-  const userId = useAuthStore((s) => (s.user as any)?.user_id ?? s.user?.id ?? null);
-  const { prefs, updatePrefs, resetPrefs } = useSettlementViewPrefs(userId);
+  const canDiscount = useAuthStore((s) => (typeof s.hasPermission === "function" ? s.hasPermission("inventory_permission") : false));
 
   const [customerId, setCustomerId] = useState<number | null>(initialCustomerId ?? null);
   const [activeStep, setActiveStep] = useState<SettlementStep>(initialCustomerId ? 2 : 1);
 
-  useEffect(() => {
-    if (initialCustomerId && initialCustomerId !== customerId) {
-      setCustomerId(initialCustomerId);
-      setActiveStep(2);
-    }
-  }, [initialCustomerId]);
-
-  // Step 2 state: filters, sort, pagination, picked bills
-  const [filter, setFilter] = useState<OpenBillsFilter>(prefs.defaultFilter);
+  // Bills
+  const [filter, setFilter] = useState<OpenBillsFilter>("payment_due");
   const [datePreset, setDatePreset] = useState<OpenBillsDatePreset>("all");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [equipmentFilterId, setEquipmentFilterId] = useState<number | null>(null);
   const [sort, setSort] = useState<OpenBillsSort>("oldest");
-  const [page, setPage] = useState(1);
   const [pickedIds, setPickedIds] = useState<number[]>([]);
-  const [undoPickIds, setUndoPickIds] = useState<number[]>([]);
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Side panel bill detail
+  const [notice, setNotice] = useState<string | null>(null);
   const [detailInvoiceId, setDetailInvoiceId] = useState<number | null>(null);
   const { data: detailInvoice } = useInvoiceDetails(detailInvoiceId);
 
-  // Step 3 state: returns & return date
-  const [returns, setReturns] = useState<SettlementReturnInput[]>([]);
-  const [returnDate, setReturnDate] = useState<string>(todayLocalStr());
+  // Machines
+  const [returns, setReturns] = useState<Record<number, ReturnDraft>>({});
+  const [returnDate, setReturnDate] = useState(todayLocalStr());
   const [returnDateReason, setReturnDateReason] = useState<ReasonValue | null>(null);
-  const [splitRule, setSplitRule] = useState<SplitRule>(prefs.defaultSplitRule);
+  const [splitRule, setSplitRule] = useState<SplitRule>("oldest_first");
 
-  // Step 4 state: payments, wallet, leftover, queue, discounts
-  const [payments, setPayments] = useState<SettlementPaymentInput[]>([
-    { amount: 0, method: "Cash", payment_date: todayLocalStr() },
-  ]);
-  const [useWalletAmount, setUseWalletAmount] = useState<number>(0);
-  const [leftoverMode, setLeftoverMode] = useState<LeftoverMode>("credit");
-  const [queueOrder, setQueueOrder] = useState<number[]>([]);
-  const [queueRule, setQueueRule] = useState<QueueRule>(prefs.defaultQueueRule);
-  const [billAmounts, setBillAmounts] = useState<Record<number, number>>({});
-  const [discounts, setDiscounts] = useState<SettlementDiscountInput[]>([]);
+  // Payment
+  const [typed, setTyped] = useState<number | null>(null);
+  const [pins, setPins] = useState<Record<number, number>>({});
+  const [method, setMethod] = useState<string>("Cash");
+  const [second, setSecond] = useState<SecondMethod | null>(null);
+  const [payDate, setPayDate] = useState(todayLocalStr());
+  const [payDateReason, setPayDateReason] = useState<ReasonValue | null>(null);
+  const [useWallet, setUseWallet] = useState(false);
+  const [leftoverMode, setLeftoverMode] = useState<LeftoverMode>("change");
+  const [queueOrder, setQueueOrder] = useState<number[] | null>(null);
+  const [queueRule, setQueueRule] = useState<QueueRule>("returned_first");
+  const [discounts, setDiscounts] = useState<Record<number, SettlementDiscountInput>>({});
 
-  // Step 5 state: save, idempotency, 409 conflict, post-save
-  const idempotencyKeyRef = useRef<string>(makeIdempotencyKey());
-  const [savedSettlement, setSavedSettlement] = useState<SettlementCommitResponse | null>(null);
-  const [conflictPreview, setConflictPreview] = useState<SettlementPreviewResponse | null>(null);
+  // Save
+  const idempotencyKeyRef = useRef(makeIdempotencyKey());
+  const [saved, setSaved] = useState<SavedSettlement | null>(null);
+  const [moved, setMoved] = useState<Record<number, string>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [completedBillIds, setCompletedBillIds] = useState<number[]>([]);
+  const [completedIds, setCompletedIds] = useState<number[]>([]);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [askIdCard, setAskIdCard] = useState<SettledOpenBill | null>(null);
 
-  // Reset settlement draft when customer changes
-  const handleSelectCustomer = (nextId: number | null) => {
-    setCustomerId(nextId);
+  const resetDraft = useCallback(() => {
     setPickedIds([]);
-    setUndoPickIds([]);
-    setReturns([]);
+    setNotice(null);
+    setReturns({});
     setReturnDate(todayLocalStr());
     setReturnDateReason(null);
-    setPayments([{ amount: 0, method: "Cash", payment_date: todayLocalStr() }]);
-    setUseWalletAmount(0);
-    setLeftoverMode("credit");
-    setQueueOrder([]);
-    setBillAmounts({});
-    setDiscounts([]);
-    setSavedSettlement(null);
-    setConflictPreview(null);
+    setSplitRule("oldest_first");
+    setTyped(null);
+    setPins({});
+    setMethod("Cash");
+    setSecond(null);
+    setPayDate(todayLocalStr());
+    setPayDateReason(null);
+    setUseWallet(false);
+    setLeftoverMode("change");
+    setQueueOrder(null);
+    setQueueRule("returned_first");
+    setDiscounts({});
+    setSaved(null);
+    setMoved({});
     setSaveError(null);
-    setCompletedBillIds([]);
+    setCompletedIds([]);
+    setReceiptOpen(false);
     idempotencyKeyRef.current = makeIdempotencyKey();
-    if (nextId) {
-      setActiveStep(2);
-    } else {
-      setActiveStep(1);
-    }
-  };
+  }, []);
 
-  // Queries
+  const handleSelectCustomer = useCallback(
+    (nextId: number | null) => {
+      resetDraft();
+      setBasePreview(null);
+      setCustomerId(nextId);
+      setActiveStep(nextId ? 2 : 1);
+    },
+    [resetDraft],
+  );
+
+  useEffect(() => {
+    if (initialCustomerId && initialCustomerId !== customerId) handleSelectCustomer(initialCustomerId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCustomerId]);
+
+  // ── Queries ──
   const { data: overview, isLoading: overviewLoading } = useSettlementOverview(customerId);
-  const openBillsQueryParams = useMemo(
+  const openParams = useMemo(
     () => ({
       filter,
       date_preset: datePreset,
@@ -142,344 +172,473 @@ export function CustomerSettlementView({
       ...(datePreset === "custom" && customTo ? { to: customTo } : {}),
       ...(equipmentFilterId ? { equipment_id: equipmentFilterId } : {}),
       sort,
-      page,
       limit: 30,
     }),
-    [filter, datePreset, customFrom, customTo, equipmentFilterId, sort, page],
+    [filter, datePreset, customFrom, customTo, equipmentFilterId, sort],
   );
-  const { data: openBillsData, isLoading: billsLoading, isFetching: billsFetching } =
-    useCustomerOpenBills(customerId, openBillsQueryParams);
+  const open = useCustomerOpenBills(customerId, openParams);
+  const credit = overview?.customer.deposit_balance ?? 0;
+  const ageDays = useMemo(() => Object.fromEntries((overview?.bills_bar ?? []).map((b) => [b.invoice_id, b.age_days])), [overview]);
 
-  const bills = openBillsData?.bills ?? [];
-  const totalPages = openBillsData?.total_pages ?? 1;
+  // ── The preview we last got back (bills, owed now, order, lines). Kept while a newer one loads. ──
+  const [basePreview, setBasePreview] = useState<SettlementPreview | null>(null);
+  const allBills: PreviewBill[] = useMemo(() => basePreview?.bills ?? [], [basePreview]);
 
-  // Preview payload sent to server (no client-side rental maths!)
-  const previewRequest = useMemo<SettlementPreviewRequest | null>(() => {
-    if (!customerId) return null;
-    const todayStr = todayLocalStr();
-    const activePayments = payments.filter((p) => Number(p.amount) > 0);
-    const hasReturns = returns.some((r) => r.qty > 0);
-    const hasDiscounts = discounts.length > 0;
-    const hasWallet = useWalletAmount > 0;
-    if (!hasReturns && activePayments.length === 0 && !hasDiscounts && !hasWallet && activeStep < 4) {
-      return null;
+  const orderedBills = useMemo(() => {
+    const bills = [...allBills];
+    if (queueOrder) {
+      const rank = new Map(queueOrder.map((id, i) => [id, i]));
+      return bills.sort((a, b) => (rank.get(a.invoice_id) ?? 1e9) - (rank.get(b.invoice_id) ?? 1e9) || a.queue_position - b.queue_position);
     }
+    if (queueRule === "biggest_first") return bills.sort((a, b) => b.owed_now - a.owed_now || a.queue_position - b.queue_position);
+    return bills;
+  }, [allBills, queueOrder, queueRule]);
+
+  const owedTotal = useMemo(() => orderedBills.reduce((s, b) => s + Math.round(b.owed_now * 100), 0) / 100, [orderedBills]);
+  const pinsSum = Object.values(pins).reduce((s, v) => s + v, 0);
+  const walletUse = useWallet
+    ? Math.min(credit, typed !== null ? Math.max(0, owedTotal - typed) : pinsSum)
+    : 0;
+  const cash = typed !== null ? typed : Math.max(0, pinsSum - walletUse);
+  const pool = Math.round((cash + walletUse) * 100) / 100;
+  const hasPins = Object.keys(pins).length > 0;
+  const fixed = useMemo(
+    () => (hasPins ? pins : queueRule === "split_evenly" && pool > 0 ? splitEvenly(orderedBills, pool) : {}),
+    [hasPins, pins, queueRule, pool, orderedBills],
+  );
+  const clientShare = useMemo(() => shareMoney(orderedBills, pool, fixed), [orderedBills, pool, fixed]);
+
+  const secondAmount = second ? Math.min(second.amount, cash) : 0;
+  const backDatedPay = payDate < todayLocalStr();
+  const returnsInput = useMemo(() => toReturnsInput(returns), [returns]);
+  const backDatedReturn = returnDate < todayLocalStr() && returnsInput.length > 0;
+
+  const request = useMemo<SettlementPreviewRequest | null>(() => {
+    if (!customerId) return null;
+    const payExtra = backDatedPay ? { payment_date: payDate, ...(payDateReason ? { date_reason: payDateReason } : {}) } : {};
+    const payments: SettlementPaymentInput[] = [];
+    if (cash - secondAmount > 0) payments.push({ amount: Math.round((cash - secondAmount) * 100) / 100, method, ...payExtra });
+    if (secondAmount > 0 && second) payments.push({ amount: secondAmount, method: second.method, ...payExtra });
+    const sendOrder = queueOrder ?? (queueRule === "biggest_first" && orderedBills.length > 1 ? orderedBills.map((b) => b.invoice_id) : null);
+    const discountList = Object.values(discounts);
     return {
-      ...(pickedIds.length > 0 ? { invoice_ids: pickedIds } : {}),
-      ...(hasReturns ? { returns } : {}),
-      ...(returnDate ? { return_date: returnDate } : {}),
-      ...(returnDate < todayStr && returnDateReason ? { date_reason: returnDateReason } : {}),
+      ...(pickedIds.length > 0 ? { invoice_ids: [...pickedIds].sort((a, b) => a - b) } : {}),
+      ...(returnsInput.length > 0 ? { returns: returnsInput } : {}),
+      ...(returnsInput.length > 0 && returnDate !== todayLocalStr() ? { return_date: returnDate } : {}),
+      ...(backDatedReturn && returnDateReason ? { date_reason: returnDateReason } : {}),
       split_rule: splitRule,
-      ...(activePayments.length > 0 ? { payments: activePayments } : {}),
-      ...(queueOrder.length > 0 ? { queue_order: queueOrder } : {}),
-      ...(Object.keys(billAmounts).length > 0 ? { bill_amounts: billAmounts } : {}),
-      ...(hasDiscounts ? { discounts } : {}),
+      ...(payments.length > 0 ? { payments } : {}),
+      ...(sendOrder ? { queue_order: sendOrder } : {}),
+      ...(Object.keys(fixed).length > 0 && pool > 0 ? { bill_amounts: fixed } : {}),
+      ...(discountList.length > 0 ? { discounts: discountList } : {}),
       leftover_mode: leftoverMode,
-      ...(hasWallet ? { use_wallet_amount: useWalletAmount } : {}),
+      ...(walletUse > 0 ? { use_wallet_amount: Math.round(walletUse * 100) / 100 } : {}),
     };
   }, [
-    customerId,
-    pickedIds,
-    returns,
-    returnDate,
-    returnDateReason,
-    splitRule,
-    payments,
-    queueOrder,
-    billAmounts,
-    discounts,
-    leftoverMode,
-    useWalletAmount,
-    activeStep,
+    customerId, pickedIds, returnsInput, returnDate, backDatedReturn, returnDateReason, splitRule, cash, secondAmount, second,
+    method, backDatedPay, payDate, payDateReason, queueOrder, queueRule, orderedBills, fixed, pool, discounts, leftoverMode, walletUse,
   ]);
 
-  const { preview, setPreview, isUpdating } = useDebouncedSettlementPreview(
+  const { preview, isCurrent, requestKey, setPreview, isUpdating, error: previewError } = useDebouncedSettlementPreview(
     customerId,
-    previewRequest,
-    Boolean(customerId && previewRequest && !savedSettlement),
-    300,
+    request,
+    Boolean(customerId && !saved),
   );
+  useEffect(() => {
+    if (preview) setBasePreview(preview);
+  }, [preview]);
 
-  // Mutations
-  const commitMutation = useCommitSettlement(customerId);
-  const completeBillsMutation = useCompleteSettlementBills(customerId);
+  const commit = useCommitSettlement(customerId);
+  const completeBills = useCompleteSettlementBills(customerId);
 
-  const handleTogglePick = (invoiceId: number) => {
-    setPickedIds((prev) =>
-      prev.includes(invoiceId) ? prev.filter((id) => id !== invoiceId) : [...prev, invoiceId],
-    );
-  };
-
-  const handlePickBill = (invoiceId: number) => {
-    setPickedIds((prev) => (prev.includes(invoiceId) ? prev : [...prev, invoiceId]));
-  };
-
-  const handleUndoClearPick = () => {
-    if (undoPickIds.length > 0) {
-      setPickedIds(undoPickIds);
-      setUndoPickIds([]);
+  // ── Picks: drop returns for machines that are not on the ticked bills ──
+  const applyPicks = (next: number[]) => {
+    setPickedIds(next);
+    setNotice(null);
+    if (next.length === 0) return;
+    const machines = overview?.machines_bar ?? [];
+    const dropped: string[] = [];
+    const keep: Record<number, ReturnDraft> = {};
+    for (const [eq, d] of Object.entries(returns)) {
+      const m = machines.find((x) => x.equipment_id === Number(eq));
+      // A hand-made placement may point at bills that are no longer ticked: let the server place again.
+      if (m && m.invoice_ids.some((id) => next.includes(id))) keep[Number(eq)] = { qty: d.qty, damaged: d.damaged };
+      else dropped.push(m ? machineName(m, i18n.language) : `#${eq}`);
     }
+    setReturns(keep);
+    if (dropped.length) setNotice(t("settlement.bills.returnsDropped", { list: dropped.join(", ") }));
+    setPins({});
+    setQueueOrder(null);
   };
 
-  const handleSaveSettlement = () => {
-    const activePreview = conflictPreview ?? preview;
-    if (!customerId || !activePreview || !previewRequest) return;
+  // ── Derived for the steps ──
+  const scopeBills = allBills;
+  const nothingOut = basePreview ? basePreview.totals.machines_out_before === 0 : overview ? overview.summary.machines_out_count === 0 : false;
+  const settledOpenBills: SettledOpenBill[] = allBills
+    .filter((b) => near0(b.before.balance) && b.before.machines_out === 0 && !b.changed && !completedIds.includes(b.invoice_id))
+    .map((b) => ({ invoice_id: b.invoice_id, id_card_held: b.id_card_held }));
+  const scopeCount = scopeBills.filter((b) => b.before.balance > 0.005 || b.before.machines_out > 0).length || (overview?.summary.open_bills_count ?? 0);
+  const scopeOwed = basePreview ? basePreview.totals.owed_before : overview?.summary.total_owed ?? 0;
+
+  const machineRows: MachineRow[] = useMemo(() => {
+    if (!basePreview) {
+      return (overview?.machines_bar ?? []).map((m) => ({
+        equipment_id: m.equipment_id,
+        equipment_name: m.equipment_name,
+        equipment_name_si: m.equipment_name_si,
+        image_url: m.image_url,
+        is_bulk_item: m.is_bulk_item,
+        out: m.units_out,
+        bills_count: m.bills_count,
+        lines: [],
+      }));
+    }
+    const rows = new Map<number, MachineRow>();
+    for (const b of basePreview.bills) {
+      for (const l of b.lines) {
+        if (l.out_before <= 0) continue;
+        const row =
+          rows.get(l.equipment_id) ??
+          ({
+            equipment_id: l.equipment_id,
+            equipment_name: l.equipment_name,
+            equipment_name_si: l.equipment_name_si,
+            image_url: l.image_url,
+            is_bulk_item: l.is_bulk_item,
+            out: 0,
+            bills_count: 0,
+            lines: [],
+          } as MachineRow);
+        row.out += l.out_before;
+        row.lines.push({ line_id: l.line_id, invoice_id: b.invoice_id, out: l.out_before, placed: l.returned_qty });
+        row.bills_count = new Set(row.lines.map((x) => x.invoice_id)).size;
+        rows.set(l.equipment_id, row);
+      }
+    }
+    return [...rows.values()];
+  }, [basePreview, overview]);
+
+  const paymentBills: PaymentBillView[] = orderedBills
+    .filter((b) => b.owed_now > 0.005)
+    .map((b, i) => ({
+      bill: b,
+      today: clientShare.applied.get(b.invoice_id) ?? 0,
+      orderNo: queueOrder ? i + 1 : null,
+      ageDays: ageDays[b.invoice_id] ?? null,
+    }));
+
+  // ── Payment handlers (prototype behaviour) ──
+  const tapBill = (id: number) => {
+    const bill = orderedBills.find((b) => b.invoice_id === id);
+    if (!bill) return;
+    const applied = clientShare.applied.get(id) ?? 0;
+    setPins((prev) => {
+      const next = { ...prev };
+      if (near0(applied - bill.owed_now) && applied > 0) {
+        if (typed === null) delete next[id];
+        else next[id] = 0;
+      } else next[id] = bill.owed_now;
+      return next;
+    });
+  };
+  const setBillToday = (id: number, n: number | null) =>
+    setPins((prev) => {
+      const next = { ...prev };
+      if (n === null && typed === null) delete next[id];
+      else next[id] = n ?? 0;
+      return next;
+    });
+  const reorder = (dragged: number, target: number) => {
+    const ids = orderedBills.map((b) => b.invoice_id).filter((id) => id !== dragged);
+    ids.splice(ids.indexOf(target), 0, dragged);
+    setQueueOrder(ids);
+  };
+  const payFirst = (id: number) => setQueueOrder([id, ...orderedBills.map((b) => b.invoice_id).filter((x) => x !== id)]);
+
+  // ── Validation and errors in plain words ──
+  const blocked: string | null = (() => {
+    if (previewError) return t("settlement.errors.preview", { message: previewError });
+    if (backDatedReturn && !isReasonValid(returnDateReason)) return t("settlement.errors.returnReason");
+    if (backDatedPay && cash > 0 && !isReasonValid(payDateReason)) return t("settlement.errors.payReason");
+    return null;
+  })();
+  const nothingToSave = preview ? preview.totals.affected_bills_count === 0 : true;
+  const canSave = Boolean(customerId && preview && isCurrent && !blocked && !commit.isPending && !nothingToSave);
+
+  const handleSave = () => {
+    if (!customerId || !preview || !request || !canSave) return;
     setSaveError(null);
-    commitMutation.mutate(
-      {
-        body: {
-          ...previewRequest,
-          preview_version: activePreview.preview_version,
-        },
-        idempotencyKey: idempotencyKeyRef.current,
-      },
+    const sentFor = preview;
+    commit.mutate(
+      { body: { ...request, preview_version: preview.preview_version }, idempotencyKey: idempotencyKeyRef.current },
       {
         onSuccess: (res) => {
-          setSavedSettlement(res);
-          setConflictPreview(null);
-          // Clear pick after save, keeping Undo chip for a few seconds
-          if (pickedIds.length > 0) {
-            setUndoPickIds(pickedIds);
-            setPickedIds([]);
-            if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-            undoTimerRef.current = setTimeout(() => setUndoPickIds([]), 8000);
-          }
-          showToast?.(t("settlement.review.savedToast", "Settlement saved"), "success");
+          setSaved(res);
+          setMoved({});
+          showToast?.(t("settlement.review.savedToast"), "success");
         },
         onError: (err: any) => {
-          if (err?.status === 409 && (err?.code === "settlement_changed" || err?.data?.data?.preview || err?.data?.preview)) {
-            const nextPreview: SettlementPreviewResponse | undefined = err?.data?.data?.preview ?? err?.data?.preview;
-            if (nextPreview) {
-              setConflictPreview(nextPreview);
-              setPreview(nextPreview);
-              // Keep the same Idempotency-Key? Spec: "409 with the new before -> after. The review highlights what moved, and the cashier confirms again. Double taps are safe with an idempotency key."
-              // Wait: if the first request returned 409 (not 2xx), backend only stores 2xx responses, or if the cashier confirms with new preview_version, a new key or same key? Wait: prompt test says "idempotency key kept" across retries! Keeping idempotencyKeyRef.current across retries satisfies both double-tap and retry tests!
+          const fresh = conflictPreviewOf(err);
+          if (fresh) {
+            // Same Idempotency-Key on the retry: the 409 was not stored as a result.
+            const words: Record<number, string> = {};
+            for (const b of fresh.bills) {
+              const old = sentFor.bills.find((x) => x.invoice_id === b.invoice_id);
+              if (!old) words[b.invoice_id] = t("settlement.review.newBill", { bill: billNo(b.invoice_id) });
+              else if (!near0(old.after.balance - b.after.balance) || !near0(old.owed_now - b.owed_now) || !near0(old.payment_applied - b.payment_applied)) {
+                words[b.invoice_id] = t("settlement.review.movedWords", {
+                  bill: billNo(b.invoice_id),
+                  from: fmtLkr(old.after.balance),
+                  to: fmtLkr(b.after.balance),
+                });
+              }
             }
+            if (Object.keys(words).length === 0) words[0] = t("settlement.review.versionMoved");
+            setMoved(words);
+            setPreview(fresh, requestKey);
             return;
           }
-          setSaveError(err?.message || t("settlement.review.saveFailed", "Failed to save settlement"));
+          setSaveError(err?.message || t("settlement.review.saveFailed"));
         },
       },
     );
   };
 
-  const handleCompleteBills = (invoiceIds: number[], releaseIdCard: boolean) => {
-    completeBillsMutation.mutate(
-      { invoice_ids: invoiceIds, release_id_card: releaseIdCard },
+  const closeBills = (ids: number[], releaseIdCard: boolean) =>
+    completeBills.mutate(
+      { invoice_ids: ids, release_id_card: releaseIdCard },
       {
         onSuccess: (res) => {
-          setCompletedBillIds((prev) => Array.from(new Set([...prev, ...(res.completed_invoice_ids || invoiceIds)])));
-          showToast?.(t("settlement.review.billsClosedToast", "Bills closed"), "success");
+          setCompletedIds((prev) => [...new Set([...prev, ...res.completed_invoice_ids])]);
+          showToast?.(t("settlement.review.closedToast", { count: res.completed_invoice_ids.length }), "success");
         },
-        onError: (err: any) => {
-          showToast?.(err?.message || t("settlement.review.closeFailed", "Failed to close bills"), "error");
-        },
+        onError: (err: any) => showToast?.(err?.message || t("settlement.review.closeFailed"), "error"),
       },
     );
-  };
+  const closeSettled = (b: SettledOpenBill) => (b.id_card_held ? setAskIdCard(b) : closeBills([b.invoice_id], false));
 
-  const handleSkipStep = (step: 3 | 4) => {
-    setActiveStep(step === 3 ? 4 : 5);
-  };
+  const goNextFromBills = () => setActiveStep(nothingOut ? 4 : 3);
+  const doneSteps: SettlementStep[] = [
+    ...(customerId ? ([1] as SettlementStep[]) : []),
+    ...(activeStep > 2 ? ([2] as SettlementStep[]) : []),
+    ...(nothingOut || activeStep > 3 || returnsInput.length > 0 ? ([3] as SettlementStep[]) : []),
+    ...(activeStep > 4 || (pool > 0 && activeStep !== 4) ? ([4] as SettlementStep[]) : []),
+    ...(saved ? ([5] as SettlementStep[]) : []),
+  ];
 
-  useEffect(() => {
-    return () => {
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    };
-  }, []);
+  const customerName = overview ? getCustomerDisplayName(overview.customer) : "";
+  const showCard = isDesktop || activeStep <= 2 || !customerId;
 
-  const leftPane = (
-    <Box
-      sx={{
-        width: isDesktop ? 380 : "100%",
-        flexShrink: 0,
-        display: "flex",
-        flexDirection: "column",
-        gap: 1.5,
-        minHeight: 0,
-        overflowY: isDesktop ? "auto" : "visible",
-      }}
-    >
-      <SettlementCustomerStep
-        selectedCustomerId={customerId}
-        onSelectCustomer={handleSelectCustomer}
-        overview={overview}
-        isOverviewLoading={overviewLoading}
-        onProceed={activeStep === 1 && customerId ? () => setActiveStep(2) : undefined}
-        compact={isDesktop && activeStep > 1}
+  let content: React.ReactNode;
+  if (!customerId) {
+    content = (
+      <Typography sx={{ color: "text.secondary", py: 6, textAlign: "center" }}>{t("settlement.selectCustomerPrompt")}</Typography>
+    );
+  } else if (activeStep <= 2) {
+    content = (
+      <SettlementBillsStep
+        bills={open.bills}
+        total={open.total}
+        isLoading={open.isLoading}
+        isFetchingMore={open.isFetchingMore}
+        hasMore={open.hasMore}
+        onLoadMore={open.loadMore}
+        pickedIds={pickedIds}
+        onTogglePick={(id) => applyPicks(pickedIds.includes(id) ? pickedIds.filter((x) => x !== id) : [...pickedIds, id])}
+        onClearPicks={() => applyPicks([])}
+        filter={filter}
+        onFilterChange={setFilter}
+        sort={sort}
+        onSortChange={setSort}
+        datePreset={datePreset}
+        onDatePresetChange={setDatePreset}
+        customFrom={customFrom}
+        customTo={customTo}
+        onCustomDateChange={(f, to) => {
+          setCustomFrom(f);
+          setCustomTo(to);
+        }}
+        machines={overview?.machines_bar ?? []}
+        equipmentFilterId={equipmentFilterId}
+        onEquipmentFilterChange={setEquipmentFilterId}
+        onOpenBillDetail={setDetailInvoiceId}
+        scopeCount={scopeCount}
+        scopeOwed={scopeOwed}
+        settledOpenBills={settledOpenBills}
+        onCloseSettledBill={closeSettled}
+        closingBill={completeBills.isPending}
+        notice={notice}
+        onNext={goNextFromBills}
+        nextLabel={nothingOut ? t("settlement.bills.toPayment") : t("settlement.bills.toMachines")}
+        nextDisabled={Boolean(previewError) || (!basePreview && isUpdating)}
       />
-    </Box>
-  );
-
-  const rightPane = (
-    <Paper
-      elevation={0}
-      sx={{
-        flex: 1,
-        minWidth: 0,
-        minHeight: 0,
-        p: { xs: 1.25, sm: 2 },
-        borderRadius: 2.5,
-        border: "1px solid",
-        borderColor: "divider",
-        display: "flex",
-        flexDirection: "column",
-        gap: 1.5,
-        overflow: isDesktop ? "hidden" : "visible",
-      }}
-    >
-      {!customerId ? (
-        <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", p: 4, textAlign: "center" }}>
-          <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600 }}>
-            {t("settlement.selectCustomerPrompt", "Select a customer to view their open bills, return machines, and settle payments.")}
-          </Typography>
-        </Box>
-      ) : activeStep === 1 || activeStep === 2 ? (
-        <SettlementBillsStep
-          bills={bills}
-          totalCount={openBillsData?.total ?? bills.length}
-          isLoading={billsLoading}
-          isFetchingMore={billsFetching}
-          hasMore={page < totalPages}
-          onLoadMore={() => setPage((p) => p + 1)}
-          pickedIds={pickedIds}
-          onTogglePick={handleTogglePick}
-          onPickBill={handlePickBill}
-          undoPickIds={undoPickIds}
-          onUndoClearPick={handleUndoClearPick}
-          filter={filter}
-          onFilterChange={(f) => {
-            setFilter(f);
-            setPage(1);
-          }}
-          datePreset={datePreset}
-          onDatePresetChange={(d) => {
-            setDatePreset(d);
-            setPage(1);
-          }}
-          customFrom={customFrom}
-          customTo={customTo}
-          onCustomDateChange={(from, to) => {
-            setCustomFrom(from);
-            setCustomTo(to);
-            setPage(1);
-          }}
-          equipmentFilterId={equipmentFilterId}
-          onEquipmentFilterChange={(id) => {
-            setEquipmentFilterId(id);
-            setPage(1);
-          }}
-          machinesBar={overview?.machines_bar ?? []}
-          sort={sort}
-          onSortChange={(s) => {
-            setSort(s);
-            setPage(1);
-          }}
-          onOpenBillDetail={(id) => setDetailInvoiceId(id)}
-          prefs={prefs}
-          totalOpenBillsCount={overview?.summary?.open_bills_count ?? bills.length}
-        />
-      ) : activeStep === 3 ? (
-        <SettlementMachinesStep
-          machinesBar={overview?.machines_bar ?? []}
-          pickedIds={pickedIds}
-          openBills={bills}
-          returns={returns}
-          onChangeReturns={setReturns}
-          returnDate={returnDate}
-          onChangeReturnDate={setReturnDate}
-          dateReason={returnDateReason}
-          onChangeDateReason={setReturnDateReason}
-          splitRule={splitRule}
-          onChangeSplitRule={setSplitRule}
-          preview={preview}
-          onClearPicked={() => setPickedIds([])}
-          onNextStep={() => setActiveStep(4)}
-        />
-      ) : activeStep === 4 ? (
-        <SettlementPaymentStep
-          payments={payments}
-          onChangePayments={setPayments}
-          useWalletAmount={useWalletAmount}
-          onChangeUseWalletAmount={setUseWalletAmount}
-          walletBalance={Number(overview?.customer?.deposit_balance ?? 0)}
-          leftoverMode={leftoverMode}
-          onChangeLeftoverMode={setLeftoverMode}
-          queueOrder={queueOrder}
-          onChangeQueueOrder={setQueueOrder}
-          queueRule={queueRule}
-          onChangeQueueRule={setQueueRule}
-          billAmounts={billAmounts}
-          onChangeBillAmounts={setBillAmounts}
-          discounts={discounts}
-          onChangeDiscounts={setDiscounts}
-          preview={preview}
-          onNextStep={() => setActiveStep(5)}
-        />
-      ) : (
-        <SettlementReviewStep
-          preview={preview}
-          savedSettlement={savedSettlement}
-          isSaving={commitMutation.isPending}
-          conflictPreview={conflictPreview}
-          saveError={saveError}
-          customerPhone={overview?.customer?.phone_number}
-          onSave={handleSaveSettlement}
-          onCompleteBills={handleCompleteBills}
-          isCompletingBills={completeBillsMutation.isPending}
-          completedBillIds={completedBillIds}
-        />
-      )}
-    </Paper>
-  );
+    );
+  } else if (activeStep === 3) {
+    content = (
+      <SettlementMachinesStep
+        machines={machineRows}
+        returns={returns}
+        onChangeReturn={(eq, d) => {
+          // A new count drops a hand-made placement (the card sends it again only when it still fits).
+          setReturns((prev) => {
+            const next = { ...prev };
+            if (!d) delete next[eq];
+            else next[eq] = d;
+            return next;
+          });
+          setPins({});
+        }}
+        onAllBack={() => setReturns(Object.fromEntries(machineRows.map((m) => [m.equipment_id, { qty: m.out, damaged: returns[m.equipment_id]?.damaged ?? 0 }])))}
+        returnDate={returnDate}
+        onChangeReturnDate={setReturnDate}
+        dateReason={returnDateReason}
+        onChangeDateReason={setReturnDateReason}
+        cheaper={basePreview?.cheaper ?? { available: false, saving: 0 }}
+        splitRule={splitRule}
+        onChangeSplitRule={setSplitRule}
+        pickedCount={pickedIds.length}
+        onShowAllBills={() => applyPicks([])}
+        nothingOut={nothingOut}
+        error={blocked}
+        onNext={() => setActiveStep(4)}
+        nextDisabled={Boolean(previewError)}
+      />
+    );
+  } else if (activeStep === 4) {
+    content = (
+      <SettlementPaymentStep
+        bills={paymentBills}
+        amount={typed !== null ? typed : cash > 0 ? cash : null}
+        onAmountChange={(n) => {
+          setTyped(n);
+          setPins({});
+        }}
+        method={method}
+        onMethodChange={setMethod}
+        second={second}
+        onSecondChange={setSecond}
+        payDate={payDate}
+        onPayDateChange={setPayDate}
+        payDateReason={payDateReason}
+        onPayDateReasonChange={setPayDateReason}
+        owedTotal={owedTotal}
+        onPayAll={() => {
+          setPins({});
+          setTyped(Math.max(0, owedTotal - (useWallet ? Math.min(credit, owedTotal) : 0)));
+        }}
+        credit={credit}
+        useWallet={useWallet}
+        onUseWalletChange={setUseWallet}
+        walletUsed={walletUse}
+        onTapBill={tapBill}
+        onBillToday={setBillToday}
+        onPayFirst={payFirst}
+        onReorder={reorder}
+        queueRule={queueRule}
+        onQueueRuleChange={(r) => {
+          setQueueRule(r);
+          setQueueOrder(null);
+        }}
+        discounts={discounts}
+        onDiscountChange={(id, d) =>
+          setDiscounts((prev) => {
+            const next = { ...prev };
+            if (d) next[id] = d;
+            else delete next[id];
+            return next;
+          })
+        }
+        canDiscount={canDiscount}
+        onViewBill={setDetailInvoiceId}
+        toPay={owedTotal}
+        leftAfter={Math.max(0, owedTotal - clientShare.total_applied)}
+        change={clientShare.leftover}
+        leftoverMode={leftoverMode}
+        onLeftoverModeChange={setLeftoverMode}
+        error={blocked}
+        onCheck={() => setActiveStep(5)}
+        checkDisabled={Boolean(previewError)}
+      />
+    );
+  } else {
+    content = (
+      <SettlementReviewStep
+        preview={preview}
+        saved={saved}
+        moved={moved}
+        ageDays={ageDays}
+        isSaving={commit.isPending}
+        canSave={canSave}
+        blockedReason={blocked ?? (isUpdating ? null : nothingToSave && preview ? t("settlement.errors.nothingToSave") : null)}
+        saveError={saveError}
+        onSave={handleSave}
+        onOpenReceipt={() => setReceiptOpen(true)}
+        onWhatsApp={() => saved && openWhatsApp(overview?.customer.phone_number, buildSettlementWhatsAppText(saved, t, i18n.language.startsWith("si") ? "si" : "en"))}
+        onCloseBills={closeBills}
+        isClosing={completeBills.isPending}
+        completedIds={completedIds}
+        settledOpenBills={settledOpenBills}
+        onCloseSettledBill={closeSettled}
+        onNextCustomer={() => handleSelectCustomer(null)}
+        onAnother={() => {
+          resetDraft();
+          setActiveStep(2);
+        }}
+      />
+    );
+  }
 
   return (
     <Box
       data-testid="customer-settlement-view"
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 1.5,
-        height: "100%",
-        minHeight: 0,
-        overflow: isDesktop ? "hidden" : "visible",
-      }}
+      sx={{ display: "flex", flexDirection: { xs: "column", lg: "row" }, gap: { xs: 1.5, lg: 2.5 }, height: { lg: "100%" }, minHeight: { lg: 0 }, px: { xs: 0, sm: 0.5 } }}
     >
-      {/* Top bar: 5-step bar + View menu */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <SettlementStepBar
-            activeStep={activeStep}
-            onSelectStep={setActiveStep}
-            hasCustomer={Boolean(customerId)}
-            onSkipStep={handleSkipStep}
-            isUpdating={isUpdating}
-          />
+      {showCard ? (
+        <Box sx={{ width: { xs: "100%", lg: 340 }, flexShrink: 0, minHeight: 0, overflowY: { lg: "auto" }, pt: { lg: 0.5 } }}>
+          <SettlementCustomerStep selectedCustomerId={customerId} onSelectCustomer={handleSelectCustomer} overview={overview} isOverviewLoading={overviewLoading} />
         </Box>
-        <SettlementViewMenu prefs={prefs} onUpdate={updatePrefs} onReset={resetPrefs} />
-      </Box>
-
-      {/* Two panes on desktop, single scrolling column on phone */}
+      ) : (
+        <Typography sx={{ fontSize: 14, fontWeight: 600, px: 0.5, overflowWrap: "anywhere" }}>
+          {customerName}
+          {overview && overview.summary.total_owed > 0 ? ` · ${fmtLkr(overview.summary.total_owed)}` : ""}
+        </Typography>
+      )}
       <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          display: "flex",
-          flexDirection: isDesktop ? "row" : "column",
-          gap: 2,
-          overflow: isDesktop ? "hidden" : "visible",
-        }}
+        component="main"
+        sx={{ flex: 1, minWidth: 0, minHeight: { lg: 0 }, display: "flex", flexDirection: "column", gap: 1.5, overflowY: { lg: "auto" }, pr: { lg: 0.5 } }}
       >
-        {(isDesktop || activeStep === 1 || Boolean(customerId)) && leftPane}
-        {rightPane}
+        <SettlementStepBar activeStep={activeStep} onSelectStep={setActiveStep} hasCustomer={Boolean(customerId)} doneSteps={doneSteps} isUpdating={isUpdating} />
+        {content}
       </Box>
 
-      {/* Side panel / modal for full bill details */}
-      <ReadOnlyInvoiceModal
-        open={Boolean(detailInvoiceId)}
-        onClose={() => setDetailInvoiceId(null)}
-        invoice={detailInvoice ?? null}
-      />
+      <ReadOnlyInvoiceModal open={Boolean(detailInvoiceId)} onClose={() => setDetailInvoiceId(null)} invoice={detailInvoice ?? null} />
+      <SettlementReceiptDialog open={receiptOpen} onClose={() => setReceiptOpen(false)} settlement={saved} />
+      <Dialog open={Boolean(askIdCard)} onClose={() => setAskIdCard(null)}>
+        <DialogTitle sx={{ fontSize: 17, fontWeight: 700 }}>{askIdCard ? t("settlement.idCard.title", { bill: billNo(askIdCard.invoice_id) }) : ""}</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ fontSize: 14 }}>{t("settlement.idCard.body")}</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => {
+              if (askIdCard) closeBills([askIdCard.invoice_id], false);
+              setAskIdCard(null);
+            }}
+          >
+            {t("settlement.idCard.keep")}
+          </Button>
+          <Button
+            variant="contained"
+            data-testid="settlement-idcard-give-back"
+            onClick={() => {
+              if (askIdCard) closeBills([askIdCard.invoice_id], true);
+              setAskIdCard(null);
+            }}
+          >
+            {t("settlement.idCard.giveBack")}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

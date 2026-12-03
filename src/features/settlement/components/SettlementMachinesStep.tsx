@@ -1,689 +1,392 @@
-import { useMemo, useState } from "react";
-import {
-  Alert,
-  Avatar,
-  Box,
-  Button,
-  Chip,
-  IconButton,
-  Paper,
-  TextField,
-  Typography,
-  useTheme,
-} from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
-import RemoveIcon from "@mui/icons-material/Remove";
-import BuildIcon from "@mui/icons-material/Build";
-import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import SavingsOutlinedIcon from "@mui/icons-material/SavingsOutlined";
-import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import { useState } from "react";
+import { Box, Button, ButtonBase, InputBase, Popover, Switch, TextField, Typography, alpha, useTheme } from "@mui/material";
+import CheckIcon from "@mui/icons-material/Check";
 import { useTranslation } from "react-i18next";
-import { todayLocalStr } from "@/lib/dates";
-import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
+import { ReasonChips } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
-import type {
-  MachinesBarItem,
-  OpenBillItem,
-  SettlementPreviewResponse,
-  SettlementReturnInput,
-  SplitRule,
-} from "../types";
+import { resolveAssetUrl } from "@/lib/assetUrl";
+import { todayLocalStr } from "@/lib/dates";
+import { equipmentIcon, equipmentTint } from "@/features/equipment/lib/equipmentVisual";
+import { Dock, DockFigure, Quiet } from "./parts";
+import { NUM, billNo, fmtLkr, machineName, shortDate } from "../lib/format";
+import type { SplitRule } from "../types";
 
-interface SettlementMachinesStepProps {
-  machinesBar: MachinesBarItem[];
-  pickedIds: number[];
-  openBills: OpenBillItem[];
-  returns: SettlementReturnInput[];
-  onChangeReturns: (next: SettlementReturnInput[]) => void;
-  returnDate: string;
-  onChangeReturnDate: (date: string) => void;
-  dateReason: ReasonValue | null;
-  onChangeDateReason: (r: ReasonValue | null) => void;
-  splitRule: SplitRule;
-  onChangeSplitRule: (rule: SplitRule) => void;
-  preview: SettlementPreviewResponse | null;
-  onClearPicked?: () => void;
-  onNextStep?: () => void;
+export interface MachineLineRow {
+  line_id: number;
+  invoice_id: number;
+  out: number;
+  /** Units the server placed on this line for the current draft. */
+  placed: number;
 }
 
-const fmtLkr = (n: number) =>
-  `Rs ${Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+export interface MachineRow {
+  equipment_id: number;
+  equipment_name: string;
+  equipment_name_si: string | null;
+  image_url: string | null;
+  is_bulk_item: boolean;
+  out: number;
+  bills_count: number;
+  lines: MachineLineRow[];
+}
 
-export function SettlementMachinesStep({
-  machinesBar,
-  pickedIds,
-  openBills,
-  returns,
-  onChangeReturns,
-  returnDate,
-  onChangeReturnDate,
-  dateReason,
-  onChangeDateReason,
-  splitRule,
-  onChangeSplitRule,
-  preview,
-  onClearPicked,
-  onNextStep,
-}: SettlementMachinesStepProps) {
-  const { t, i18n } = useTranslation();
-  const isSi = i18n.language?.startsWith("si");
-  const theme = useTheme();
-  const isDark = theme.palette.mode === "dark";
+export interface ReturnDraft {
+  qty: number;
+  damaged: number;
+  /** Manual units per line (total fixed to qty). */
+  placement?: Record<number, number>;
+}
 
-  const [selectedEquipmentId, setSelectedEquipmentId] = useState<number | null>(
-    machinesBar[0]?.equipment_id ?? null,
-  );
-  const [padTarget, setPadTarget] = useState<"qty" | "damaged">("qty");
+interface SettlementMachinesStepProps {
+  machines: MachineRow[];
+  returns: Record<number, ReturnDraft>;
+  onChangeReturn: (equipmentId: number, draft: ReturnDraft | null) => void;
+  onAllBack: () => void;
+  returnDate: string;
+  onChangeReturnDate: (d: string) => void;
+  dateReason: ReasonValue | null;
+  onChangeDateReason: (r: ReasonValue | null) => void;
+  cheaper: { available: boolean; saving: number };
+  splitRule: SplitRule;
+  onChangeSplitRule: (r: SplitRule) => void;
+  pickedCount: number;
+  onShowAllBills: () => void;
+  nothingOut: boolean;
+  error?: string | null;
+  onNext: () => void;
+  nextDisabled?: boolean;
+}
 
-  const activeMachines = useMemo(() => {
-    if (pickedIds.length === 0) return machinesBar;
-    const pickedSet = new Set(pickedIds);
-    return machinesBar.filter((m) =>
-      m.invoice_ids?.some((id) => pickedSet.has(id)),
-    );
-  }, [machinesBar, pickedIds]);
+export function SettlementMachinesStep(p: SettlementMachinesStepProps) {
+  const { t } = useTranslation();
+  const [dateOpen, setDateOpen] = useState(p.returnDate !== todayLocalStr());
+  const totalOut = p.machines.reduce((s, m) => s + m.out, 0);
+  const totalBack = p.machines.reduce((s, m) => s + Math.min(m.out, p.returns[m.equipment_id]?.qty ?? 0), 0);
+  const totalDamaged = p.machines.reduce((s, m) => s + (p.returns[m.equipment_id]?.damaged ?? 0), 0);
+  const backDated = p.returnDate < todayLocalStr();
 
-  const activeEquipId = useMemo(() => {
-    if (selectedEquipmentId && machinesBar.some((m) => m.equipment_id === selectedEquipmentId)) {
-      return selectedEquipmentId;
-    }
-    return activeMachines[0]?.equipment_id ?? machinesBar[0]?.equipment_id ?? null;
-  }, [selectedEquipmentId, activeMachines, machinesBar]);
-
-  const selectedMachine = useMemo(
-    () => machinesBar.find((m) => m.equipment_id === activeEquipId) ?? null,
-    [machinesBar, activeEquipId],
-  );
-
-  const notOnPickedBills = useMemo(() => {
-    if (!selectedMachine || pickedIds.length === 0) return false;
-    const pickedSet = new Set(pickedIds);
-    return !selectedMachine.invoice_ids?.some((id) => pickedSet.has(id));
-  }, [selectedMachine, pickedIds]);
-
-  const currentReturn = useMemo(() => {
-    if (!selectedMachine) return { equipment_id: 0, qty: 0, damaged_qty: 0 };
+  if (p.nothingOut) {
     return (
-      returns.find((r) => r.equipment_id === selectedMachine.equipment_id) ?? {
-        equipment_id: selectedMachine.equipment_id,
-        qty: 0,
-        damaged_qty: 0,
-      }
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
+        <Typography data-testid="settlement-nothing-out" sx={{ fontSize: 16, color: "success.main", fontWeight: 600, display: "flex", gap: 1, alignItems: "center", py: 3 }}>
+          <CheckIcon /> {t("settlement.machines.nothingOut")}
+        </Typography>
+        <Dock actions={<Button variant="contained" onClick={p.onNext} sx={{ px: 2.75, py: 1.25 }}>{t("settlement.machines.toPayment")}</Button>} />
+      </Box>
     );
-  }, [returns, selectedMachine]);
+  }
 
-  const updateReturnFor = (
-    equipmentId: number,
-    maxOut: number,
-    patch: Partial<SettlementReturnInput>,
-  ) => {
-    const existing = returns.find((r) => r.equipment_id === equipmentId) ?? {
-      equipment_id: equipmentId,
-      qty: 0,
-      damaged_qty: 0,
-    };
-    const nextQty = Math.max(0, Math.min(maxOut, patch.qty ?? existing.qty));
-    const nextDamaged = Math.max(
-      0,
-      Math.min(nextQty, patch.damaged_qty ?? existing.damaged_qty),
-    );
-    const updated: SettlementReturnInput = {
-      ...existing,
-      ...patch,
-      equipment_id: equipmentId,
-      qty: nextQty,
-      damaged_qty: nextDamaged,
-      // Clear manual placement if total qty changed so server re-computes split cleanly
-      placement:
-        patch.placement !== undefined
-          ? patch.placement
-          : patch.qty !== undefined && patch.qty !== existing.qty
-            ? undefined
-            : existing.placement,
-    };
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, flex: 1 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.75, flexWrap: "wrap", pt: 0.5 }}>
+        <Typography component="h2" sx={{ fontSize: 19, fontWeight: 700, m: 0, ...NUM }}>
+          {t("settlement.machines.title", { count: totalOut })}
+        </Typography>
+        <Button variant="outlined" onClick={p.onAllBack} disabled={totalBack === totalOut} data-testid="settlement-all-back">
+          {t("settlement.machines.allBack")}
+        </Button>
+        <Box sx={{ flex: 1 }} />
+        <Quiet onClick={() => setDateOpen((o) => !o)} ariaExpanded={dateOpen} testId="settlement-return-date-toggle">
+          {backDated ? t("settlement.machines.returnedOn", { date: shortDate(p.returnDate) }) : t("settlement.machines.returnedToday")}
+        </Quiet>
+      </Box>
 
-    const others = returns.filter((r) => r.equipment_id !== equipmentId);
-    if (updated.qty === 0 && updated.damaged_qty === 0) {
-      onChangeReturns(others);
+      {dateOpen && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1, maxWidth: 520 }}>
+          <TextField
+            type="date"
+            size="small"
+            label={t("settlement.machines.returnDate")}
+            value={p.returnDate}
+            onChange={(e) => p.onChangeReturnDate(e.target.value || todayLocalStr())}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayLocalStr(), "data-testid": "settlement-return-date" } }}
+            sx={{ maxWidth: 220 }}
+          />
+          {backDated && (
+            <ReasonChips list="backdate" value={p.dateReason} onChange={p.onChangeDateReason} label={t("settlement.machines.backdateReason")} />
+          )}
+        </Box>
+      )}
+
+      {p.pickedCount > 0 && (
+        <Typography sx={{ fontSize: 14, color: "text.secondary" }}>
+          {t("settlement.machines.onTicked", { count: p.pickedCount })}{" "}
+          <Quiet onClick={p.onShowAllBills} sx={{ py: 0 }} testId="settlement-show-all-machines">
+            {t("settlement.machines.showAll")}
+          </Quiet>
+        </Typography>
+      )}
+
+      {(p.cheaper.available || p.splitRule === "cheaper_for_customer") && totalBack > 0 && (
+        <Box data-testid="settlement-cheaper-line" sx={{ display: "flex", alignItems: "center", gap: 1, fontSize: 14 }}>
+          <Switch
+            checked={p.splitRule === "cheaper_for_customer"}
+            onChange={(e) => p.onChangeSplitRule(e.target.checked ? "cheaper_for_customer" : "oldest_first")}
+            slotProps={{ input: { "aria-label": t("settlement.machines.cheaperAria") } }}
+          />
+          <Typography sx={{ fontSize: 14, ...NUM }}>
+            {t("settlement.machines.cheaper", { amount: fmtLkr(p.cheaper.saving) })}
+          </Typography>
+        </Box>
+      )}
+
+      <Box
+        data-testid="settlement-machine-grid"
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(244px, 1fr))" },
+          gap: { xs: "12px", sm: "18px" },
+          alignContent: "start",
+        }}
+      >
+        {p.machines.map((m) => (
+          <MachineCard key={m.equipment_id} machine={m} draft={p.returns[m.equipment_id]} onChange={(d) => p.onChangeReturn(m.equipment_id, d)} />
+        ))}
+      </Box>
+
+      <Dock
+        actions={
+          <Button variant="contained" onClick={p.onNext} disabled={p.nextDisabled} data-testid="settlement-machines-next" sx={{ px: 2.75, py: 1.25 }}>
+            {t("settlement.machines.toPayment")}
+          </Button>
+        }
+      >
+        <DockFigure label={t("settlement.dock.back")} value={`${totalBack} / ${totalOut}`} testId="settlement-back-count" />
+        {totalDamaged > 0 && <DockFigure label={t("settlement.dock.damaged")} value={totalDamaged} />}
+        {p.error && (
+          <Typography role="alert" sx={{ fontSize: 14, color: "error.main" }}>
+            {p.error}
+          </Typography>
+        )}
+      </Dock>
+    </Box>
+  );
+}
+
+function MachineCard({ machine: m, draft, onChange }: { machine: MachineRow; draft?: ReturnDraft; onChange: (d: ReturnDraft | null) => void }) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const back = Math.min(m.out, draft?.qty ?? 0);
+  const damaged = Math.min(back, draft?.damaged ?? 0);
+  const all = back === m.out && m.out > 0;
+  const some = back > 0 && !all;
+  const name = machineName(m, i18n.language);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [damageAnchor, setDamageAnchor] = useState<HTMLElement | null>(null);
+  const [fromAnchor, setFromAnchor] = useState<HTMLElement | null>(null);
+  const img = imgFailed ? null : resolveAssetUrl(m.image_url);
+  const Icon = equipmentIcon(m.equipment_name, m.equipment_name_si);
+  const [tintBg, tintFg] = equipmentTint(m.equipment_id);
+
+  const set = (qty: number, dmg = damaged) => {
+    const q = Math.max(0, Math.min(m.out, Math.round(qty)));
+    if (q === 0) return onChange(null);
+    onChange({ qty: q, damaged: Math.min(q, Math.max(0, dmg)) });
+  };
+
+  // Which bills the units come from: the draft's manual placement, else the server's.
+  const billIds = [...new Set(m.lines.map((l) => l.invoice_id))];
+  const perLine = m.lines.map((l) => ({ ...l, take: draft?.placement ? draft.placement[l.line_id] ?? 0 : l.placed }));
+  const perBill = billIds
+    .map((id) => ({ id, take: perLine.filter((l) => l.invoice_id === id).reduce((s, l) => s + l.take, 0) }))
+    .filter((b) => b.take > 0);
+
+  const moveUnit = (lineId: number, delta: 1 | -1) => {
+    const current: Record<number, number> = Object.fromEntries(perLine.map((l) => [l.line_id, l.take]));
+    const line = perLine.find((l) => l.line_id === lineId)!;
+    if (delta === 1) {
+      if (current[lineId] >= line.out) return;
+      const donor = [...perLine].reverse().find((l) => l.line_id !== lineId && current[l.line_id] > 0);
+      if (!donor) return;
+      current[donor.line_id] -= 1;
+      current[lineId] += 1;
     } else {
-      onChangeReturns([...others, updated]);
+      if (current[lineId] <= 0) return;
+      const taker = perLine.find((l) => l.line_id !== lineId && current[l.line_id] < l.out);
+      if (!taker) return;
+      current[taker.line_id] += 1;
+      current[lineId] -= 1;
     }
-  };
-
-  // Lines holding this machine from preview (or fallback from openBills)
-  const machineBillLines = useMemo(() => {
-    if (!selectedMachine) return [];
-    const equipId = selectedMachine.equipment_id;
-    const rows: Array<{
-      invoice_id: number;
-      invoice_line_id: number;
-      out_before: number;
-      out_after: number;
-      returned_qty: number;
-      damaged_qty: number;
-      is_serial: boolean;
-    }> = [];
-
-    if (preview?.bills?.length) {
-      for (const b of preview.bills) {
-        for (const l of b.lines || []) {
-          if (l.equipment_id === equipId) {
-            rows.push({
-              invoice_id: b.invoice_id,
-              invoice_line_id: l.invoice_line_id,
-              out_before: l.out_before,
-              out_after: l.out_after,
-              returned_qty: l.returned_qty,
-              damaged_qty: l.damaged_qty,
-              is_serial: Boolean(l.serial_number || l.is_bulk_item === false),
-            });
-          }
-        }
-      }
-    }
-
-    if (rows.length === 0) {
-      const targetBills =
-        pickedIds.length > 0
-          ? openBills.filter((b) => pickedIds.includes(b.invoice_id))
-          : openBills;
-      for (const b of targetBills) {
-        for (const mc of b.machine_counts || []) {
-          if (mc.equipment_id === equipId && mc.out_qty > 0) {
-            rows.push({
-              invoice_id: b.invoice_id,
-              invoice_line_id: mc.invoice_line_id || b.invoice_id * 1000 + mc.equipment_id,
-              out_before: mc.out_qty,
-              out_after: mc.out_qty,
-              returned_qty: 0,
-              damaged_qty: 0,
-              is_serial: Boolean(mc.serial_number || mc.is_bulk_item === false),
-            });
-          }
-        }
-      }
-    }
-    return rows;
-  }, [selectedMachine, preview, openBills, pickedIds]);
-
-  const handleMoveUnit = (targetLineId: number, delta: 1 | -1) => {
-    if (!selectedMachine || currentReturn.qty <= 0) return;
-    // Build current placement from machineBillLines
-    const currentLines = machineBillLines.map((l) => ({
-      invoice_line_id: l.invoice_line_id,
-      out_before: l.out_before,
-      qty: l.returned_qty,
-      damaged_qty: l.damaged_qty,
-    }));
-    const targetIdx = currentLines.findIndex((l) => l.invoice_line_id === targetLineId);
-    if (targetIdx === -1) return;
-
-    const target = currentLines[targetIdx];
-    if (delta === 1 && target.qty >= target.out_before) return;
-    if (delta === -1 && target.qty <= 0) return;
-
-    // Find another line to absorb the opposite delta so total qty stays fixed!
-    const donorIdx = currentLines.findIndex((l, idx) =>
-      idx !== targetIdx &&
-      (delta === 1 ? l.qty > 0 : l.qty < l.out_before),
-    );
-    if (donorIdx === -1) return;
-
-    currentLines[targetIdx] = { ...target, qty: target.qty + delta };
-    currentLines[donorIdx] = {
-      ...currentLines[donorIdx],
-      qty: currentLines[donorIdx].qty - delta,
-    };
-
-    updateReturnFor(selectedMachine.equipment_id, selectedMachine.units_out, {
-      placement: currentLines.map((l) => ({
-        invoice_line_id: l.invoice_line_id,
-        qty: l.qty,
-        damaged_qty: Math.min(l.damaged_qty, l.qty),
-      })),
-    });
-  };
-
-  const todayStr = todayLocalStr();
-  const isBackdated = Boolean(returnDate && returnDate < todayStr);
-  const isFutureDate = Boolean(returnDate && returnDate > todayStr);
-
-  const applyPadDigit = (digit: string) => {
-    if (!selectedMachine) return;
-    const currentVal = padTarget === "qty" ? currentReturn.qty : currentReturn.damaged_qty;
-    const nextStr = digit === "C" ? "0" : `${currentVal === 0 ? "" : currentVal}${digit}`;
-    const nextNum = Math.min(
-      padTarget === "qty" ? selectedMachine.units_out : currentReturn.qty,
-      Number(nextStr) || 0,
-    );
-    updateReturnFor(
-      selectedMachine.equipment_id,
-      selectedMachine.units_out,
-      padTarget === "qty" ? { qty: nextNum } : { damaged_qty: nextNum },
-    );
+    onChange({ qty: back, damaged, placement: current });
   };
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minHeight: 0, flex: 1 }}>
-      {/* Machines bar */}
-      <Box
-        data-testid="settlement-machines-bar"
-        sx={{
-          display: "flex",
-          gap: 1,
-          overflowX: "auto",
-          pb: 0.5,
-          flexShrink: 0,
-        }}
+    <Box
+      component="article"
+      data-testid={`machine-card-${m.equipment_id}`}
+      sx={{
+        bgcolor: "background.paper",
+        border: 1,
+        borderColor: all ? "success.main" : some ? "primary.main" : "divider",
+        borderRadius: "12px",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        minWidth: 0,
+      }}
+    >
+      <ButtonBase
+        onClick={() => set(back < m.out ? back + 1 : 0)}
+        aria-label={t("settlement.machines.photoAria", { name, count: back })}
+        sx={{ position: "relative", aspectRatio: "4 / 3", width: "100%", display: "block", bgcolor: img ? "action.hover" : tintBg }}
       >
-        {machinesBar.length === 0 ? (
-          <Alert severity="info" sx={{ width: "100%" }}>
-            {t("settlement.machines.noMachinesOut", "No machines are currently out for this customer.")}
-          </Alert>
+        {img ? (
+          <Box component="img" src={img} alt="" onError={() => setImgFailed(true)} sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         ) : (
-          machinesBar.map((m) => {
-            const ret = returns.find((r) => r.equipment_id === m.equipment_id);
-            const selected = activeEquipId === m.equipment_id;
-            const name = isSi && m.equipment_name_si ? m.equipment_name_si : m.equipment_name;
-            return (
-              <Paper
-                key={m.equipment_id}
-                data-testid={`machine-chip-${m.equipment_id}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSelectedEquipmentId(m.equipment_id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") setSelectedEquipmentId(m.equipment_id);
-                }}
-                elevation={0}
-                sx={{
-                  flexShrink: 0,
-                  p: 1,
-                  pr: 1.5,
-                  borderRadius: 2.5,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                  border: "2px solid",
-                  borderColor: selected
-                    ? "#f59e0b"
-                    : ret && ret.qty > 0
-                      ? "#10b981"
-                      : isDark
-                        ? "#334155"
-                        : "#e2e8f0",
-                  bgcolor: selected
-                    ? isDark
-                      ? "rgba(245, 158, 11, 0.14)"
-                      : "#fffbeb"
-                    : isDark
-                      ? "#0f172a"
-                      : "#ffffff",
-                }}
-              >
-                <Avatar
-                  src={m.image_url || undefined}
-                  variant="rounded"
-                  sx={{ width: 34, height: 34, bgcolor: isDark ? "#1e293b" : "#f1f5f9", color: "text.primary" }}
-                >
-                  <BuildIcon fontSize="small" />
-                </Avatar>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 800, lineHeight: 1.1 }}>
-                    {name}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                    {t("settlement.machines.outOnBills", {
-                      count: m.units_out,
-                      bills: m.bills_count,
-                      defaultValue: `${m.units_out} out on ${m.bills_count} bills`,
-                    })}
-                    {ret && ret.qty > 0 ? ` · ${ret.qty} back` : ""}
-                  </Typography>
-                </Box>
-              </Paper>
-            );
-          })
+          <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
+            <Icon sx={{ fontSize: { xs: 56, sm: 84 }, color: tintFg }} />
+          </Box>
+        )}
+        <Box
+          sx={{
+            position: "absolute",
+            left: 10,
+            top: 10,
+            bgcolor: alpha(theme.palette.grey[900], 0.86),
+            color: theme.palette.common.white,
+            borderRadius: "6px",
+            px: 1,
+            py: "3px",
+            fontWeight: 700,
+            fontSize: 14,
+            ...NUM,
+          }}
+        >
+          {t("settlement.machines.out", { count: m.out - back })}
+        </Box>
+        <Box
+          aria-hidden={!all}
+          sx={{
+            position: "absolute",
+            inset: 0,
+            display: "grid",
+            placeItems: "center",
+            bgcolor: alpha(theme.palette.success.dark, 0.8),
+            color: theme.palette.common.white,
+            fontWeight: 700,
+            fontSize: 18,
+            opacity: all ? 1 : 0,
+            transition: "opacity .22s",
+            "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+            <CheckIcon /> {t("settlement.machines.allCameBack")}
+          </Box>
+        </Box>
+      </ButtonBase>
+
+      <Box sx={{ p: { xs: "10px 10px 12px", sm: "12px 14px 14px" }, display: "grid", gap: 1.25 }}>
+        <Box>
+          <Typography component="h3" sx={{ m: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.4, minHeight: "2.8em", overflowWrap: "anywhere" }}>
+            {name}
+          </Typography>
+          <Typography sx={{ fontSize: 13, color: "text.secondary", ...NUM }}>
+            {t("settlement.machines.onBills", { count: m.bills_count || billIds.length })}
+          </Typography>
+        </Box>
+
+        <Box sx={{ display: "grid", gridTemplateColumns: "48px 1fr 48px", border: 1, borderColor: "divider", borderRadius: "10px", overflow: "hidden" }}>
+          <StepBtn label={t("settlement.machines.oneLess", { name })} disabled={back <= 0} onClick={() => set(back - 1)}>
+            −
+          </StepBtn>
+          <InputBase
+            value={String(back)}
+            onChange={(e) => set(Number(e.target.value.replace(/\D/g, "") || 0))}
+            onFocus={(e) => e.target.select()}
+            slotProps={{ input: { inputMode: "numeric", "aria-label": t("settlement.machines.countAria", { name }), ...({ "data-testid": `machine-count-${m.equipment_id}` } as object) } }}
+            sx={{
+              borderInline: 1,
+              borderColor: "divider",
+              "& input": { textAlign: "center", fontSize: 22, fontWeight: 700, p: 0, height: 48, ...NUM },
+            }}
+          />
+          <StepBtn label={t("settlement.machines.oneMore", { name })} disabled={back >= m.out} onClick={() => set(back + 1)} testId={`machine-plus-${m.equipment_id}`}>
+            +
+          </StepBtn>
+        </Box>
+
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 32, gap: 1, flexWrap: "wrap" }}>
+          {back < m.out ? (
+            <Quiet onClick={() => set(m.out)} sx={{ py: 0.5 }}>
+              {t("settlement.machines.allCameBack")}
+            </Quiet>
+          ) : (
+            <span />
+          )}
+          {back > 0 && (
+            <Quiet onClick={(e) => setDamageAnchor(e.currentTarget)} sx={{ py: 0.5 }} testId={`machine-damaged-${m.equipment_id}`}>
+              {t("settlement.machines.damaged", { count: damaged })}
+            </Quiet>
+          )}
+        </Box>
+
+        {back > 0 && billIds.length > 1 && perBill.length > 0 && (
+          <Quiet onClick={(e) => setFromAnchor(e.currentTarget)} sx={{ py: 0, fontSize: 13, ...NUM }} testId={`machine-from-${m.equipment_id}`}>
+            {t("settlement.machines.from", { list: perBill.map((b) => `${billNo(b.id)} (${b.take})`).join(", ") })}
+          </Quiet>
         )}
       </Box>
 
-      {notOnPickedBills && onClearPicked && (
-        <Alert
-          severity="warning"
-          action={
-            <Button size="small" color="inherit" onClick={onClearPicked} sx={{ fontWeight: 800, textTransform: "none" }}>
-              {t("settlement.machines.showAllBills", "Show all bills")}
-            </Button>
-          }
-        >
-          {t("settlement.machines.notOnPicked", "Not on these bills, show all bills?")}
-        </Alert>
-      )}
+      <Popover open={Boolean(damageAnchor)} anchorEl={damageAnchor} onClose={() => setDamageAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
+        <Box sx={{ p: 2, display: "grid", gap: 1, width: 220 }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{t("settlement.machines.damagedTitle")}</Typography>
+          <MiniStepper value={damaged} min={0} max={back} onChange={(v) => onChange({ qty: back, damaged: v, placement: draft?.placement })} label={t("settlement.machines.damagedTitle")} />
+        </Box>
+      </Popover>
 
-      {/* Selected machine controls + return date + cheaper chip */}
-      {selectedMachine && (
-        <Paper
-          elevation={0}
-          sx={{
-            p: 1.5,
-            borderRadius: 2.5,
-            border: "1px solid",
-            borderColor: "divider",
-            bgcolor: isDark ? "#0f172a" : "#ffffff",
-            display: "flex",
-            flexDirection: "column",
-            gap: 1.5,
-            flexShrink: 0,
-          }}
-        >
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "center", justifyContent: "space-between" }}>
-            {/* Returned count +/− */}
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: "block", mb: 0.5 }}>
-                {t("settlement.machines.returnedCount", "Came back")}
+      <Popover open={Boolean(fromAnchor)} anchorEl={fromAnchor} onClose={() => setFromAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "left" }}>
+        <Box sx={{ p: 2, display: "grid", gap: 1.25, minWidth: 240 }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{t("settlement.machines.fromTitle", { count: back })}</Typography>
+          {perLine.map((l) => (
+            <Box key={l.line_id} sx={{ display: "flex", alignItems: "center", gap: 1.5, justifyContent: "space-between" }}>
+              <Typography sx={{ fontSize: 14, ...NUM }}>
+                {billNo(l.invoice_id)}{" "}
+                <Box component="span" sx={{ color: "text.secondary", fontSize: 12.5 }}>
+                  {t("settlement.machines.outOnBill", { count: l.out })}
+                </Box>
               </Typography>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <IconButton
-                  size="small"
-                  aria-label={t("settlement.machines.decreaseReturned", "Decrease returned")}
-                  onClick={() => {
-                    setPadTarget("qty");
-                    updateReturnFor(selectedMachine.equipment_id, selectedMachine.units_out, {
-                      qty: currentReturn.qty - 1,
-                    });
-                  }}
-                  sx={{ border: "1px solid", borderColor: "divider", minWidth: 36, minHeight: 36 }}
-                >
-                  <RemoveIcon fontSize="small" />
-                </IconButton>
-                <TextField
-                  size="small"
-                  value={currentReturn.qty}
-                  onFocus={() => setPadTarget("qty")}
-                  onChange={(e) => {
-                    const n = Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0);
-                    updateReturnFor(selectedMachine.equipment_id, selectedMachine.units_out, { qty: n });
-                  }}
-                  slotProps={{
-                    htmlInput: {
-                      inputMode: "numeric",
-                      "aria-label": t("settlement.machines.returnedInput", "Returned quantity"),
-                      style: { textAlign: "center", width: 52, fontWeight: 900, fontVariantNumeric: "tabular-nums" },
-                    },
-                  }}
-                />
-                <IconButton
-                  size="small"
-                  aria-label={t("settlement.machines.increaseReturned", "Increase returned")}
-                  onClick={() => {
-                    setPadTarget("qty");
-                    updateReturnFor(selectedMachine.equipment_id, selectedMachine.units_out, {
-                      qty: currentReturn.qty + 1,
-                    });
-                  }}
-                  sx={{ border: "1px solid", borderColor: "divider", minWidth: 36, minHeight: 36 }}
-                >
-                  <AddIcon fontSize="small" />
-                </IconButton>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  onClick={() =>
-                    updateReturnFor(selectedMachine.equipment_id, selectedMachine.units_out, {
-                      qty: selectedMachine.units_out,
-                    })
-                  }
-                  sx={{ textTransform: "none", fontWeight: 700, minHeight: 36 }}
-                >
-                  {t("settlement.machines.allBack", "All")} ({selectedMachine.units_out})
-                </Button>
-              </Box>
+              <MiniStepper value={l.take} min={0} max={l.out} onChange={(v) => moveUnit(l.line_id, v > l.take ? 1 : -1)} label={billNo(l.invoice_id)} />
             </Box>
-
-            {/* Damaged count +/− */}
-            <Box>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, display: "block", mb: 0.5 }}>
-                {t("settlement.machines.damagedCount", "Damaged")}
-              </Typography>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <IconButton
-                  size="small"
-                  aria-label={t("settlement.machines.decreaseDamaged", "Decrease damaged")}
-                  onClick={() => {
-                    setPadTarget("damaged");
-                    updateReturnFor(selectedMachine.equipment_id, selectedMachine.units_out, {
-                      damaged_qty: currentReturn.damaged_qty - 1,
-                    });
-                  }}
-                  sx={{ border: "1px solid", borderColor: "divider", minWidth: 36, minHeight: 36 }}
-                >
-                  <RemoveIcon fontSize="small" />
-                </IconButton>
-                <TextField
-                  size="small"
-                  value={currentReturn.damaged_qty}
-                  onFocus={() => setPadTarget("damaged")}
-                  onChange={(e) => {
-                    const n = Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0);
-                    updateReturnFor(selectedMachine.equipment_id, selectedMachine.units_out, {
-                      damaged_qty: n,
-                    });
-                  }}
-                  slotProps={{
-                    htmlInput: {
-                      inputMode: "numeric",
-                      "aria-label": t("settlement.machines.damagedInput", "Damaged quantity"),
-                      style: { textAlign: "center", width: 52, fontWeight: 900, fontVariantNumeric: "tabular-nums" },
-                    },
-                  }}
-                />
-                <IconButton
-                  size="small"
-                  aria-label={t("settlement.machines.increaseDamaged", "Increase damaged")}
-                  onClick={() => {
-                    setPadTarget("damaged");
-                    updateReturnFor(selectedMachine.equipment_id, selectedMachine.units_out, {
-                      damaged_qty: currentReturn.damaged_qty + 1,
-                    });
-                  }}
-                  sx={{ border: "1px solid", borderColor: "divider", minWidth: 36, minHeight: 36 }}
-                >
-                  <AddIcon fontSize="small" />
-                </IconButton>
-                {currentReturn.qty > 0 && (
-                  <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>
-                    {currentReturn.qty - currentReturn.damaged_qty} {t("settlement.machines.good", "good")}, {currentReturn.damaged_qty}{" "}
-                    {t("settlement.machines.damagedShort", "damaged")}
-                  </Typography>
-                )}
-              </Box>
-            </Box>
-
-            {/* Compact number pad */}
-            <Box sx={{ display: "flex", gap: 0.4, flexWrap: "wrap", maxWidth: 240 }}>
-              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "C"].map((d) => (
-                <Button
-                  key={d}
-                  size="small"
-                  variant="outlined"
-                  onClick={() => applyPadDigit(d)}
-                  sx={{ minWidth: 34, minHeight: 30, p: 0, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}
-                >
-                  {d}
-                </Button>
-              ))}
-            </Box>
-          </Box>
-
-          {/* Return date + Cheaper for customer chip */}
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", justifyContent: "space-between" }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <EventOutlinedIcon fontSize="small" color="action" />
-              <TextField
-                size="small"
-                type="date"
-                label={t("settlement.machines.returnDate", "Return date")}
-                value={returnDate}
-                onChange={(e) => onChangeReturnDate(e.target.value)}
-                error={isFutureDate}
-                helperText={isFutureDate ? t("reasons.futureDateBlocked", "Future date is not allowed") : undefined}
-                slotProps={{
-                  inputLabel: { shrink: true },
-                  htmlInput: { max: todayStr },
-                }}
-              />
-            </Box>
-
-            {preview?.cheaper_alternative?.available && (
-              <Chip
-                data-testid="cheaper-for-customer-chip"
-                icon={<SavingsOutlinedIcon />}
-                clickable
-                onClick={() =>
-                  onChangeSplitRule(
-                    splitRule === "cheaper_for_customer" ? "oldest_first" : "cheaper_for_customer",
-                  )
-                }
-                label={t("settlement.machines.cheaperForCustomer", {
-                  amount: fmtLkr(preview.cheaper_alternative.saving),
-                  defaultValue: `Cheaper for customer: saves ${fmtLkr(preview.cheaper_alternative.saving)}`,
-                })}
-                color={splitRule === "cheaper_for_customer" ? "success" : "default"}
-                variant={splitRule === "cheaper_for_customer" ? "filled" : "outlined"}
-                sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums", minHeight: 34 }}
-              />
-            )}
-          </Box>
-
-          {isBackdated && (
-            <Box sx={{ pt: 0.5 }}>
-              <ReasonChips
-                list="backdate"
-                value={dateReason}
-                onChange={onChangeDateReason}
-                required
-                error={!isReasonValid(dateReason, true)}
-                label={t("settlement.machines.backdateReason", "Reason for back-dated return")}
-              />
-            </Box>
+          ))}
+          {draft?.placement && (
+            <Quiet onClick={() => onChange({ qty: back, damaged })} sx={{ justifySelf: "start" }}>
+              {t("settlement.machines.autoPlacement")}
+            </Quiet>
           )}
-        </Paper>
-      )}
-
-      {/* Placement across bills with connector lines & manual +/- moves */}
-      {selectedMachine && machineBillLines.length > 0 && (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1, overflowY: "auto", minHeight: 0, flex: 1 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
-            {t("settlement.machines.placementHint", "Placement across bills (oldest first by default; use +/− to move units while keeping total fixed):")}
-          </Typography>
-          {machineBillLines.map((line) => {
-            const allBack = line.out_after === 0 && line.returned_qty > 0;
-            return (
-              <Box key={line.invoice_line_id} sx={{ display: "flex", alignItems: "center", gap: 1, pl: 1.5, position: "relative" }}>
-                <Box
-                  aria-hidden="true"
-                  sx={{
-                    position: "absolute",
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: 12,
-                    borderLeft: "2px solid",
-                    borderBottom: "2px solid",
-                    borderColor: line.returned_qty > 0 ? "#10b981" : "divider",
-                    height: "50%",
-                  }}
-                />
-                <Paper
-                  data-testid={`placement-bill-${line.invoice_id}`}
-                  variant="outlined"
-                  sx={{
-                    flex: 1,
-                    p: 1.25,
-                    borderRadius: 2,
-                    borderColor: line.returned_qty > 0 ? "#10b981" : "divider",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 1,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <Box>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                      <Typography variant="body2" sx={{ fontWeight: 900, fontFamily: "'JetBrains Mono', monospace" }}>
-                        INV-{line.invoice_id}
-                      </Typography>
-                      <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                        <Box component="span" sx={{ textDecoration: line.returned_qty > 0 ? "line-through" : "none", color: "text.secondary" }}>
-                          {line.out_before} out
-                        </Box>
-                        {" → "}
-                        <strong>{line.out_after} out</strong>
-                        {line.returned_qty > 0 && ` (${line.returned_qty} back)`}
-                      </Typography>
-                      {allBack && (
-                        <Chip
-                          size="small"
-                          color="success"
-                          icon={<CheckCircleOutlinedIcon sx={{ fontSize: 14 }} />}
-                          label={t("settlement.machines.allMachinesBack", "all machines back")}
-                          sx={{ height: 22, fontWeight: 800, fontSize: "0.68rem" }}
-                        />
-                      )}
-                    </Box>
-                  </Box>
-
-                  {!line.is_serial && currentReturn.qty > 0 && (
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                      <IconButton
-                        size="small"
-                        aria-label={`Move 1 unit off INV-${line.invoice_id}`}
-                        disabled={line.returned_qty <= 0}
-                        onClick={() => handleMoveUnit(line.invoice_line_id, -1)}
-                        sx={{ border: "1px solid", borderColor: "divider" }}
-                      >
-                        <RemoveIcon fontSize="small" />
-                      </IconButton>
-                      <IconButton
-                        size="small"
-                        aria-label={`Move 1 unit onto INV-${line.invoice_id}`}
-                        disabled={line.returned_qty >= line.out_before}
-                        onClick={() => handleMoveUnit(line.invoice_line_id, 1)}
-                        sx={{ border: "1px solid", borderColor: "divider" }}
-                      >
-                        <AddIcon fontSize="small" />
-                      </IconButton>
-                    </Box>
-                  )}
-                </Paper>
-              </Box>
-            );
-          })}
         </Box>
-      )}
+      </Popover>
+    </Box>
+  );
+}
 
-      {onNextStep && (
-        <Box sx={{ display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
-          <Button
-            variant="contained"
-            endIcon={<ArrowForwardIcon />}
-            onClick={onNextStep}
-            sx={{
-              textTransform: "none",
-              fontWeight: 800,
-              borderRadius: 2,
-              bgcolor: "#f59e0b",
-              color: "#0f172a",
-              "&:hover": { bgcolor: "#d97706" },
-            }}
-          >
-            {t("settlement.machines.continueToPayment", "Continue to payment")}
-          </Button>
-        </Box>
-      )}
+function StepBtn({ children, label, disabled, onClick, testId }: { children: React.ReactNode; label: string; disabled: boolean; onClick: () => void; testId?: string }) {
+  return (
+    <ButtonBase
+      aria-label={label}
+      data-testid={testId}
+      disabled={disabled}
+      onClick={onClick}
+      sx={{ height: 48, fontSize: 22, bgcolor: "action.hover", "&.Mui-disabled": { color: "text.disabled" }, "&.Mui-focusVisible": { outline: 2, outlineColor: "primary.main", outlineOffset: -2 } }}
+    >
+      {children}
+    </ButtonBase>
+  );
+}
+
+export function MiniStepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (v: number) => void; label: string }) {
+  const { t } = useTranslation();
+  return (
+    <Box sx={{ display: "inline-grid", gridTemplateColumns: "40px 44px 40px", border: 1, borderColor: "divider", borderRadius: "10px", overflow: "hidden" }}>
+      <StepBtn label={t("settlement.machines.lessAria", { what: label })} disabled={value <= min} onClick={() => onChange(value - 1)}>
+        −
+      </StepBtn>
+      <Box component="output" sx={{ display: "grid", placeItems: "center", fontWeight: 700, fontSize: 17, ...NUM }}>
+        {value}
+      </Box>
+      <StepBtn label={t("settlement.machines.moreAria", { what: label })} disabled={value >= max} onClick={() => onChange(value + 1)}>
+        +
+      </StepBtn>
     </Box>
   );
 }

@@ -1,134 +1,15 @@
 import type { ReasonValue } from "@/features/activity/types";
 
-export type AgeBucket = "green" | "amber" | "red";
+// ─── Request side (what the server reads) ─────────────────────────────────────
 
-export type OpenBillsFilter =
-  | "payment_due"
-  | "machines_out"
-  | "all_back"
-  | "completed"
-  | "all";
-
-export type OpenBillsDatePreset =
-  | "this_month"
-  | "last_3_months"
-  | "this_year"
-  | "custom"
-  | "all";
-
+export type OpenBillsFilter = "payment_due" | "machines_out" | "all_back" | "completed" | "all";
+export type OpenBillsDatePreset = "this_month" | "last_3_months" | "this_year" | "custom" | "all";
 export type OpenBillsSort = "oldest" | "biggest_balance" | "newest";
-
 export type SplitRule = "oldest_first" | "cheaper_for_customer";
-
-export type QueueRule = "fully_back_first" | "biggest_balance" | "split_evenly";
-
+/** How money flows when nobody fixed the order by hand. "returned_first" is the server's own order. */
+export type QueueRule = "returned_first" | "biggest_first" | "split_evenly";
 export type LeftoverMode = "credit" | "change" | "none";
-
-export interface SettlementCustomer {
-  customer_id: number;
-  name?: string;
-  first_name?: string;
-  last_name?: string;
-  company_name?: string;
-  phone_number?: string | null;
-  nic_number?: string | null;
-  photo_url?: string | null;
-  deposit_balance?: number;
-  rating?: number | null;
-  is_blacklisted?: boolean;
-}
-
-export interface SettlementOverviewSummary {
-  total_owed: number;
-  open_bills_count: number;
-  machines_out_count: number;
-  oldest_unpaid_bill_date: string | null;
-  id_cards_held_count: number;
-  last_payment: {
-    amount: number;
-    date: string;
-    method?: string;
-  } | null;
-}
-
-export interface OverviewBillBarItem {
-  invoice_id: number;
-  issued_date: string;
-  status: string;
-  id_card_status: number | string;
-  live_total: number;
-  amount_paid: number;
-  owed: number;
-  age_days: number;
-  age_bucket: AgeBucket;
-}
-
-export interface MachinesBarItem {
-  equipment_id: number;
-  equipment_name: string;
-  equipment_name_si?: string | null;
-  serial_number?: string | null;
-  is_bulk_item: boolean;
-  image_url?: string | null;
-  category_id?: number | null;
-  category_name?: string | null;
-  units_out: number;
-  bills_count: number;
-  invoice_ids: number[];
-  oldest_due_date: string | null;
-  daily_rate?: number;
-}
-
-export interface SettlementOverviewResponse {
-  customer: SettlementCustomer;
-  summary: SettlementOverviewSummary;
-  bills_bar: OverviewBillBarItem[];
-  machines_bar: MachinesBarItem[];
-}
-
-export interface OpenBillMachineCount {
-  equipment_id: number;
-  equipment_name: string;
-  equipment_name_si?: string | null;
-  serial_number?: string | null;
-  is_bulk_item?: boolean;
-  image_url?: string | null;
-  out_qty: number;
-  returned_qty: number;
-  total_qty: number;
-  daily_rate?: number;
-  due_date?: string | null;
-  days_late?: number;
-  invoice_line_id?: number;
-}
-
-export interface OpenBillItem {
-  invoice_id: number;
-  issued_date: string;
-  status: string;
-  age_days: number;
-  age_bucket: AgeBucket;
-  live_total: number;
-  billed_total_amount: number;
-  accrued_charges: number;
-  discount_amount: number;
-  amount_paid: number;
-  balance: number;
-  growing_per_day: number;
-  machines_out_count: number;
-  machine_counts: OpenBillMachineCount[];
-  id_card_status: number | string;
-  on_behalf_of_customer_id?: number | null;
-  on_behalf_of_customer_name?: string | null;
-}
-
-export interface OpenBillsResponse {
-  bills: OpenBillItem[];
-  total: number;
-  page: number;
-  limit: number;
-  total_pages: number;
-}
+export type AgeBucket = "green" | "amber" | "red";
 
 export interface OpenBillsQueryParams {
   filter?: OpenBillsFilter;
@@ -184,120 +65,213 @@ export interface SettlementPreviewRequest {
   note?: string;
 }
 
-export interface PreviewBillLine {
-  invoice_line_id: number;
+// ─── Reply side, after `normalizeSettlement.ts` (the pages only read these) ──
+
+export interface SettlementCustomer {
+  customer_id: number;
+  name: string;
+  phone_number: string | null;
+  nic_number: string | null;
+  customer_type: string | null;
+  deposit_balance: number;
+  is_id_retained_currently: boolean;
+}
+
+export interface SettlementOverviewSummary {
+  total_owed: number;
+  open_bills_count: number;
+  machines_out_count: number;
+  oldest_unpaid_bill_date: string | null;
+  id_cards_held_count: number;
+  last_payment: { amount: number; date: string | null; method: string | null } | null;
+}
+
+export interface OverviewBill {
+  invoice_id: number;
+  issued_date: string | null;
+  status: string;
+  id_card_held: boolean;
+  live_total: number;
+  amount_paid: number;
+  owed: number;
+  age_days: number;
+  age_bucket: AgeBucket;
+}
+
+export interface OverviewMachine {
   equipment_id: number;
   equipment_name: string;
-  equipment_name_si?: string | null;
-  is_bulk_item?: boolean;
-  serial_number?: string | null;
+  equipment_name_si: string | null;
+  serial_number: string | null;
+  is_bulk_item: boolean;
+  image_url: string | null;
+  category_name: string | null;
+  units_out: number;
+  bills_count: number;
+  invoice_ids: number[];
+  oldest_due_date: string | null;
+}
+
+export interface SettlementOverview {
+  customer: SettlementCustomer;
+  summary: SettlementOverviewSummary;
+  bills_bar: OverviewBill[];
+  machines_bar: OverviewMachine[];
+}
+
+export interface OpenBillMachine {
+  equipment_id: number;
+  equipment_name: string;
+  equipment_name_si: string | null;
+  serial_number: string | null;
+  is_bulk_item: boolean;
+  image_url: string | null;
+  expected_return_date: string | null;
+  borrow_quantity: number;
+  returned_qty: number;
+  units_out: number;
+  fully_back: boolean;
+}
+
+export interface OpenBill {
+  invoice_id: number;
+  issued_date: string | null;
+  status: string;
+  age_days: number;
+  age_bucket: AgeBucket;
+  live_total: number;
+  billed_total_amount: number;
+  accrued_charges: number;
+  discount_amount: number;
+  amount_paid: number;
+  balance: number;
+  growing_per_day: number;
+  machines_out_count: number;
+  machine_counts: OpenBillMachine[];
+  id_card_held: boolean;
+  on_behalf_of_customer_id: number | null;
+}
+
+export interface OpenBillsPage {
+  bills: OpenBill[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+/** One rental line of a bill and what happens to it in this settlement. */
+export interface BillLine {
+  line_id: number;
+  equipment_id: number;
+  equipment_name: string;
+  equipment_name_si: string | null;
+  serial_number: string | null;
+  is_bulk_item: boolean;
+  image_url: string | null;
+  borrow_quantity: number;
+  expected_return_date: string | null;
+  returned_before: number;
   out_before: number;
-  out_after: number;
   returned_qty: number;
   damaged_qty: number;
-  late_fee?: number;
+  out_after: number;
+  late_fee: number;
 }
 
-export interface PreviewBillChange {
-  type: "payment" | "discount" | "late_fee" | "return" | "wallet" | string;
-  label_en?: string;
-  label_si?: string;
-  amount?: number;
-  reason?: string;
+export interface BillFigures {
+  /** Bill total incl. running charges (live total). */
+  total: number;
+  billed_total: number;
+  accrued: number;
+  paid: number;
+  discount: number;
+  balance: number;
+  machines_out: number;
 }
 
-export interface PreviewBillResult {
+export interface BillAllocation {
+  amount: number;
+  method: string;
+  is_wallet: boolean;
+  payment_ymd: string | null;
+}
+
+export type BillChangeKind = "return" | "damaged" | "late_fee" | "discount" | "payment" | "wallet";
+
+export interface BillChange {
+  kind: BillChangeKind;
+  amount: number;
+  qty?: number;
+  method?: string;
+  reason_en?: string | null;
+  reason_si?: string | null;
+}
+
+export interface PreviewBill {
   invoice_id: number;
-  issued_date: string;
+  issued_date: string | null;
   queue_position: number;
   changed: boolean;
   status_before: string;
   status_after: string;
-  id_card_status: number | string;
-  before: {
-    balance: number;
-    paid: number;
-    total: number;
-    machines_out: number;
-    discount: number;
-    late_fee?: number;
-  };
-  after: {
-    balance: number;
-    paid: number;
-    total: number;
-    machines_out: number;
-    discount: number;
-    late_fee?: number;
-  };
-  changes: PreviewBillChange[];
-  lines?: PreviewBillLine[];
-  stamps: {
-    paid_off?: boolean;
-    ready_to_close?: boolean;
-  };
-  payment_allocated?: number;
+  id_card_held: boolean;
+  before: BillFigures;
+  after: BillFigures;
+  payment_applied: number;
+  late_fee_added: number;
+  discount_added: number;
+  discount_reason_en: string | null;
+  discount_reason_si: string | null;
+  returned_qty: number;
+  damaged_qty: number;
+  /** What the bill owes after today's returns and discounts, before today's money. */
+  owed_now: number;
+  allocations: BillAllocation[];
+  changes: BillChange[];
+  lines: BillLine[];
+  paid_off: boolean;
+  ready_to_close: boolean;
 }
 
-export interface SettlementPreviewTotals {
+export interface SettlementTotals {
   owed_before: number;
   owed_after: number;
+  /** Sum of `owed_now`: what "Pay everything" means. */
+  owed_now: number;
   machines_out_before: number;
   machines_out_after: number;
+  returned_qty: number;
+  damaged_qty: number;
   payment_total: number;
   wallet_used: number;
   leftover_amount: number;
   leftover_mode: LeftoverMode;
-  late_fees_added?: number;
-  discount_total?: number;
+  late_fees_added: number;
+  discount_total: number;
+  affected_bills_count: number;
 }
 
-export interface SettlementPreviewResponse {
+export interface SettlementPreview {
   customer_id: number;
   customer_name: string;
-  return_date: string;
+  return_date: string | null;
   split_rule: SplitRule;
-  cheaper_alternative?: {
-    available: boolean;
-    saving: number;
-    total_late_fees: number;
-  };
-  totals: SettlementPreviewTotals;
-  bills: PreviewBillResult[];
-  summary: {
-    en: string;
-    si: string;
-  };
+  cheaper: { available: boolean; saving: number; total_late_fees: number };
+  totals: SettlementTotals;
+  bills: PreviewBill[];
+  summary: { en: string; si: string };
   preview_version: string;
 }
 
-export interface SettlementCommitResponse extends SettlementPreviewResponse {
+export interface SavedSettlement extends SettlementPreview {
   settlement_id: number;
-  settled_at: string;
-  entered_at?: string;
-  staff_name?: string;
-  is_voided?: boolean;
-}
-
-export interface SettlementChangedConflict {
-  code: "settlement_changed";
-  preview: SettlementPreviewResponse;
+  settled_at: string | null;
+  staff_name: string | null;
+  is_voided: boolean;
 }
 
 export interface CompleteBillsResponse {
   completed_invoice_ids: number[];
   count: number;
-}
-
-export interface SettlementViewPreferences {
-  cardSize: "compact" | "normal" | "detailed";
-  showMachineIcons: boolean;
-  showPaymentHistory: boolean;
-  showDiscount: boolean;
-  showRunningCharge: boolean;
-  showDates: boolean;
-  defaultSplitRule: SplitRule;
-  defaultQueueRule: QueueRule;
-  defaultFilter: OpenBillsFilter;
-  groupByMonth: boolean;
 }

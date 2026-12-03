@@ -1,29 +1,24 @@
+/**
+ * Customer settlement screens against replies captured from the real server
+ * (customerSettlementService on a local copy; names, phones and NICs replaced).
+ *
+ * The first version of these tests fed the screens hand-written data in the screens' own
+ * shape, which hid that the server sends other field names: on live the numbers showed
+ * "undefined" and NaN. Here only `@/lib/api` is mocked, so every reply goes through the real
+ * API layer and normaliser, exactly as in the browser.
+ */
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import i18n from "@/i18n";
+import replies from "./__fixtures__/settlementServerReplies.json";
 
-vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({
-  WhatsAppButton: () => <button type="button">WhatsApp</button>,
-}));
-
+vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({ WhatsAppButton: () => null }));
 vi.mock("@/features/invoices/hooks/usePosSearch", () => ({
-  usePosCustomerSearch: vi.fn(() => ({
-    data: [
-      {
-        customer_id: 42,
-        first_name: "Nimal",
-        last_name: "Perera",
-        phone_number: "0771234567",
-        nic_number: "199012345678",
-        deposit_balance: 1500,
-      },
-    ],
-    isLoading: false,
-  })),
+  usePosCustomerSearch: vi.fn(() => ({ data: [], isLoading: false })),
 }));
-
+vi.mock("@/features/invoices/hooks/useInvoiceHooks", () => ({ useInvoiceDetails: vi.fn(() => ({ data: null })) }));
 vi.mock("@/features/activity/hooks/useActivityHooks", () => ({
   useActivitySettings: vi.fn(() => ({
     data: {
@@ -40,503 +35,396 @@ vi.mock("@/features/activity/hooks/useActivityHooks", () => ({
     },
   })),
 }));
+vi.mock("@/lib/api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 
-vi.mock("@/features/invoices/hooks/useInvoiceHooks", () => ({
-  useInvoiceDetails: vi.fn(() => ({ data: null })),
-}));
-
-vi.mock("../api/settlementApi", () => ({
-  fetchSettlementOverview: vi.fn(),
-  fetchCustomerOpenBills: vi.fn(),
-  previewCustomerSettlement: vi.fn(),
-  commitCustomerSettlement: vi.fn(),
-  completeSettlementBills: vi.fn(),
-  voidSettlement: vi.fn(),
-  fetchSettlementDetail: vi.fn(),
-}));
-
-import * as settlementApi from "../api/settlementApi";
+import { api } from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CustomerSettlementView } from "../components/CustomerSettlementView";
-import type {
-  OpenBillsResponse,
-  SettlementCommitResponse,
-  SettlementOverviewResponse,
-  SettlementPreviewResponse,
-} from "../types";
 
-const mockOverview: SettlementOverviewResponse = {
-  customer: {
-    customer_id: 42,
-    name: "Nimal Perera",
-    phone_number: "0771234567",
-    nic_number: "199012345678",
-    deposit_balance: 1500,
-  },
-  summary: {
-    total_owed: 18000,
-    open_bills_count: 2,
-    machines_out_count: 40,
-    oldest_unpaid_bill_date: "2026-10-01",
-    id_cards_held_count: 1,
-    last_payment: { amount: 5000, date: "2026-11-10", method: "Cash" },
-  },
-  bills_bar: [
-    {
-      invoice_id: 1012,
-      issued_date: "2026-10-01",
-      status: "Active",
-      id_card_status: 1,
-      live_total: 12000,
-      amount_paid: 2000,
-      owed: 10000,
-      age_days: 45,
-      age_bucket: "red",
-    },
-    {
-      invoice_id: 1015,
-      issued_date: "2026-11-15",
-      status: "Active",
-      id_card_status: 0,
-      live_total: 8000,
-      amount_paid: 0,
-      owed: 8000,
-      age_days: 10,
-      age_bucket: "amber",
-    },
-  ],
-  machines_bar: [
-    {
-      equipment_id: 7,
-      equipment_name: "Scaffolding",
-      equipment_name_si: "පලංචි",
-      is_bulk_item: true,
-      units_out: 40,
-      bills_count: 2,
-      invoice_ids: [1012, 1015],
-      oldest_due_date: "2026-11-05",
-      daily_rate: 50,
-    },
-  ],
+const R = replies as any;
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+/** api.ts unwraps axios' response.data, so the API layer receives the JSON body { status, data }. */
+const body = (data: unknown) => ({ status: "success", data });
+
+type Customer = "c17" | "c15" | "c4" | "c24";
+let data: any;
+let previewFor: (req: any) => any;
+const previewCalls = () => vi.mocked(api.post).mock.calls.filter(([u]) => String(u).endsWith("/settlement/preview"));
+const lastPreviewBody = () => {
+  const calls = previewCalls();
+  return calls[calls.length - 1]?.[1] as any;
+};
+const saveCalls = () => vi.mocked(api.post).mock.calls.filter(([u]) => String(u).endsWith("/settlement")) as any[];
+
+function useCustomer(c: Customer, overrides: Partial<Record<string, any>> = {}) {
+  data = { ...clone(R[c]), ...overrides };
+  previewFor = (req) => {
+    if (req.discounts?.length && data.previewDiscount) return data.previewDiscount.reply;
+    if (req.returns?.length && data.previewReturnsPart) return data.previewReturnsPart.reply;
+    const paid = (req.payments ?? []).reduce((s: number, p: any) => s + p.amount, 0);
+    if (paid > 0) {
+      const options = ["previewOver", "previewPart", "previewPayAll", "previewReturnsPart"].map((k) => data[k]?.reply).filter(Boolean);
+      return options.find((p: any) => p.totals.payment_total === paid) ?? options[0] ?? data.previewEmpty;
+    }
+    return data.previewEmpty;
+  };
+}
+
+const wrap = (ui: React.ReactElement) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+    {ui}
+  </QueryClientProvider>
+);
+
+const renderView = () => render(wrap(<CustomerSettlementView initialCustomerId={data.overview.customer.customer_id} />));
+
+const goToStep = async (n: number) => {
+  fireEvent.click(screen.getByTestId(`settlement-step-${n}`));
 };
 
-const mockOpenBills: OpenBillsResponse = {
-  bills: [
-    {
-      invoice_id: 1012,
-      issued_date: "2026-10-01",
-      status: "Active",
-      age_days: 45,
-      age_bucket: "red",
-      live_total: 12000,
-      billed_total_amount: 12000,
-      accrued_charges: 0,
-      discount_amount: 0,
-      amount_paid: 2000,
-      balance: 10000,
-      growing_per_day: 400,
-      machines_out_count: 20,
-      machine_counts: [
-        {
-          equipment_id: 7,
-          equipment_name: "Scaffolding",
-          equipment_name_si: "පලංචි",
-          is_bulk_item: true,
-          out_qty: 20,
-          returned_qty: 0,
-          total_qty: 20,
-          invoice_line_id: 501,
-        },
-      ],
-      id_card_status: 1,
-    },
-    {
-      invoice_id: 1015,
-      issued_date: "2026-11-15",
-      status: "Active",
-      age_days: 10,
-      age_bucket: "amber",
-      live_total: 8000,
-      billed_total_amount: 8000,
-      accrued_charges: 0,
-      discount_amount: 0,
-      amount_paid: 0,
-      balance: 8000,
-      growing_per_day: 200,
-      machines_out_count: 20,
-      machine_counts: [
-        {
-          equipment_id: 7,
-          equipment_name: "Scaffolding",
-          equipment_name_si: "පලංචි",
-          is_bulk_item: true,
-          out_qty: 20,
-          returned_qty: 0,
-          total_qty: 20,
-          invoice_line_id: 502,
-        },
-      ],
-      id_card_status: 0,
-    },
-  ],
-  total: 2,
-  page: 1,
-  limit: 30,
-  total_pages: 1,
-};
-
-const mockPreview: SettlementPreviewResponse = {
-  customer_id: 42,
-  customer_name: "Nimal Perera",
-  return_date: "2026-11-25",
-  split_rule: "oldest_first",
-  cheaper_alternative: { available: true, saving: 1800, total_late_fees: 200 },
-  totals: {
-    owed_before: 18000,
-    owed_after: 8000,
-    machines_out_before: 40,
-    machines_out_after: 15,
-    payment_total: 10000,
-    wallet_used: 0,
-    leftover_amount: 0,
-    leftover_mode: "credit",
-  },
-  bills: [
-    {
-      invoice_id: 1012,
-      issued_date: "2026-10-01",
-      queue_position: 1,
-      changed: true,
-      status_before: "Active",
-      status_after: "Active",
-      id_card_status: 1,
-      before: { balance: 10000, paid: 2000, total: 12000, machines_out: 20, discount: 0 },
-      after: { balance: 0, paid: 12000, total: 12000, machines_out: 0, discount: 0 },
-      changes: [
-        { type: "return", label_en: "20 returned", label_si: "20 ක් ආපසු", amount: 20 },
-        { type: "payment", label_en: "+Rs 10,000 paid", label_si: "+රු. 10,000 ගෙවීය", amount: 10000 },
-      ],
-      lines: [
-        {
-          invoice_line_id: 501,
-          equipment_id: 7,
-          equipment_name: "Scaffolding",
-          equipment_name_si: "පලංචි",
-          is_bulk_item: true,
-          out_before: 20,
-          out_after: 0,
-          returned_qty: 20,
-          damaged_qty: 0,
-        },
-      ],
-      stamps: { paid_off: true, ready_to_close: true },
-      payment_allocated: 10000,
-    },
-    {
-      invoice_id: 1015,
-      issued_date: "2026-11-15",
-      queue_position: 2,
-      changed: false,
-      status_before: "Active",
-      status_after: "Active",
-      id_card_status: 0,
-      before: { balance: 8000, paid: 0, total: 8000, machines_out: 20, discount: 0 },
-      after: { balance: 8000, paid: 0, total: 8000, machines_out: 15, discount: 0 },
-      changes: [],
-      lines: [
-        {
-          invoice_line_id: 502,
-          equipment_id: 7,
-          equipment_name: "Scaffolding",
-          equipment_name_si: "පලංචි",
-          is_bulk_item: true,
-          out_before: 20,
-          out_after: 15,
-          returned_qty: 5,
-          damaged_qty: 0,
-        },
-      ],
-      stamps: { paid_off: false, ready_to_close: false },
-      payment_allocated: 0,
-    },
-  ],
-  summary: {
-    en: "25 scaffolding returned and Rs 10,000 paid across 2 bills.",
-    si: "බිල්පත් 2 ක් හරහා පලංචි 25 ක් ආපසු භාරදී රු. 10,000 ක් ගෙවන ලදී.",
-  },
-  preview_version: "v1-hash",
-};
-
-const wrap = (ui: React.ReactElement) => {
-  const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  i18n.changeLanguage("en");
+  useAuthStore.setState({
+    user: { user_id: 1, username: "admin", role: "Administrator", permissions: ["inventory_permission"] } as any,
+    token: "test-token",
   });
-  return <QueryClientProvider client={qc}>{ui}</QueryClientProvider>;
-};
+  useCustomer("c17");
+  vi.mocked(api.get).mockImplementation(async (url: string, cfg?: any) => {
+    if (url.includes("/settlement/overview")) return body(data.overview);
+    if (url.includes("/open-bills")) {
+      const pages = data.openBillsPages as any[] | undefined;
+      if (pages) return body(pages[(cfg?.params?.page ?? 1) - 1]);
+      return body(cfg?.params?.filter === "payment_due" ? data.openBillsPaymentDue : data.openBills);
+    }
+    return body({});
+  });
+  vi.mocked(api.post).mockImplementation(async (url: string, req: any) => {
+    if (url.endsWith("/settlement/preview")) return body(previewFor(req));
+    if (url.endsWith("/settlement")) return body(R.c17.saved);
+    if (url.endsWith("/complete-bills")) return body({ completed_invoice_ids: req.invoice_ids, count: req.invoice_ids.length });
+    return body({});
+  });
+});
 
-describe("CustomerSettlementView (Release 4 Slice 3)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    i18n.changeLanguage("en");
-    useAuthStore.setState({
-      user: {
-        user_id: 1,
-        username: "admin",
-        role: "Administrator",
-        permissions: ["inventory_permission"],
-      } as any,
-      token: "test-token",
-    });
-    vi.mocked(settlementApi.fetchSettlementOverview).mockResolvedValue(mockOverview);
-    vi.mocked(settlementApi.fetchCustomerOpenBills).mockResolvedValue(mockOpenBills);
-    vi.mocked(settlementApi.previewCustomerSettlement).mockResolvedValue(mockPreview);
-    vi.mocked(settlementApi.commitCustomerSettlement).mockResolvedValue({
-      ...mockPreview,
-      settlement_id: 777,
-      settled_at: "2026-11-25T10:00:00Z",
-    } as SettlementCommitResponse);
-    vi.mocked(settlementApi.completeSettlementBills).mockResolvedValue({
-      completed_invoice_ids: [1012],
-      count: 1,
-    });
+afterEach(() => {
+  cleanup();
+});
+
+describe("Customer settlement on real server replies", () => {
+  it("shows real figures on the customer card and the bill papers: no 'undefined', no NaN", async () => {
+    renderView();
+    const card = await screen.findByTestId("settlement-customer-card");
+    await screen.findByTestId("bill-paper-10");
+    expect(card).toHaveTextContent(/Owes Rs [\d,]+ on 2 bills/);
+    expect(card).toHaveTextContent(/7 machines out/);
+    // Last payment reads payment_amount/payment_date, not "Rs 0 (—)".
+    const lp = data.overview.summary.last_payment;
+    if (lp) expect(card).toHaveTextContent(new RegExp(`Rs ${Number(lp.payment_amount).toLocaleString("en-US")}`));
+    for (const b of data.openBills.bills) {
+      const paper = screen.getByTestId(`bill-paper-${b.invoice_id}`);
+      for (const m of b.machine_counts) if (m.units_out > 0) expect(paper).toHaveTextContent(`× ${m.units_out}`);
+      expect(within(paper).getByTestId(`paper-owed-${b.invoice_id}`)).toHaveTextContent(Number(b.balance).toLocaleString("en-US"));
+    }
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    expect(document.body.textContent).not.toMatch(/undefined|NaN/);
+    expect(screen.getByTestId("settlement-scope-words")).toHaveTextContent("Nothing ticked: all 2 unpaid bills are used.");
   });
 
-  afterEach(() => {
-    cleanup();
-    vi.useRealTimers();
+  it("ticking a bill limits the preview to it; un-ticking leaves the server's own choice", async () => {
+    renderView();
+    fireEvent.click(await screen.findByRole("checkbox", { name: /INV-10/ }));
+    expect(screen.getByTestId("settlement-scope-words")).toHaveTextContent("1 bill ticked.");
+    await waitFor(() => expect(lastPreviewBody().invoice_ids).toEqual([10]));
+    fireEvent.click(screen.getByTestId("settlement-clear-picks"));
+    await waitFor(() => expect(lastPreviewBody().invoice_ids).toBeUndefined());
   });
 
-  it("renders customer card, age bar, bills, and allows picking into Working-on group", async () => {
-    render(wrap(<CustomerSettlementView initialCustomerId={42} />));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("settlement-customer-card")).toBeInTheDocument();
-    });
-    expect(screen.getByTestId("settlement-age-bar")).toBeInTheDocument();
-    expect(screen.getByText(/INV-1012/)).toBeInTheDocument();
-    expect(screen.getByTestId("settlement-scope-words")).toHaveTextContent(/all 2 open bills/i);
-
-    fireEvent.click(screen.getByLabelText("Pick INV-1012"));
-    expect(screen.getByTestId("settlement-working-on-group")).toHaveTextContent(/Working on 1 bills/i);
-    expect(screen.getByTestId("settlement-scope-words")).toHaveTextContent(/1 picked bills/i);
+  it("completed bills are view-only", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    fireEvent.mouseDown(screen.getByTestId("settlement-filter").parentElement!.querySelector("[role=combobox]")!);
+    fireEvent.click(await screen.findByRole("option", { name: "Completed" }));
+    await waitFor(() => expect(screen.getByTestId("settlement-scope-words")).toHaveTextContent("Completed bills can only be viewed."));
+    expect(screen.queryByRole("checkbox", { name: /INV-10/ })).not.toBeInTheDocument();
   });
 
-  it("Step 3: machines bar, manual +/- placement keeps total fixed, and cheaper-for-customer chip toggles split_rule", async () => {
-    render(wrap(<CustomerSettlementView initialCustomerId={42} />));
-
-    await waitFor(() => {
-      expect(screen.getByText(/INV-1012/)).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId("settlement-step-3"));
-    await waitFor(() => {
-      expect(screen.getByTestId("settlement-machines-bar")).toBeInTheDocument();
-    });
-
-    const retInput = screen.getByLabelText("Returned quantity");
-    fireEvent.change(retInput, { target: { value: "25" } });
-
-    await waitFor(() => {
-      expect(settlementApi.previewCustomerSettlement).toHaveBeenCalled();
-    });
-
-    // Cheaper for customer chip appears and toggles split_rule
-    const cheaperChip = await screen.findByTestId("cheaper-for-customer-chip");
-    fireEvent.click(cheaperChip);
-
-    await waitFor(() => {
-      const calls = vi.mocked(settlementApi.previewCustomerSettlement).mock.calls;
-      const lastCall = calls[calls.length - 1];
-      expect(lastCall?.[1]?.split_rule).toBe("cheaper_for_customer");
-    });
-
-    // Manual +/- move on INV-1015 keeps total fixed at 25
-    const moveOnBtn = screen.getByLabelText("Move 1 unit onto INV-1015");
-    fireEvent.click(moveOnBtn);
-
-    await waitFor(() => {
-      const calls = vi.mocked(settlementApi.previewCustomerSettlement).mock.calls;
-      const lastCall = calls[calls.length - 1];
-      const placement = lastCall?.[1]?.returns?.[0]?.placement;
-      expect(placement).toBeTruthy();
-      const totalMoved = placement!.reduce((s: number, p: any) => s + p.qty, 0);
-      expect(totalMoved).toBe(25);
-    });
+  it("'Show more' adds the next page under the bills already shown", async () => {
+    useCustomer("c4");
+    const all = data.openBills.bills;
+    data.openBillsPages = [
+      { ...data.openBills, bills: all.slice(0, 4), page: 1, limit: 4, total: all.length, total_pages: 2 },
+      { ...data.openBills, bills: all.slice(4), page: 2, limit: 4, total: all.length, total_pages: 2 },
+    ];
+    renderView();
+    await screen.findByTestId(`bill-paper-${all[0].invoice_id}`);
+    expect(screen.queryByTestId(`bill-paper-${all[5].invoice_id}`)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("settlement-load-more"));
+    await screen.findByTestId(`bill-paper-${all[5].invoice_id}`);
+    expect(screen.getByTestId(`bill-paper-${all[0].invoice_id}`)).toBeInTheDocument();
   });
 
-  it("Step 4: payment queue reorder, discount requires ReasonChips, and leftover choice", async () => {
-    render(wrap(<CustomerSettlementView initialCustomerId={42} />));
-
-    await waitFor(() => {
-      expect(screen.getByText(/INV-1012/)).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId("settlement-step-4"));
-    await waitFor(() => {
-      expect(screen.getByTestId("settlement-paying-box")).toBeInTheDocument();
-    });
-
-    // Enter amount > total owed to surface leftover choice
-    const amountInput = screen.getByLabelText("Payment amount");
-    fireEvent.change(amountInput, { target: { value: "20000" } });
-
-    await waitFor(() => {
-      expect(settlementApi.previewCustomerSettlement).toHaveBeenCalled();
-    });
-
-    // Open discount editor on INV-1012
-    const discountBtns = screen.getAllByRole("button", { name: /Discount/i });
-    fireEvent.click(discountBtns[0]);
-    const discValueInput = screen.getByLabelText("Discount value");
-    fireEvent.change(discValueInput, { target: { value: "500" } });
-
-    // Apply button disabled without reason
-    const applyBtn = screen.getByRole("button", { name: /Apply discount/i });
-    expect(applyBtn).toBeDisabled();
-
-    // Select "Other" without note -> still disabled
-    fireEvent.click(screen.getByText("Other"));
-    expect(applyBtn).toBeDisabled();
-
-    // Select "Regular customer" -> enabled
-    fireEvent.click(screen.getByText("Regular customer"));
-    expect(applyBtn).not.toBeDisabled();
-    fireEvent.click(applyBtn);
-
-    // Move INV-1015 first in queue
-    const payFirstBtn = screen.getByRole("button", { name: /Pay this first/i });
-    fireEvent.click(payFirstBtn);
-
-    await waitFor(() => {
-      const calls = vi.mocked(settlementApi.previewCustomerSettlement).mock.calls;
-      const lastCall = calls[calls.length - 1];
-      expect(lastCall?.[1]?.queue_order?.[0]).toBe(1015);
-      expect(lastCall?.[1]?.discounts?.[0]?.reason?.key).toBe("regular_customer");
-    });
+  it("nothing out: the card says all items are returned and Machines back is skipped", async () => {
+    useCustomer("c24");
+    renderView();
+    expect(await screen.findByTestId("settlement-all-returned")).toHaveTextContent("All items returned");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    const next = await screen.findByTestId("settlement-bills-next");
+    await waitFor(() => expect(next).toHaveTextContent("Payment"));
+    fireEvent.click(next);
+    expect(await screen.findByTestId("settlement-payment-desk")).toBeInTheDocument();
+    await goToStep(3);
+    expect(screen.getByTestId("settlement-nothing-out")).toBeInTheDocument();
   });
 
-  it("debounces preview requests (~300ms) and cancels stale requests", async () => {
-    vi.useFakeTimers();
-    render(wrap(<CustomerSettlementView initialCustomerId={42} />));
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    fireEvent.click(screen.getByTestId("settlement-step-4"));
-    const amountInput = screen.getByLabelText("Payment amount");
-
-    vi.mocked(settlementApi.previewCustomerSettlement).mockClear();
-    fireEvent.change(amountInput, { target: { value: "1000" } });
-    fireEvent.change(amountInput, { target: { value: "2000" } });
-    fireEvent.change(amountInput, { target: { value: "5000" } });
-
-    // Before 300ms: not yet called for the debounced changes
-    expect(settlementApi.previewCustomerSettlement).not.toHaveBeenCalled();
-
-    await act(async () => {
-      vi.advanceTimersByTime(350);
-    });
-
-    expect(settlementApi.previewCustomerSettlement).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(settlementApi.previewCustomerSettlement).mock.calls[0]?.[1]?.payments?.[0]?.amount).toBe(5000);
+  it("a bill that is paid and fully back never appears in Payment; it gets a quiet Close line", async () => {
+    useCustomer("c15");
+    renderView();
+    const settled = data.previewEmpty.bills.find((b: any) => b.before.balance === 0 && b.before.machines_out_count === 0);
+    expect(settled).toBeTruthy();
+    expect(await screen.findByTestId(`settled-bill-${settled.invoice_id}`)).toHaveTextContent(`INV-${settled.invoice_id} is paid and returned.`);
+    await goToStep(4);
+    await screen.findByTestId("settlement-payment-desk");
+    expect(screen.queryByTestId(`bill-paper-${settled.invoice_id}`)).not.toBeInTheDocument();
   });
 
-  it("Step 5: review styling, 409 re-confirm keeping Idempotency-Key, close bills + ID card, and receipt matching review", async () => {
-    // First save returns 409 settlement_changed, second save succeeds
-    const conflictErr = Object.assign(new Error("Settlement changed"), {
-      status: 409,
-      code: "settlement_changed",
-      data: {
-        code: "settlement_changed",
-        preview: { ...mockPreview, preview_version: "v2-hash" },
-      },
-    });
-    vi.mocked(settlementApi.commitCustomerSettlement)
-      .mockRejectedValueOnce(conflictErr)
-      .mockResolvedValueOnce({
-        ...mockPreview,
-        preview_version: "v2-hash",
-        settlement_id: 777,
-        settled_at: "2026-11-25T10:00:00Z",
-      });
-
-    render(wrap(<CustomerSettlementView initialCustomerId={42} />));
-
-    await waitFor(() => {
-      expect(screen.getByText(/INV-1012/)).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId("settlement-step-4"));
-    fireEvent.change(screen.getByLabelText("Payment amount"), { target: { value: "10000" } });
-
-    await waitFor(() => {
-      expect(settlementApi.previewCustomerSettlement).toHaveBeenCalled();
-    });
-
-    fireEvent.click(screen.getByTestId("settlement-step-5"));
-
-    // Only changed bill (INV-1012) is shown; unchanged (INV-1015) is behind "Show the other 1 bills"
-    expect(await screen.findByTestId("review-bill-card-1012")).toBeInTheDocument();
-    expect(screen.queryByTestId("review-bill-card-1015")).not.toBeInTheDocument();
-    expect(screen.getByTestId("review-change-chip-1012-payment")).toBeInTheDocument();
-    expect(screen.getByTestId("line-ticked-501")).toBeInTheDocument();
-
-    // Save -> triggers 409
-    fireEvent.click(screen.getByTestId("settlement-save-btn"));
-    expect(await screen.findByTestId("settlement-conflict-alert")).toBeInTheDocument();
-
-    // Confirm & save again -> succeeds with same Idempotency-Key
-    fireEvent.click(screen.getByTestId("settlement-save-btn"));
-    expect(await screen.findByTestId("settlement-saved-alert")).toBeInTheDocument();
-
-    const calls = vi.mocked(settlementApi.commitCustomerSettlement).mock.calls;
-    expect(calls).toHaveLength(2);
-    expect(calls[0][2]).toBe(calls[1][2]); // Idempotency-Key preserved across retry
-    expect(calls[1][1].preview_version).toBe("v2-hash");
-
-    // Close bills + Give back ID card
-    fireEvent.click(screen.getByTestId("settlement-close-bills-btn"));
-    await waitFor(() => {
-      expect(settlementApi.completeSettlementBills).toHaveBeenCalledWith(42, {
-        invoice_ids: [1012],
+  it("closing a paid-and-returned bill asks about the ID card when the shop holds it", async () => {
+    useCustomer("c15");
+    const settled = data.previewEmpty.bills.find((b: any) => b.before.balance === 0 && b.before.machines_out_count === 0);
+    settled.id_card_status = 1;
+    renderView();
+    const line = await screen.findByTestId(`settled-bill-${settled.invoice_id}`);
+    fireEvent.click(within(line).getByText("Close bill"));
+    fireEvent.click(await screen.findByTestId("settlement-idcard-give-back"));
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(`/customers/${data.overview.customer.customer_id}/settlement/complete-bills`, {
+        invoice_ids: [settled.invoice_id],
         release_id_card: true,
-      });
-    });
+      }),
+    );
+  });
 
-    // Receipt matches review (before -> after)
+  it("typing an amount fills the bills at once (shareMoney), Pay all uses owed now, and no NaN is sent", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    const owedNow = data.previewEmpty.bills.reduce((s: number, b: any) => s + b.after.balance + b.changes.payment_applied, 0);
+    expect(await screen.findByTestId("settlement-pay-all")).toHaveTextContent(`Pay all Rs ${owedNow.toLocaleString("en-US")}`);
+    const calls = previewCalls().length;
+    fireEvent.change(screen.getByLabelText("Payment amount"), { target: { value: "5000" } });
+    // The fill moves before the server answers.
+    expect(previewCalls().length).toBe(calls);
+    const first = data.previewEmpty.bills[0];
+    expect(Number(screen.getByTestId(`bill-fill-${first.invoice_id}`).dataset.level)).toBeCloseTo(5000 / (first.after.balance + first.after.amount_paid), 2);
+    expect(screen.getByTestId("settlement-dock-left")).toHaveTextContent(`Rs ${(owedNow - 5000).toLocaleString("en-US")}`);
+    await waitFor(() => expect(lastPreviewBody().payments).toEqual([{ amount: 5000, method: "Cash" }]));
+    expect(JSON.stringify(lastPreviewBody())).not.toMatch(/NaN|null/);
+    expect(lastPreviewBody().queue_order).toBeUndefined();
+    expect(lastPreviewBody().leftover_mode).toBe("change");
+  });
+
+  it("tapping a bill fills it completely; too much money offers change first, credit on request", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    await screen.findByTestId("settlement-payment-desk");
+    fireEvent.click(screen.getByRole("checkbox", { name: /INV-11/ }));
+    const b11 = data.previewEmpty.bills.find((b: any) => b.invoice_id === 11);
+    expect(screen.getByLabelText("Payment amount")).toHaveValue(b11.after.balance.toLocaleString("en-US"));
+    expect(screen.getByTestId("bill-paper-11").dataset.full).toBe("true");
+    fireEvent.change(screen.getByLabelText("Payment amount"), { target: { value: "50000" } });
+    expect(await screen.findByTestId("settlement-dock-change")).toHaveTextContent(/Give change Rs/);
+    fireEvent.click(screen.getByTestId("settlement-leftover-toggle"));
+    expect(screen.getByTestId("settlement-dock-change")).toHaveTextContent(/Keep as credit Rs/);
+    await waitFor(() => expect(lastPreviewBody().leftover_mode).toBe("credit"));
+  });
+
+  it("queue_order is sent only after the order is changed", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    await screen.findByTestId("settlement-payment-desk");
+    fireEvent.change(screen.getByLabelText("Payment amount"), { target: { value: "1000" } });
+    await waitFor(() => expect(lastPreviewBody().payments).toBeTruthy());
+    expect(lastPreviewBody().queue_order).toBeUndefined();
+    fireEvent.click(screen.getByTestId("bill-menu-11"));
+    fireEvent.click(await screen.findByText("Pay this first"));
+    await waitFor(() => expect(lastPreviewBody().queue_order).toEqual([11, 10]));
+  });
+
+  it("a discount needs a reason before it can be applied", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    await screen.findByTestId("settlement-payment-desk");
+    fireEvent.click(screen.getByTestId("bill-menu-10"));
+    fireEvent.click(await screen.findByTestId("settlement-add-discount"));
+    fireEvent.change(await screen.findByTestId("settlement-discount-amount"), { target: { value: "1000" } });
+    expect(screen.getByTestId("settlement-discount-apply")).toBeDisabled();
+    fireEvent.click(screen.getByText("Regular customer"));
+    expect(screen.getByTestId("settlement-discount-apply")).not.toBeDisabled();
+    fireEvent.click(screen.getByTestId("settlement-discount-apply"));
+    await waitFor(() =>
+      expect(lastPreviewBody().discounts).toEqual([{ invoice_id: 10, amount: 1000, reason: { key: "regular_customer", note: "" } }]),
+    );
+  });
+
+  it("a back-dated payment cannot be saved without a reason; the reason is sent", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    fireEvent.change(await screen.findByLabelText("Payment amount"), { target: { value: "5000" } });
+    fireEvent.click(screen.getByTestId("settlement-pay-date-toggle"));
+    fireEvent.change(screen.getByTestId("settlement-pay-date"), { target: { value: "2026-11-30" } });
+    expect(await screen.findByText("Choose why the payment date is earlier.")).toBeInTheDocument();
+    await goToStep(5);
+    expect(await screen.findByTestId("settlement-save-btn")).toBeDisabled();
+    await goToStep(4);
+    fireEvent.click(await screen.findByText("Forgot to enter"));
+    await waitFor(() =>
+      expect(lastPreviewBody().payments[0]).toMatchObject({ payment_date: "2026-11-30", date_reason: { key: "forgot_to_enter" } }),
+    );
+  });
+
+  it("returns for machines that are not on the ticked bills are dropped, with words", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(3);
+    const m11 = data.overview.machines_bar.find((m: any) => m.invoice_ids.includes(11) && !m.invoice_ids.includes(10));
+    fireEvent.click(await screen.findByTestId(`machine-plus-${m11.equipment_id}`));
+    await waitFor(() => expect(lastPreviewBody().returns).toEqual([{ equipment_id: m11.equipment_id, qty: 1, damaged_qty: 0 }]));
+    await goToStep(2);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /INV-10/ }));
+    expect(await screen.findByText(/Removed returns that are not on the ticked bills/)).toBeInTheDocument();
+    await waitFor(() => expect(lastPreviewBody().returns).toBeUndefined());
+  });
+
+  it("a preview error is shown in plain words and blocks Check", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    vi.mocked(api.post).mockImplementation(async (url: string) => {
+      if (url.endsWith("/settlement/preview")) throw Object.assign(new Error("Equipment 91 only has 3 unit(s) out on the selected bills."), { status: 400 });
+      return body({});
+    });
+    await goToStep(4);
+    fireEvent.change(await screen.findByLabelText("Payment amount"), { target: { value: "100" } });
+    expect(await screen.findByText(/Could not work out the figures: Equipment 91 only has 3/)).toBeInTheDocument();
+    expect(screen.getByTestId("settlement-check-btn")).toBeDisabled();
+  });
+
+  it("409: shows what moved, re-confirms with the same Idempotency-Key; a new settlement gets a new key", async () => {
+    const conflict = Object.assign(new Error(R.c17.conflict409.message), { status: 409, code: "settlement_changed", data: R.c17.conflict409 });
+    vi.mocked(api.post).mockImplementation(async (url: string, req: any) => {
+      if (url.endsWith("/settlement/preview")) return body(previewFor(req));
+      if (url.endsWith("/settlement")) {
+        if (saveCalls().length === 1) throw conflict;
+        return body(R.c17.saved);
+      }
+      if (url.endsWith("/complete-bills")) return body({ completed_invoice_ids: req.invoice_ids, count: req.invoice_ids.length });
+      return body({});
+    });
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    fireEvent.change(await screen.findByLabelText("Payment amount"), { target: { value: "5000" } });
+    await goToStep(5);
+    const save = await screen.findByTestId("settlement-save-btn");
+    await waitFor(() => expect(save).not.toBeDisabled());
+    fireEvent.click(save);
+    expect(await screen.findByTestId("settlement-conflict-alert")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("settlement-save-btn")).toHaveTextContent("Save with new figures"));
+    fireEvent.click(screen.getByTestId("settlement-save-btn"));
+    expect(await screen.findByTestId("settlement-saved-alert")).toHaveTextContent(`#S-${R.c17.saved.settlement_id}`);
+
+    const [first, second] = saveCalls();
+    expect(first[2].headers["Idempotency-Key"]).toBe(second[2].headers["Idempotency-Key"]);
+    expect((second[1] as any).preview_version).toBe(R.c17.conflict409.data.preview.preview_version);
+
+    // Receipt uses the normalised saved reply.
     fireEvent.click(screen.getByTestId("settlement-open-receipt-btn"));
     const receipt = await screen.findByTestId("settlement-receipt-preview");
-    expect(receipt).toHaveTextContent(/18,000/);
-    expect(receipt).toHaveTextContent(/8,000/);
-    expect(receipt).toHaveTextContent(/INV-1012/);
+    const changed = R.c17.saved.bills.filter((b: any) => b.changed);
+    for (const b of changed) expect(receipt).toHaveTextContent(`INV-${b.invoice_id}`);
+    expect(receipt).toHaveTextContent(`Rs ${R.c17.saved.totals.owed_after.toLocaleString("en-US")}`);
+    expect(receipt.textContent).not.toMatch(/undefined|NaN/);
+    const closes = screen.getAllByText("Close");
+    fireEvent.click(closes[closes.length - 1]);
+
+    // Another settlement for this customer: a new key.
+    fireEvent.click(screen.getByTestId("settlement-another-btn"));
+    await goToStep(4);
+    fireEvent.change(await screen.findByLabelText("Payment amount"), { target: { value: "1000" } });
+    await goToStep(5);
+    await waitFor(() => expect(screen.getByTestId("settlement-save-btn")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("settlement-save-btn"));
+    await waitFor(() => expect(saveCalls()).toHaveLength(3));
+    expect(saveCalls()[2][2].headers["Idempotency-Key"]).not.toBe(first[2].headers["Idempotency-Key"]);
   });
 
-  it("renders cleanly at phone width and in Sinhala", async () => {
-    const origMatchMedia = window.matchMedia;
-    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes("max-width"),
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }));
+  it("after saving, bills that are paid and fully back can be closed, giving back the ID card", async () => {
+    const saved = clone(R.c17.saved);
+    saved.bills[0].stamps = { paid_off: true, ready_to_close: true };
+    saved.bills[0].id_card_status = 1;
+    vi.mocked(api.post).mockImplementation(async (url: string, req: any) => {
+      if (url.endsWith("/settlement/preview")) return body(previewFor(req));
+      if (url.endsWith("/settlement")) return body(saved);
+      if (url.endsWith("/complete-bills")) return body({ completed_invoice_ids: req.invoice_ids, count: 1 });
+      return body({});
+    });
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    fireEvent.change(await screen.findByLabelText("Payment amount"), { target: { value: "5000" } });
+    await goToStep(5);
+    await waitFor(() => expect(screen.getByTestId("settlement-save-btn")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("settlement-save-btn"));
+    const close = await screen.findByTestId("settlement-close-bills-btn");
+    expect(close).toHaveTextContent("Close 1 bill");
+    expect(screen.getByTestId("settlement-give-back-id").querySelector("input")).toBeChecked();
+    fireEvent.click(close);
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith("/customers/17/settlement/complete-bills", {
+        invoice_ids: [saved.bills[0].invoice_id],
+        release_id_card: true,
+      }),
+    );
+    expect(await screen.findByTestId("settlement-closed-words")).toHaveTextContent("1 bill closed.");
+  });
 
+  it("the customer's preview never shows for the next customer", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    await screen.findByTestId("bill-paper-10");
+    // Switch customer through "Next customer"-like reset: the view starts again at step 1 with no papers.
+    useCustomer("c24");
+    cleanup();
+    render(wrap(<CustomerSettlementView initialCustomerId={24} />));
+    await screen.findByTestId("settlement-customer-card");
+    expect(screen.queryByTestId("bill-paper-10")).not.toBeInTheDocument();
+  });
+
+  it("renders in Sinhala at phone width without English leftovers on the papers", async () => {
     await act(async () => {
       await i18n.changeLanguage("si");
     });
-
-    render(wrap(<CustomerSettlementView initialCustomerId={42} />));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("settlement-customer-card")).toBeInTheDocument();
-    });
-    expect(screen.getByText(/පාරිභෝගිකයා/)).toBeInTheDocument();
-
-    window.matchMedia = origMatchMedia;
+    renderView();
+    const card = await screen.findByTestId("settlement-customer-card");
+    expect(card).toHaveTextContent("බිල්පත් 2ක හිඟය");
+    const paper = await screen.findByTestId("bill-paper-10");
+    expect(paper).toHaveTextContent("හිඟය");
+    expect(paper).toHaveTextContent("ස්කෆෝල්ඩින්");
+    expect(document.body.textContent).not.toMatch(/undefined|NaN/);
   });
 });

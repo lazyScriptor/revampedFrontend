@@ -1,719 +1,470 @@
-import { useMemo, useState } from "react";
+import { useState, type DragEvent } from "react";
 import {
   Box,
   Button,
-  Chip,
-  Collapse,
   IconButton,
-  LinearProgress,
-  Paper,
+  InputBase,
+  Menu,
+  MenuItem,
+  Popover,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
+  alpha,
   useTheme,
 } from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
-import RemoveIcon from "@mui/icons-material/Remove";
-import VerticalAlignTopIcon from "@mui/icons-material/VerticalAlignTop";
-import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
-import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
-import { PAYMENT_METHODS } from "@/features/invoices/lib/paymentMethods";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import { useTranslation } from "react-i18next";
-import { todayLocalStr } from "@/lib/dates";
+import { tk } from "@/i18n/marker";
 import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
-import { useAuthStore } from "@/stores/useAuthStore";
-import type {
-  LeftoverMode,
-  QueueRule,
-  SettlementDiscountInput,
-  SettlementPaymentInput,
-  SettlementPreviewResponse,
-} from "../types";
+import { todayLocalStr } from "@/lib/dates";
+import type { LeftoverMode, PreviewBill, QueueRule, SettlementDiscountInput } from "../types";
+import { BillPaper } from "./paper/BillPaper";
+import { Desk, Dock, DockFigure, Quiet, paperFromPreviewBill } from "./parts";
+import { NUM, PAYMENT_METHODS, billNo, fmtAmount, fmtLkr, methodLabel, parseAmount, shortDate } from "../lib/format";
 
-interface SettlementPaymentStepProps {
-  payments: SettlementPaymentInput[];
-  onChangePayments: (next: SettlementPaymentInput[]) => void;
-  useWalletAmount: number;
-  onChangeUseWalletAmount: (amount: number) => void;
-  walletBalance: number;
-  leftoverMode: LeftoverMode;
-  onChangeLeftoverMode: (mode: LeftoverMode) => void;
-  queueOrder: number[];
-  onChangeQueueOrder: (order: number[]) => void;
-  queueRule: QueueRule;
-  onChangeQueueRule: (rule: QueueRule) => void;
-  billAmounts: Record<number, number>;
-  onChangeBillAmounts: (next: Record<number, number>) => void;
-  discounts: SettlementDiscountInput[];
-  onChangeDiscounts: (next: SettlementDiscountInput[]) => void;
-  preview: SettlementPreviewResponse | null;
-  onNextStep?: () => void;
+const QUEUE_RULES: Record<QueueRule, string> = {
+  returned_first: tk("settlement.queueRule.returned_first"),
+  biggest_first: tk("settlement.queueRule.biggest_first"),
+  split_evenly: tk("settlement.queueRule.split_evenly"),
+};
+
+export interface PaymentBillView {
+  bill: PreviewBill;
+  today: number;
+  orderNo: number | null;
+  ageDays: number | null;
 }
 
-const METHODS = PAYMENT_METHODS;
-const QUICK_AMOUNTS = [1000, 5000, 10000] as const;
+export interface SecondMethod {
+  method: string;
+  amount: number;
+}
 
-const fmtLkr = (n: number) =>
-  `Rs ${Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+interface SettlementPaymentStepProps {
+  bills: PaymentBillView[];
+  amount: number | null;
+  onAmountChange: (n: number | null) => void;
+  method: string;
+  onMethodChange: (m: string) => void;
+  second: SecondMethod | null;
+  onSecondChange: (s: SecondMethod | null) => void;
+  payDate: string;
+  onPayDateChange: (d: string) => void;
+  payDateReason: ReasonValue | null;
+  onPayDateReasonChange: (r: ReasonValue | null) => void;
+  owedTotal: number;
+  onPayAll: () => void;
+  credit: number;
+  useWallet: boolean;
+  onUseWalletChange: (v: boolean) => void;
+  walletUsed: number;
+  onTapBill: (invoiceId: number) => void;
+  onBillToday: (invoiceId: number, amount: number | null) => void;
+  onPayFirst: (invoiceId: number) => void;
+  onReorder: (draggedId: number, targetId: number) => void;
+  queueRule: QueueRule;
+  onQueueRuleChange: (r: QueueRule) => void;
+  discounts: Record<number, SettlementDiscountInput>;
+  onDiscountChange: (invoiceId: number, d: SettlementDiscountInput | null) => void;
+  canDiscount: boolean;
+  onViewBill: (invoiceId: number) => void;
+  toPay: number;
+  leftAfter: number;
+  change: number;
+  leftoverMode: LeftoverMode;
+  onLeftoverModeChange: (m: LeftoverMode) => void;
+  error?: string | null;
+  onCheck: () => void;
+  checkDisabled: boolean;
+}
 
-export function SettlementPaymentStep({
-  payments,
-  onChangePayments,
-  useWalletAmount,
-  onChangeUseWalletAmount,
-  walletBalance,
-  leftoverMode,
-  onChangeLeftoverMode,
-  queueOrder,
-  onChangeQueueOrder,
-  queueRule,
-  onChangeQueueRule,
-  billAmounts,
-  onChangeBillAmounts,
-  discounts,
-  onChangeDiscounts,
-  preview,
-  onNextStep,
-}: SettlementPaymentStepProps) {
-  const { t } = useTranslation();
-  const theme = useTheme();
-  const isDark = theme.palette.mode === "dark";
-  const canEditFees = useAuthStore((s) => s.hasPermission("inventory_permission"));
+export function SettlementPaymentStep(p: SettlementPaymentStepProps) {
+  const { t, i18n } = useTranslation();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [dateOpen, setDateOpen] = useState(p.payDate !== todayLocalStr());
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; id: number } | null>(null);
+  const [discountFor, setDiscountFor] = useState<{ anchor: HTMLElement; bill: PreviewBill } | null>(null);
+  const [orderAnchor, setOrderAnchor] = useState<HTMLElement | null>(null);
+  const [dragId, setDragId] = useState<number | null>(null);
+  const backDated = p.payDate < todayLocalStr();
 
-  const [activeLineIdx, setActiveLineIdx] = useState(0);
-  const [discountOpenBillId, setDiscountOpenBillId] = useState<number | null>(null);
-  const [discMode, setDiscMode] = useState<"amount" | "pct">("amount");
-  const [discValue, setDiscValue] = useState<string>("");
-  const [discReason, setDiscReason] = useState<ReasonValue | null>(null);
-  const [draggedBillId, setDraggedBillId] = useState<number | null>(null);
-
-  const todayStr = todayLocalStr();
-  const primaryPayment = payments[0] ?? { amount: 0, method: "Cash", payment_date: todayStr };
-  const totalOwedBeforePay = preview?.totals?.owed_before ?? 0;
-
-  const totalCashPaying = payments.reduce((s, p) => s + Number(p.amount || 0), 0);
-  const totalBucket = totalCashPaying + Number(useWalletAmount || 0);
-  const leftoverAmount = preview?.totals?.leftover_amount ?? Math.max(0, totalBucket - totalOwedBeforePay);
-
-  const updateLine = (idx: number, patch: Partial<SettlementPaymentInput>) => {
-    const next = [...payments];
-    if (!next[idx]) {
-      next[idx] = { amount: 0, method: "Cash", payment_date: todayStr };
-    }
-    next[idx] = { ...next[idx], ...patch };
-    onChangePayments(next);
-  };
-
-  const addSecondLine = () => {
-    if (payments.length >= 2) return;
-    onChangePayments([...payments, { amount: 0, method: "Transfer", payment_date: todayStr }]);
-    setActiveLineIdx(1);
-  };
-
-  const removeSecondLine = () => {
-    if (payments.length <= 1) return;
-    onChangePayments([payments[0]]);
-    setActiveLineIdx(0);
-  };
-
-  const applyPadDigit = (d: string) => {
-    const target = payments[activeLineIdx] ?? primaryPayment;
-    const current = Math.floor(Number(target.amount || 0));
-    const nextStr = d === "C" ? "0" : `${current === 0 ? "" : current}${d}`;
-    updateLine(activeLineIdx, { amount: Number(nextStr) || 0 });
-  };
-
-  const orderedBills = useMemo(() => {
-    const list = preview?.bills ?? [];
-    if (!queueOrder.length) {
-      return [...list].sort((a, b) => a.queue_position - b.queue_position);
-    }
-    const pos = new Map(queueOrder.map((id, idx) => [id, idx]));
-    return [...list].sort((a, b) => {
-      const pa = pos.has(a.invoice_id) ? pos.get(a.invoice_id)! : 9999 + a.queue_position;
-      const pb = pos.has(b.invoice_id) ? pos.get(b.invoice_id)! : 9999 + b.queue_position;
-      return pa - pb;
-    });
-  }, [preview?.bills, queueOrder]);
-
-  const applyRule = (rule: QueueRule) => {
-    onChangeQueueRule(rule);
-    const list = preview?.bills ?? [];
-    if (rule === "biggest_balance") {
-      onChangeQueueOrder(
-        [...list]
-          .sort((a, b) => b.before.balance - a.before.balance)
-          .map((b) => b.invoice_id),
-      );
-    } else if (rule === "fully_back_first") {
-      onChangeQueueOrder(
-        [...list]
-          .sort((a, b) => {
-            const aBack = a.after.machines_out === 0 ? 0 : 1;
-            const bBack = b.after.machines_out === 0 ? 0 : 1;
-            if (aBack !== bBack) return aBack - bBack;
-            return new Date(a.issued_date).getTime() - new Date(b.issued_date).getTime();
-          })
-          .map((b) => b.invoice_id),
-      );
-    } else if (rule === "split_evenly" && list.length > 0 && totalBucket > 0) {
-      const share = Math.floor(totalBucket / list.length);
-      const nextAmounts: Record<number, number> = {};
-      list.forEach((b) => {
-        nextAmounts[b.invoice_id] = Math.min(b.before.balance, share);
-      });
-      onChangeBillAmounts(nextAmounts);
-    }
-  };
-
-  const moveBillFirst = (invoiceId: number) => {
-    const base = orderedBills.map((b) => b.invoice_id).filter((id) => id !== invoiceId);
-    onChangeQueueOrder([invoiceId, ...base]);
-  };
-
-  const reorderBill = (fromId: number, toId: number) => {
-    if (fromId === toId) return;
-    const ids = orderedBills.map((b) => b.invoice_id);
-    const fromIdx = ids.indexOf(fromId);
-    const toIdx = ids.indexOf(toId);
-    if (fromIdx === -1 || toIdx === -1) return;
-    ids.splice(fromIdx, 1);
-    ids.splice(toIdx, 0, fromId);
-    onChangeQueueOrder(ids);
-  };
-
-  const openDiscountEditor = (invoiceId: number) => {
-    const existing = discounts.find((d) => d.invoice_id === invoiceId);
-    if (existing) {
-      setDiscMode(existing.pct !== undefined ? "pct" : "amount");
-      setDiscValue(String(existing.pct ?? existing.amount ?? ""));
-      setDiscReason(existing.reason);
-    } else {
-      setDiscMode("amount");
-      setDiscValue("");
-      setDiscReason(null);
-    }
-    setDiscountOpenBillId(invoiceId);
-  };
-
-  const saveDiscountForBill = (invoiceId: number) => {
-    const num = Number(discValue) || 0;
-    if (num <= 0) {
-      onChangeDiscounts(discounts.filter((d) => d.invoice_id !== invoiceId));
-      setDiscountOpenBillId(null);
-      return;
-    }
-    if (!isReasonValid(discReason, true) || !discReason) return;
-    const entry: SettlementDiscountInput = {
-      invoice_id: invoiceId,
-      ...(discMode === "pct" ? { pct: num } : { amount: num }),
-      reason: discReason,
-    };
-    onChangeDiscounts([...discounts.filter((d) => d.invoice_id !== invoiceId), entry]);
-    setDiscountOpenBillId(null);
-  };
+  const amountText = draft ?? (p.amount !== null && p.amount > 0 ? fmtAmount(p.amount) : "");
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minHeight: 0, flex: 1 }}>
-      {/* Paying today box */}
-      <Paper
-        data-testid="settlement-paying-box"
-        elevation={0}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.75, flex: 1 }}>
+      {/* Till: the one place money is typed */}
+      <Box
         sx={{
-          p: 1.5,
-          borderRadius: 2.5,
-          border: "1px solid",
-          borderColor: "divider",
-          bgcolor: isDark ? "#0f172a" : "#ffffff",
-          display: "flex",
-          flexDirection: "column",
-          gap: 1.25,
-          flexShrink: 0,
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", md: "minmax(220px, auto) 1fr auto" },
+          gap: { xs: 1.5, md: "12px 28px" },
+          alignItems: "end",
+          pt: 0.5,
         }}
       >
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 900 }}>
-            {t("settlement.payment.payingToday", "Paying today")}
+        <Box>
+          <Typography component="label" htmlFor="settlement-amount" sx={{ display: "block", fontSize: 13, color: "text.secondary", mb: "2px" }}>
+            {t("settlement.payment.amountLabel")}
           </Typography>
-          <Chip
-            data-testid="settlement-bucket-chip"
-            color={leftoverAmount > 0 ? "info" : "success"}
-            label={t("settlement.payment.bucketSummary", {
-              total: fmtLkr(totalBucket),
-              left: fmtLkr(leftoverAmount),
-              defaultValue: `${fmtLkr(totalBucket)} to share · ${fmtLkr(leftoverAmount)} left`,
-            })}
-            sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}
-          />
-        </Box>
-
-        {payments.map((pay, idx) => {
-          const payDate = pay.payment_date || todayStr;
-          const isBackdated = payDate < todayStr;
-          const isFuture = payDate > todayStr;
-          return (
-            <Box
-              key={idx}
-              sx={{
-                p: 1.25,
-                borderRadius: 2,
-                border: "1px solid",
-                borderColor: activeLineIdx === idx ? "#f59e0b" : "divider",
-                display: "flex",
-                flexDirection: "column",
-                gap: 1,
-              }}
-              onClick={() => setActiveLineIdx(idx)}
-            >
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center", justifyContent: "space-between" }}>
-                <TextField
-                  size="small"
-                  label={t("settlement.payment.amountLabel", "Amount (Rs)")}
-                  value={pay.amount || ""}
-                  onChange={(e) => {
-                    const num = Math.max(0, Number(e.target.value.replace(/[^0-9.]/g, "")) || 0);
-                    updateLine(idx, { amount: num });
-                  }}
-                  slotProps={{
-                    htmlInput: {
-                      inputMode: "decimal",
-                      "aria-label": t("settlement.payment.amountInput", "Payment amount"),
-                      style: { fontWeight: 900, fontSize: "1.1rem", fontVariantNumeric: "tabular-nums" },
-                    },
-                  }}
-                  sx={{ width: { xs: "100%", sm: 180 } }}
-                />
-
-                {/* Quick chips */}
-                <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-                  {QUICK_AMOUNTS.map((amt) => (
-                    <Chip
-                      key={amt}
-                      size="small"
-                      clickable
-                      label={fmtLkr(amt)}
-                      onClick={() => updateLine(idx, { amount: amt })}
-                      sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
-                    />
-                  ))}
-                  {totalOwedBeforePay > 0 && idx === 0 && (
-                    <Chip
-                      size="small"
-                      clickable
-                      color="warning"
-                      label={t("settlement.payment.payEverything", "Pay everything")}
-                      onClick={() => updateLine(0, { amount: Math.max(0, totalOwedBeforePay - useWalletAmount) })}
-                      sx={{ fontWeight: 800 }}
-                    />
-                  )}
-                </Box>
-
-                {idx === 1 && (
-                  <IconButton size="small" color="error" aria-label="Remove second method" onClick={removeSecondLine}>
-                    <DeleteOutlineIcon fontSize="small" />
-                  </IconButton>
-                )}
-              </Box>
-
-              {/* Method chips & date */}
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center", justifyContent: "space-between" }}>
-                <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-                  {METHODS.map((m) => {
-                    const selected = pay.method === m;
-                    return (
-                      <Chip
-                        key={m}
-                        size="small"
-                        clickable
-                        label={t(`settlement.payment.method.${m}`, m)}
-                        onClick={() => updateLine(idx, { method: m })}
-                        sx={{
-                          fontWeight: selected ? 800 : 600,
-                          bgcolor: selected ? "#f59e0b" : isDark ? "#1e293b" : "#f1f5f9",
-                          color: selected ? "#0f172a" : "text.primary",
-                        }}
-                      />
-                    );
-                  })}
-                </Box>
-
-                <TextField
-                  size="small"
-                  type="date"
-                  label={t("settlement.payment.date", "Payment date")}
-                  value={payDate}
-                  onChange={(e) => updateLine(idx, { payment_date: e.target.value })}
-                  error={isFuture}
-                  helperText={isFuture ? t("reasons.futureDateBlocked", "Future date is not allowed") : undefined}
-                  slotProps={{
-                    inputLabel: { shrink: true },
-                    htmlInput: { max: todayStr },
-                  }}
-                />
-              </Box>
-
-              {isBackdated && (
-                <ReasonChips
-                  list="backdate"
-                  value={pay.date_reason ?? null}
-                  onChange={(r) => updateLine(idx, { date_reason: r ?? undefined })}
-                  required
-                  error={!isReasonValid(pay.date_reason, true)}
-                  label={t("settlement.payment.backdateReason", "Reason for back-dated payment")}
-                />
-              )}
-            </Box>
-          );
-        })}
-
-        {/* Number pad + second method + wallet credit + leftover */}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center", justifyContent: "space-between" }}>
-          <Box sx={{ display: "flex", gap: 0.4, flexWrap: "wrap" }}>
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "00", "C"].map((d) => (
-              <Button
-                key={d}
-                size="small"
-                variant="outlined"
-                onClick={() => applyPadDigit(d)}
-                sx={{ minWidth: 34, minHeight: 30, p: 0, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}
-              >
-                {d}
-              </Button>
-            ))}
-          </Box>
-
-          <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", alignItems: "center" }}>
-            {payments.length < 2 && (
-              <Button size="small" variant="text" startIcon={<AddIcon />} onClick={addSecondLine} sx={{ textTransform: "none", fontWeight: 700 }}>
-                {t("settlement.payment.addSecondMethod", "Add second method")}
-              </Button>
-            )}
-
-            {walletBalance > 0 && (
-              <Chip
-                data-testid="use-wallet-credit-chip"
-                icon={<AccountBalanceWalletOutlinedIcon />}
-                clickable
-                color={useWalletAmount > 0 ? "success" : "default"}
-                variant={useWalletAmount > 0 ? "filled" : "outlined"}
-                label={t("settlement.payment.useCredit", {
-                  amount: fmtLkr(walletBalance),
-                  defaultValue: `Use ${fmtLkr(walletBalance)} credit`,
-                })}
-                onClick={() =>
-                  onChangeUseWalletAmount(
-                    useWalletAmount > 0
-                      ? 0
-                      : Math.min(walletBalance, Math.max(0, totalOwedBeforePay - totalCashPaying) || walletBalance),
-                  )
-                }
-                sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}
-              />
-            )}
-          </Box>
-        </Box>
-
-        {/* Leftover choice */}
-        {leftoverAmount > 0 && (
           <Box
-            data-testid="settlement-leftover-choice"
             sx={{
-              p: 1,
-              borderRadius: 2,
-              bgcolor: isDark ? "rgba(56, 189, 248, 0.1)" : "#eff6ff",
               display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
+              alignItems: "baseline",
               gap: 1,
+              borderBottom: 2,
+              borderColor: "text.primary",
+              width: { xs: "100%", md: 270 },
+              "&:focus-within": { borderColor: "primary.main" },
             }}
           >
-            <Typography variant="caption" sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
-              {t("settlement.payment.leftoverLabel", {
-                amount: fmtLkr(leftoverAmount),
-                defaultValue: `Leftover ${fmtLkr(leftoverAmount)}:`,
-              })}
+            <Typography component="span" sx={{ fontSize: 20, color: "text.secondary" }}>
+              {t("settlement.payment.rs")}
             </Typography>
-            <ToggleButtonGroup
-              size="small"
-              exclusive
-              value={leftoverMode}
-              onChange={(_, v) => v && onChangeLeftoverMode(v)}
-            >
-              <ToggleButton value="credit">{t("settlement.payment.keepAsCredit", "Keep as credit")}</ToggleButton>
-              <ToggleButton value="change">{t("settlement.payment.giveChange", "Give change")}</ToggleButton>
-            </ToggleButtonGroup>
-          </Box>
-        )}
-      </Paper>
-
-      {/* Rule chips */}
-      <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap", alignItems: "center", flexShrink: 0 }}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
-          {t("settlement.payment.queueOrder", "Share order:")}
-        </Typography>
-        {(
-          [
-            { id: "fully_back_first", label: t("settlement.queueRule.fullyBack", "Fully back first") },
-            { id: "biggest_balance", label: t("settlement.queueRule.biggest", "Biggest balance first") },
-            { id: "split_evenly", label: t("settlement.queueRule.even", "Split evenly") },
-          ] as const
-        ).map((r) => (
-          <Chip
-            key={r.id}
-            size="small"
-            clickable
-            label={r.label}
-            color={queueRule === r.id ? "primary" : "default"}
-            variant={queueRule === r.id ? "filled" : "outlined"}
-            onClick={() => applyRule(r.id)}
-            sx={{ fontWeight: 700 }}
-          />
-        ))}
-      </Box>
-
-      {/* Numbered queue on cards */}
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1, overflowY: "auto", minHeight: 0, flex: 1 }}>
-        {orderedBills.map((bill, idx) => {
-          const allocated = bill.payment_allocated ?? Math.max(0, bill.after.paid - bill.before.paid);
-          const ratio = bill.before.balance > 0 ? Math.min(100, (allocated / bill.before.balance) * 100) : 100;
-          const activeDisc = discounts.find((d) => d.invoice_id === bill.invoice_id);
-          const isDiscOpen = discountOpenBillId === bill.invoice_id;
-          const overrideVal = billAmounts[bill.invoice_id];
-
-          return (
-            <Paper
-              key={bill.invoice_id}
-              data-testid={`queue-bill-${bill.invoice_id}`}
-              draggable
-              onDragStart={() => setDraggedBillId(bill.invoice_id)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => {
-                if (draggedBillId !== null) reorderBill(draggedBillId, bill.invoice_id);
-                setDraggedBillId(null);
+            <InputBase
+              id="settlement-amount"
+              value={amountText}
+              placeholder="0"
+              onFocus={(e) => {
+                setDraft(p.amount ? String(p.amount) : "");
+                requestAnimationFrame(() => e.target.select());
               }}
-              variant="outlined"
+              onBlur={() => setDraft(null)}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                p.onAmountChange(parseAmount(e.target.value));
+              }}
+              slotProps={{ input: { inputMode: "decimal", autoComplete: "off", "aria-label": t("settlement.payment.amountAria") } }}
               sx={{
-                p: 1.25,
-                borderRadius: 2,
-                borderColor: allocated > 0 ? "#10b981" : "divider",
-                display: "flex",
-                flexDirection: "column",
-                gap: 0.75,
+                flex: 1,
+                "& input": {
+                  fontSize: 40,
+                  lineHeight: 1.15,
+                  fontWeight: 700,
+                  letterSpacing: "-.02em",
+                  p: 0,
+                  height: "auto",
+                  ...NUM,
+                  "&::placeholder": { color: "text.disabled", opacity: 1 },
+                },
               }}
+            />
+          </Box>
+        </Box>
+
+        <Box sx={{ display: "grid", gap: 0.5, minWidth: 0 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+            <Segmented value={p.method} onChange={p.onMethodChange} label={t("settlement.payment.methodAria")} />
+            {p.credit > 0 && (
+              <Quiet onClick={() => p.onUseWalletChange(!p.useWallet)} testId="settlement-use-credit">
+                {p.useWallet
+                  ? t("settlement.payment.usingCredit", { amount: fmtLkr(p.walletUsed) })
+                  : t("settlement.payment.useCredit", { amount: fmtLkr(p.credit) })}
+              </Quiet>
+            )}
+          </Box>
+          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+            <Quiet onClick={() => setDateOpen((o) => !o)} ariaExpanded={dateOpen} testId="settlement-pay-date-toggle">
+              {backDated ? t("settlement.payment.paidOn", { date: shortDate(p.payDate, i18n.language) }) : t("settlement.payment.today")}
+            </Quiet>
+            <Quiet
+              onClick={() => p.onSecondChange(p.second ? null : { method: p.method === "Card" ? "Cash" : "Card", amount: 0 })}
+              ariaExpanded={Boolean(p.second)}
+              testId="settlement-second-method-toggle"
             >
-              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <Chip
-                    size="small"
-                    label={`#${idx + 1}`}
-                    sx={{
-                      width: 28,
-                      height: 24,
-                      fontWeight: 900,
-                      fontVariantNumeric: "tabular-nums",
-                      bgcolor: "#f59e0b",
-                      color: "#0f172a",
-                    }}
-                  />
-                  <Typography variant="body2" sx={{ fontWeight: 900, fontFamily: "'JetBrains Mono', monospace" }}>
-                    INV-{bill.invoice_id}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-                    {t("settlement.payment.balanceWas", {
-                      amount: fmtLkr(bill.before.balance),
-                      defaultValue: `Owed ${fmtLkr(bill.before.balance)}`,
-                    })}
-                  </Typography>
-                  {bill.after.machines_out === 0 && (
-                    <Chip size="small" color="success" variant="outlined" label={t("settlement.payment.allBackTag", "All back")} sx={{ height: 20, fontSize: "0.65rem", fontWeight: 700 }} />
-                  )}
-                </Box>
+              {p.second ? t("settlement.payment.removeSecond") : t("settlement.payment.addSecond")}
+            </Quiet>
+          </Box>
+        </Box>
 
-                <Typography variant="body2" sx={{ fontWeight: 900, color: allocated > 0 ? "success.main" : "text.secondary", fontVariantNumeric: "tabular-nums" }}>
-                  +{fmtLkr(allocated)}
-                </Typography>
-              </Box>
-
-              <LinearProgress
-                variant="determinate"
-                value={ratio}
-                sx={{
-                  height: 6,
-                  borderRadius: 99,
-                  bgcolor: isDark ? "#334155" : "#e2e8f0",
-                  "& .MuiLinearProgress-bar": { bgcolor: "#10b981", borderRadius: 99 },
-                }}
-              />
-
-              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 0.75 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
-                  {idx > 0 && (
-                    <Button
-                      size="small"
-                      variant="text"
-                      startIcon={<VerticalAlignTopIcon fontSize="small" />}
-                      onClick={() => moveBillFirst(bill.invoice_id)}
-                      sx={{ textTransform: "none", fontWeight: 700, fontSize: "0.72rem" }}
-                    >
-                      {t("settlement.payment.payThisFirst", "Pay this first")}
-                    </Button>
-                  )}
-                  <Button
-                    size="small"
-                    variant="text"
-                    onClick={() =>
-                      onChangeBillAmounts({
-                        ...billAmounts,
-                        [bill.invoice_id]: bill.before.balance,
-                      })
-                    }
-                    sx={{ textTransform: "none", fontWeight: 700, fontSize: "0.72rem" }}
-                  >
-                    {t("settlement.payment.payBillOff", "Pay this bill off")}
-                  </Button>
-                  {canEditFees && (
-                    <Button
-                      size="small"
-                      variant={activeDisc ? "contained" : "outlined"}
-                      color={activeDisc ? "warning" : "inherit"}
-                      startIcon={<LocalOfferOutlinedIcon sx={{ fontSize: 14 }} />}
-                      onClick={() => openDiscountEditor(bill.invoice_id)}
-                      sx={{ textTransform: "none", fontWeight: 700, fontSize: "0.72rem" }}
-                    >
-                      {activeDisc
-                        ? activeDisc.pct
-                          ? `${activeDisc.pct}%`
-                          : fmtLkr(activeDisc.amount || 0)
-                        : t("settlement.payment.discount", "Discount")}
-                    </Button>
-                  )}
-                </Box>
-
-                {/* + / - manual override */}
-                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                  <IconButton
-                    size="small"
-                    aria-label={`Decrease payment for INV-${bill.invoice_id}`}
-                    onClick={() => {
-                      const base = overrideVal ?? allocated;
-                      onChangeBillAmounts({
-                        ...billAmounts,
-                        [bill.invoice_id]: Math.max(0, base - 500),
-                      });
-                    }}
-                    sx={{ border: "1px solid", borderColor: "divider" }}
-                  >
-                    <RemoveIcon fontSize="small" />
-                  </IconButton>
-                  <IconButton
-                    size="small"
-                    aria-label={`Increase payment for INV-${bill.invoice_id}`}
-                    onClick={() => {
-                      const base = overrideVal ?? allocated;
-                      onChangeBillAmounts({
-                        ...billAmounts,
-                        [bill.invoice_id]: Math.min(bill.before.balance, base + 500),
-                      });
-                    }}
-                    sx={{ border: "1px solid", borderColor: "divider" }}
-                  >
-                    <AddIcon fontSize="small" />
-                  </IconButton>
-                </Box>
-              </Box>
-
-              {/* Inline discount editor with ReasonChips */}
-              <Collapse in={isDiscOpen} unmountOnExit>
-                <Box
-                  data-testid={`discount-editor-${bill.invoice_id}`}
-                  sx={{
-                    mt: 1,
-                    p: 1.25,
-                    borderRadius: 2,
-                    bgcolor: isDark ? "#1e293b" : "#f8fafc",
-                    border: "1px solid",
-                    borderColor: "divider",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 1,
-                  }}
-                >
-                  <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-                    <ToggleButtonGroup
-                      size="small"
-                      exclusive
-                      value={discMode}
-                      onChange={(_, v) => v && setDiscMode(v)}
-                    >
-                      <ToggleButton value="amount">Rs</ToggleButton>
-                      <ToggleButton value="pct">%</ToggleButton>
-                    </ToggleButtonGroup>
-                    <TextField
-                      size="small"
-                      label={discMode === "pct" ? "%" : "Rs"}
-                      value={discValue}
-                      onChange={(e) => setDiscValue(e.target.value.replace(/[^0-9.]/g, ""))}
-                      slotProps={{
-                        htmlInput: {
-                          inputMode: "decimal",
-                          "aria-label": t("settlement.payment.discountAmount", "Discount value"),
-                          style: { width: 90, fontVariantNumeric: "tabular-nums", fontWeight: 800 },
-                        },
-                      }}
-                    />
-                  </Box>
-                  <ReasonChips
-                    list="discount"
-                    value={discReason}
-                    onChange={setDiscReason}
-                    required
-                    error={Number(discValue) > 0 && !isReasonValid(discReason, true)}
-                  />
-                  <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
-                    <Button size="small" onClick={() => setDiscountOpenBillId(null)} sx={{ textTransform: "none" }}>
-                      {t("common.cancel", "Cancel")}
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      disabled={Number(discValue) > 0 && !isReasonValid(discReason, true)}
-                      onClick={() => saveDiscountForBill(bill.invoice_id)}
-                      sx={{ textTransform: "none", fontWeight: 800 }}
-                    >
-                      {t("settlement.payment.applyDiscount", "Apply discount")}
-                    </Button>
-                  </Box>
-                </Box>
-              </Collapse>
-            </Paper>
-          );
-        })}
+        <Button variant="outlined" onClick={p.onPayAll} disabled={p.owedTotal <= 0} data-testid="settlement-pay-all" sx={{ ...NUM, whiteSpace: "nowrap" }}>
+          {t("settlement.payment.payAll", { amount: fmtLkr(p.owedTotal) })}
+        </Button>
       </Box>
 
-      {onNextStep && (
-        <Box sx={{ display: "flex", justifyContent: "flex-end", flexShrink: 0 }}>
-          <Button
-            variant="contained"
-            endIcon={<ArrowForwardIcon />}
-            onClick={onNextStep}
-            sx={{
-              textTransform: "none",
-              fontWeight: 800,
-              borderRadius: 2,
-              bgcolor: "#f59e0b",
-              color: "#0f172a",
-              "&:hover": { bgcolor: "#d97706" },
-            }}
-          >
-            {t("settlement.payment.continueToReview", "Check & save")}
-          </Button>
+      {dateOpen && (
+        <Box sx={{ display: "grid", gap: 1, maxWidth: 520 }}>
+          <TextField
+            type="date"
+            size="small"
+            label={t("settlement.payment.payDate")}
+            value={p.payDate}
+            onChange={(e) => p.onPayDateChange(e.target.value || todayLocalStr())}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayLocalStr(), "data-testid": "settlement-pay-date" } }}
+            sx={{ maxWidth: 220 }}
+          />
+          {backDated && <ReasonChips list="backdate" value={p.payDateReason} onChange={p.onPayDateReasonChange} label={t("settlement.payment.backdateReason")} />}
         </Box>
       )}
+
+      {p.second && (
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }} data-testid="settlement-second-method">
+          <Typography sx={{ fontSize: 14, color: "text.secondary" }}>{t("settlement.payment.ofWhich")}</Typography>
+          <Segmented
+            value={p.second.method}
+            onChange={(m) => p.onSecondChange({ ...p.second!, method: m })}
+            label={t("settlement.payment.secondMethodAria")}
+            exclude={p.method}
+          />
+          <InputBase
+            value={p.second.amount ? String(p.second.amount) : ""}
+            placeholder="0"
+            onChange={(e) => p.onSecondChange({ ...p.second!, amount: parseAmount(e.target.value) ?? 0 })}
+            slotProps={{ input: { inputMode: "decimal", "aria-label": t("settlement.payment.secondAmountAria") } }}
+            sx={{ width: 140, borderBottom: 1, borderColor: "text.primary", "& input": { fontSize: 18, fontWeight: 600, ...NUM } }}
+          />
+        </Box>
+      )}
+
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+        <Typography sx={{ fontSize: 14, color: "text.secondary" }}>{t("settlement.payment.tapHint")}</Typography>
+        <Box sx={{ flex: 1 }} />
+        <Quiet onClick={(e) => setOrderAnchor(e.currentTarget)} testId="settlement-order-rule" ariaExpanded={Boolean(orderAnchor)}>
+          {t("settlement.payment.order", { rule: t(QUEUE_RULES[p.queueRule]) })} ▾
+        </Quiet>
+        <Menu open={Boolean(orderAnchor)} anchorEl={orderAnchor} onClose={() => setOrderAnchor(null)}>
+          {(["returned_first", "biggest_first", "split_evenly"] as QueueRule[]).map((r) => (
+            <MenuItem
+              key={r}
+              selected={p.queueRule === r}
+              onClick={() => {
+                p.onQueueRuleChange(r);
+                setOrderAnchor(null);
+              }}
+            >
+              {t(QUEUE_RULES[r])}
+            </MenuItem>
+          ))}
+        </Menu>
+      </Box>
+
+      {p.bills.length === 0 ? (
+        <Desk sx={{ gridTemplateColumns: "1fr" }}>
+          <Typography sx={{ color: "text.secondary", textAlign: "center", py: 4 }}>{t("settlement.payment.nothingOwed")}</Typography>
+        </Desk>
+      ) : (
+        <Desk testId="settlement-payment-desk">
+          {p.bills.map(({ bill, today, orderNo, ageDays }) => (
+            <BillPaper
+              key={bill.invoice_id}
+              mode="payment"
+              model={paperFromPreviewBill(bill, i18n.language, {
+                ageDays,
+                discountReason: i18n.language.startsWith("si") ? bill.discount_reason_si : bill.discount_reason_en,
+              })}
+              today={today}
+              selectable
+              onToggle={() => p.onTapBill(bill.invoice_id)}
+              onTodayChange={(n) => p.onBillToday(bill.invoice_id, n)}
+              orderNo={orderNo}
+              onDiscountClick={
+                p.canDiscount && p.discounts[bill.invoice_id] ? (el: HTMLElement) => setDiscountFor({ anchor: el, bill }) : undefined
+              }
+              draggable
+              onDragStart={(e: DragEvent) => {
+                if ((e.target as HTMLElement).closest("input")) return e.preventDefault();
+                setDragId(bill.invoice_id);
+                e.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(e: DragEvent) => {
+                if (dragId !== null) e.preventDefault();
+              }}
+              onDrop={(e: DragEvent) => {
+                e.preventDefault();
+                if (dragId !== null && dragId !== bill.invoice_id) p.onReorder(dragId, bill.invoice_id);
+                setDragId(null);
+              }}
+              menu={
+                <IconButton
+                  size="small"
+                  aria-label={t("settlement.payment.billMenu", { bill: billNo(bill.invoice_id) })}
+                  onClick={(e) => setMenu({ anchor: e.currentTarget, id: bill.invoice_id })}
+                  data-testid={`bill-menu-${bill.invoice_id}`}
+                >
+                  <MoreHorizIcon fontSize="small" />
+                </IconButton>
+              }
+            />
+          ))}
+        </Desk>
+      )}
+
+      <Menu open={Boolean(menu)} anchorEl={menu?.anchor} onClose={() => setMenu(null)}>
+        <MenuItem
+          onClick={() => {
+            if (menu) p.onPayFirst(menu.id);
+            setMenu(null);
+          }}
+        >
+          {t("settlement.payment.payFirst")}
+        </MenuItem>
+        {p.canDiscount && (
+          <MenuItem
+            data-testid="settlement-add-discount"
+            onClick={() => {
+              const bill = p.bills.find((b) => b.bill.invoice_id === menu?.id)?.bill;
+              if (bill && menu) setDiscountFor({ anchor: menu.anchor, bill });
+              setMenu(null);
+            }}
+          >
+            {menu && p.discounts[menu.id] ? t("settlement.payment.editDiscount") : t("settlement.payment.addDiscount")}
+          </MenuItem>
+        )}
+        <MenuItem
+          onClick={() => {
+            if (menu) p.onViewBill(menu.id);
+            setMenu(null);
+          }}
+        >
+          {t("settlement.paper.viewBill")}
+        </MenuItem>
+      </Menu>
+
+      {discountFor && (
+        <DiscountPopover
+          anchor={discountFor.anchor}
+          bill={discountFor.bill}
+          current={p.discounts[discountFor.bill.invoice_id] ?? null}
+          onClose={() => setDiscountFor(null)}
+          onApply={(d) => {
+            p.onDiscountChange(discountFor.bill.invoice_id, d);
+            setDiscountFor(null);
+          }}
+        />
+      )}
+
+      <Dock
+        testId="settlement-payment-dock"
+        actions={
+          <Button variant="contained" onClick={p.onCheck} disabled={p.checkDisabled} data-testid="settlement-check-btn" sx={{ px: 2.75, py: 1.25 }}>
+            {t("settlement.payment.check")}
+          </Button>
+        }
+      >
+        <DockFigure label={t("settlement.dock.toPay")} value={fmtLkr(p.toPay)} testId="settlement-dock-topay" />
+        <DockFigure label={t("settlement.dock.leftAfter")} value={fmtLkr(p.leftAfter)} testId="settlement-dock-left" />
+        {p.change > 0 && (
+          <Box sx={{ display: "flex", alignItems: "baseline", gap: 1, flexWrap: "wrap" }}>
+            <DockFigure
+              tone="change"
+              testId="settlement-dock-change"
+              label={p.leftoverMode === "credit" ? t("settlement.dock.keepCredit") : t("settlement.dock.giveChange")}
+              value={fmtLkr(p.change)}
+            />
+            <Quiet onClick={() => p.onLeftoverModeChange(p.leftoverMode === "credit" ? "change" : "credit")} sx={{ py: 0 }} testId="settlement-leftover-toggle">
+              {p.leftoverMode === "credit" ? t("settlement.dock.giveChangeInstead") : t("settlement.dock.keepAsCredit")}
+            </Quiet>
+          </Box>
+        )}
+        {p.error && (
+          <Typography role="alert" sx={{ fontSize: 14, color: "error.main", flexBasis: "100%" }}>
+            {p.error}
+          </Typography>
+        )}
+      </Dock>
     </Box>
+  );
+}
+
+function Segmented({ value, onChange, label, exclude }: { value: string; onChange: (m: string) => void; label: string; exclude?: string }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  return (
+    <ToggleButtonGroup
+      exclusive
+      value={value}
+      onChange={(_, v) => v && onChange(v)}
+      aria-label={label}
+      size="small"
+      sx={{
+        flexWrap: { xs: "wrap", sm: "nowrap" },
+        bgcolor: "background.paper",
+        "& .MuiToggleButton-root": {
+          px: 1.75,
+          py: 1,
+          fontSize: 14,
+          fontWeight: 400,
+          lineHeight: 1.4,
+          color: "text.primary",
+          borderColor: "divider",
+          "&.Mui-selected": {
+            bgcolor: "text.primary",
+            color: "background.paper",
+            fontWeight: 600,
+            "&:hover": { bgcolor: alpha(theme.palette.text.primary, 0.88) },
+          },
+        },
+      }}
+    >
+      {PAYMENT_METHODS.filter((m) => m !== exclude).map((m) => (
+        <ToggleButton key={m} value={m} data-testid={`method-${m}`}>
+          {methodLabel(t, m)}
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  );
+}
+
+function DiscountPopover({
+  anchor,
+  bill,
+  current,
+  onClose,
+  onApply,
+}: {
+  anchor: HTMLElement;
+  bill: PreviewBill;
+  current: SettlementDiscountInput | null;
+  onClose: () => void;
+  onApply: (d: SettlementDiscountInput | null) => void;
+}) {
+  const { t } = useTranslation();
+  const [unit, setUnit] = useState<"rs" | "pct">(current?.pct ? "pct" : "rs");
+  const [value, setValue] = useState<string>(current ? String(current.pct ?? current.amount ?? "") : "");
+  const [reason, setReason] = useState<ReasonValue | null>(current?.reason ?? null);
+  const n = parseAmount(value) ?? 0;
+  const max = unit === "pct" ? 100 : bill.owed_now;
+  const valid = n > 0 && n <= max && isReasonValid(reason);
+  return (
+    <Popover open anchorEl={anchor} onClose={onClose} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
+      <Box sx={{ p: 2, width: 320, maxWidth: "calc(100vw - 32px)", display: "grid", gap: 1.5 }} data-testid="settlement-discount-popover">
+        <Typography sx={{ fontWeight: 600, fontSize: 15 }}>{t("settlement.discount.title", { bill: billNo(bill.invoice_id) })}</Typography>
+        <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+          <ToggleButtonGroup exclusive size="small" value={unit} onChange={(_, v) => v && setUnit(v)} aria-label={t("settlement.discount.unitAria")}>
+            <ToggleButton value="rs">{t("settlement.payment.rs")}</ToggleButton>
+            <ToggleButton value="pct">%</ToggleButton>
+          </ToggleButtonGroup>
+          <TextField
+            size="small"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            error={n > max}
+            helperText={n > max ? t("settlement.discount.tooBig") : undefined}
+            slotProps={{ htmlInput: { inputMode: "decimal", "aria-label": t("settlement.discount.amountAria"), "data-testid": "settlement-discount-amount" } }}
+            sx={{ flex: 1, "& input": NUM }}
+          />
+        </Box>
+        <ReasonChips list="discount" value={reason} onChange={setReason} label={t("settlement.discount.reason")} />
+        <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}>
+          {current ? (
+            <Button color="error" onClick={() => onApply(null)}>
+              {t("settlement.discount.remove")}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button
+            variant="contained"
+            disabled={!valid}
+            data-testid="settlement-discount-apply"
+            onClick={() => onApply({ invoice_id: bill.invoice_id, ...(unit === "pct" ? { pct: n } : { amount: n }), reason: reason! })}
+          >
+            {t("settlement.discount.apply")}
+          </Button>
+        </Box>
+      </Box>
+    </Popover>
   );
 }

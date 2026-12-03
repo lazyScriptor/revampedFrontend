@@ -1,0 +1,6035 @@
+{
+ "c17": {
+  "overview": {
+   "customer": {
+    "customer_id": 17,
+    "name": "Customer 1",
+    "first_name": "Customer",
+    "last_name": "1",
+    "company_name": null,
+    "customer_type": "Individual",
+    "phone_number": "0770000000",
+    "nic_number": "000000000V",
+    "deposit_balance": 0,
+    "is_id_retained_currently": false,
+    "rating": 5,
+    "status": "Active"
+   },
+   "summary": {
+    "total_owed": 18950,
+    "open_bills_count": 2,
+    "machines_out_count": 7,
+    "oldest_unpaid_bill_date": "2026-10-23T09:27:07.000Z",
+    "id_cards_held_count": 2,
+    "last_payment": null
+   },
+   "bills_bar": [
+    {
+     "invoice_id": 10,
+     "issued_date": "2026-10-23T09:27:07.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 16900,
+     "amount_paid": 0,
+     "owed": 16900,
+     "age_days": 41,
+     "age_bucket": "red"
+    },
+    {
+     "invoice_id": 11,
+     "issued_date": "2026-10-23T09:29:43.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 2050,
+     "amount_paid": 0,
+     "owed": 2050,
+     "age_days": 41,
+     "age_bucket": "red"
+    }
+   ],
+   "machines_bar": [
+    {
+     "equipment_id": 91,
+     "equipment_name": "Scaffolding ( 4 * 5 )",
+     "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+     "serial_number": "EQ-047",
+     "is_bulk_item": true,
+     "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+     "category_id": 76,
+     "category_name": "4 * 5",
+     "units_out": 4,
+     "bills_count": 1,
+     "invoice_ids": [
+      10
+     ],
+     "oldest_due_date": "2026-10-19",
+     "daily_rate": 50
+    },
+    {
+     "equipment_id": 8,
+     "equipment_name": "Steel Scaffolding Plank",
+     "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+     "serial_number": "SCAFF-PLK-01",
+     "is_bulk_item": true,
+     "image_url": null,
+     "category_id": 84,
+     "category_name": "Steel Scaffolding Plank",
+     "units_out": 2,
+     "bills_count": 1,
+     "invoice_ids": [
+      10
+     ],
+     "oldest_due_date": "2026-10-23",
+     "daily_rate": 50
+    },
+    {
+     "equipment_id": 92,
+     "equipment_name": "Scaffolding ( 4 * 3 )",
+     "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+     "serial_number": "EQ-048",
+     "is_bulk_item": true,
+     "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+     "category_id": 75,
+     "category_name": "4 * 3",
+     "units_out": 1,
+     "bills_count": 1,
+     "invoice_ids": [
+      11
+     ],
+     "oldest_due_date": "2026-10-23",
+     "daily_rate": 50
+    }
+   ]
+  },
+  "openBills": {
+   "bills": [
+    {
+     "invoice_id": 10,
+     "issued_date": "2026-10-23T09:27:07.000Z",
+     "status": "Active",
+     "age_days": 41,
+     "age_bucket": "red",
+     "live_total": 16900,
+     "billed_total_amount": 4100,
+     "accrued_charges": 12800,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 16900,
+     "growing_per_day": 300,
+     "machines_out_count": 6,
+     "machine_counts": [
+      {
+       "equipment_id": 91,
+       "equipment_name": "Scaffolding ( 4 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+       "serial_number": "EQ-047",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-10-19",
+       "borrow_quantity": 6,
+       "returned_qty": 2,
+       "units_out": 4,
+       "fully_back": false
+      },
+      {
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "expected_return_date": "2026-10-23",
+       "borrow_quantity": 2,
+       "returned_qty": 0,
+       "units_out": 2,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 11,
+     "issued_date": "2026-10-23T09:29:43.000Z",
+     "status": "Active",
+     "age_days": 41,
+     "age_bucket": "red",
+     "live_total": 2050,
+     "billed_total_amount": 50,
+     "accrued_charges": 2000,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 2050,
+     "growing_per_day": 50,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 92,
+       "equipment_name": "Scaffolding ( 4 * 3 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+       "serial_number": "EQ-048",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-10-23",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    }
+   ],
+   "total": 2,
+   "page": 1,
+   "limit": 30,
+   "total_pages": 1
+  },
+  "openBillsPaymentDue": {
+   "bills": [
+    {
+     "invoice_id": 10,
+     "issued_date": "2026-10-23T09:27:07.000Z",
+     "status": "Active",
+     "age_days": 41,
+     "age_bucket": "red",
+     "live_total": 16900,
+     "billed_total_amount": 4100,
+     "accrued_charges": 12800,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 16900,
+     "growing_per_day": 300,
+     "machines_out_count": 6,
+     "machine_counts": [
+      {
+       "equipment_id": 91,
+       "equipment_name": "Scaffolding ( 4 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+       "serial_number": "EQ-047",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-10-19",
+       "borrow_quantity": 6,
+       "returned_qty": 2,
+       "units_out": 4,
+       "fully_back": false
+      },
+      {
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "expected_return_date": "2026-10-23",
+       "borrow_quantity": 2,
+       "returned_qty": 0,
+       "units_out": 2,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 11,
+     "issued_date": "2026-10-23T09:29:43.000Z",
+     "status": "Active",
+     "age_days": 41,
+     "age_bucket": "red",
+     "live_total": 2050,
+     "billed_total_amount": 50,
+     "accrued_charges": 2000,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 2050,
+     "growing_per_day": 50,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 92,
+       "equipment_name": "Scaffolding ( 4 * 3 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+       "serial_number": "EQ-048",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-10-23",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    }
+   ],
+   "total": 2,
+   "page": 1,
+   "limit": 30,
+   "total_pages": 1
+  },
+  "previewEmpty": {
+   "customer_id": 17,
+   "customer_name": "Customer 1",
+   "return_date": "2026-12-03",
+   "split_rule": "oldest_first",
+   "cheaper_alternative": {
+    "available": false,
+    "saving": 0,
+    "total_late_fees": 0
+   },
+   "totals": {
+    "owed_before": 18950,
+    "owed_after": 18950,
+    "machines_out_before": 7,
+    "machines_out_after": 7,
+    "returned_qty": 0,
+    "damaged_qty": 0,
+    "payment_total": 0,
+    "wallet_used": 0,
+    "leftover_amount": 0,
+    "leftover_mode": "credit",
+    "total_late_fees": 0,
+    "total_discount": 0,
+    "affected_bills_count": 0
+   },
+   "bills": [
+    {
+     "invoice_id": 10,
+     "issued_date": "2026-10-23T09:27:07.000Z",
+     "queue_position": 1,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 16900,
+      "billed_total_amount": 4100,
+      "accrued_charges": 12800,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 16900,
+      "machines_out_count": 6,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "units_out": 4
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 2
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 16900,
+      "billed_total_amount": 4100,
+      "accrued_charges": 12800,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 16900,
+      "machines_out_count": 6,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "units_out": 4
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 2
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 12,
+       "equipment_id": 91,
+       "equipment_name": "Scaffolding ( 4 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+       "serial_number": "EQ-047",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 6,
+       "expected_return_date": "2026-10-19",
+       "returned_before": 2,
+       "out_before": 4,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 4,
+       "late_fee": 0
+      },
+      {
+       "line_id": 13,
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "borrow_quantity": 2,
+       "expected_return_date": "2026-10-23",
+       "returned_before": 0,
+       "out_before": 2,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 2,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 11,
+     "issued_date": "2026-10-23T09:29:43.000Z",
+     "queue_position": 2,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 2050,
+      "billed_total_amount": 50,
+      "accrued_charges": 2000,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 2050,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 2050,
+      "billed_total_amount": 50,
+      "accrued_charges": 2000,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 2050,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 14,
+       "equipment_id": 92,
+       "equipment_name": "Scaffolding ( 4 * 3 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+       "serial_number": "EQ-048",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-10-23",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    }
+   ],
+   "summary": {
+    "en": "across 0 bill(s) · remaining balance Rs 18,950",
+    "si": "බිල්පත් 0ක් සඳහා · ඉතිරි ශේෂය රු. 18,950"
+   },
+   "preview_version": "c117e389bb57674a9919fddcb7d1280d554fc7539b865133c0c18c0d0204e050"
+  },
+  "previewReturnsPart": {
+   "request": {
+    "returns": [
+     {
+      "equipment_id": 91,
+      "qty": 3,
+      "damaged_qty": 1
+     }
+    ],
+    "payments": [
+     {
+      "amount": 5000,
+      "method": "Cash"
+     }
+    ],
+    "leftover_mode": "change"
+   },
+   "reply": {
+    "customer_id": 17,
+    "customer_name": "Customer 1",
+    "return_date": "2026-12-03",
+    "split_rule": "oldest_first",
+    "cheaper_alternative": {
+     "available": false,
+     "saving": 0,
+     "total_late_fees": 6600
+    },
+    "totals": {
+     "owed_before": 18950,
+     "owed_after": 13950,
+     "machines_out_before": 7,
+     "machines_out_after": 4,
+     "returned_qty": 3,
+     "damaged_qty": 1,
+     "payment_total": 5000,
+     "wallet_used": 0,
+     "leftover_amount": 0,
+     "leftover_mode": "change",
+     "total_late_fees": 6600,
+     "total_discount": 0,
+     "affected_bills_count": 1
+    },
+    "bills": [
+     {
+      "invoice_id": 10,
+      "issued_date": "2026-10-23T09:27:07.000Z",
+      "queue_position": 1,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 16900,
+       "billed_total_amount": 4100,
+       "accrued_charges": 12800,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 16900,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 16900,
+       "billed_total_amount": 10700,
+       "accrued_charges": 6200,
+       "amount_paid": 5000,
+       "discount_amount": 0,
+       "balance": 11900,
+       "machines_out_count": 3,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 1
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 3,
+       "damaged_qty": 1,
+       "late_fee_added": 6600,
+       "rental_days_added": 6600,
+       "late_fee_difference": 0,
+       "payment_applied": 5000,
+       "payment_allocations": [
+        {
+         "amount": 5000,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:23.821Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": [
+        {
+         "line_id": 12,
+         "equipment_id": 91,
+         "good_qty": 2,
+         "defective_qty": 1,
+         "returned_qty": 3,
+         "extra_days": 44,
+         "line_late_fee": 6600,
+         "now_line_late_fee": 6600,
+         "line_status": "Active",
+         "remaining_before": 4,
+         "remaining_after": 1
+        }
+       ]
+      },
+      "lines": [
+       {
+        "line_id": 12,
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 6,
+        "expected_return_date": "2026-10-19",
+        "returned_before": 2,
+        "out_before": 4,
+        "returned_qty": 3,
+        "damaged_qty": 1,
+        "out_after": 1,
+        "late_fee": 6600
+       },
+       {
+        "line_id": 13,
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "is_bulk_item": true,
+        "image_url": null,
+        "borrow_quantity": 2,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 2,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 2,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 11,
+      "issued_date": "2026-10-23T09:29:43.000Z",
+      "queue_position": 2,
+      "changed": false,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 2050,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 2050,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 0,
+       "payment_allocations": [],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 14,
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     }
+    ],
+    "summary": {
+     "en": "3 machine(s) returned · Rs 5,000 paid · across 1 bill(s) · remaining balance Rs 13,950",
+     "si": "උපකරණ 3ක් ආපසු ලැබුණි · රු. 5,000ක් ගෙවන ලදී · බිල්පත් 1ක් සඳහා · ඉතිරි ශේෂය රු. 13,950"
+    },
+    "preview_version": "92cbacbf710db0facc1c4a7e744a951410f930c3fa1274ffa7c28bae6b451815"
+   }
+  },
+  "previewOver": {
+   "request": {
+    "payments": [
+     {
+      "amount": 20250,
+      "method": "Cash"
+     }
+    ],
+    "leftover_mode": "change"
+   },
+   "reply": {
+    "customer_id": 17,
+    "customer_name": "Customer 1",
+    "return_date": "2026-12-03",
+    "split_rule": "oldest_first",
+    "cheaper_alternative": {
+     "available": false,
+     "saving": 0,
+     "total_late_fees": 0
+    },
+    "totals": {
+     "owed_before": 18950,
+     "owed_after": 0,
+     "machines_out_before": 7,
+     "machines_out_after": 7,
+     "returned_qty": 0,
+     "damaged_qty": 0,
+     "payment_total": 20250,
+     "wallet_used": 0,
+     "leftover_amount": 1300,
+     "leftover_mode": "change",
+     "total_late_fees": 0,
+     "total_discount": 0,
+     "affected_bills_count": 2
+    },
+    "bills": [
+     {
+      "invoice_id": 10,
+      "issued_date": "2026-10-23T09:27:07.000Z",
+      "queue_position": 1,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 16900,
+       "billed_total_amount": 4100,
+       "accrued_charges": 12800,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 16900,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 16900,
+       "billed_total_amount": 4100,
+       "accrued_charges": 12800,
+       "amount_paid": 16900,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 16900,
+       "payment_allocations": [
+        {
+         "amount": 16900,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:23.827Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 12,
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 6,
+        "expected_return_date": "2026-10-19",
+        "returned_before": 2,
+        "out_before": 4,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 4,
+        "late_fee": 0
+       },
+       {
+        "line_id": 13,
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "is_bulk_item": true,
+        "image_url": null,
+        "borrow_quantity": 2,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 2,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 2,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 11,
+      "issued_date": "2026-10-23T09:29:43.000Z",
+      "queue_position": 2,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 2050,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 2050,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 2050,
+       "payment_allocations": [
+        {
+         "amount": 2050,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:23.827Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 14,
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": false
+      }
+     }
+    ],
+    "summary": {
+     "en": "Rs 20,250 paid · across 2 bill(s) · remaining balance Rs 0",
+     "si": "රු. 20,250ක් ගෙවන ලදී · බිල්පත් 2ක් සඳහා · ඉතිරි ශේෂය රු. 0"
+    },
+    "preview_version": "8cec84c16ae161a458f73b9b62d1b23150b36bb484c9ddba38e1cbb3cd9e17fb"
+   }
+  },
+  "previewOverCredit": {
+   "request": {
+    "payments": [
+     {
+      "amount": 20250,
+      "method": "Cash"
+     }
+    ],
+    "leftover_mode": "credit"
+   },
+   "reply": {
+    "customer_id": 17,
+    "customer_name": "Customer 1",
+    "return_date": "2026-12-03",
+    "split_rule": "oldest_first",
+    "cheaper_alternative": {
+     "available": false,
+     "saving": 0,
+     "total_late_fees": 0
+    },
+    "totals": {
+     "owed_before": 18950,
+     "owed_after": 0,
+     "machines_out_before": 7,
+     "machines_out_after": 7,
+     "returned_qty": 0,
+     "damaged_qty": 0,
+     "payment_total": 20250,
+     "wallet_used": 0,
+     "leftover_amount": 1300,
+     "leftover_mode": "credit",
+     "total_late_fees": 0,
+     "total_discount": 0,
+     "affected_bills_count": 2
+    },
+    "bills": [
+     {
+      "invoice_id": 10,
+      "issued_date": "2026-10-23T09:27:07.000Z",
+      "queue_position": 1,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 16900,
+       "billed_total_amount": 4100,
+       "accrued_charges": 12800,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 16900,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 16900,
+       "billed_total_amount": 4100,
+       "accrued_charges": 12800,
+       "amount_paid": 16900,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 16900,
+       "payment_allocations": [
+        {
+         "amount": 16900,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:23.833Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 12,
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 6,
+        "expected_return_date": "2026-10-19",
+        "returned_before": 2,
+        "out_before": 4,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 4,
+        "late_fee": 0
+       },
+       {
+        "line_id": 13,
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "is_bulk_item": true,
+        "image_url": null,
+        "borrow_quantity": 2,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 2,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 2,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 11,
+      "issued_date": "2026-10-23T09:29:43.000Z",
+      "queue_position": 2,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 2050,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 2050,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 2050,
+       "payment_allocations": [
+        {
+         "amount": 2050,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:23.833Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 14,
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": false
+      }
+     }
+    ],
+    "summary": {
+     "en": "Rs 20,250 paid · across 2 bill(s) · remaining balance Rs 0",
+     "si": "රු. 20,250ක් ගෙවන ලදී · බිල්පත් 2ක් සඳහා · ඉතිරි ශේෂය රු. 0"
+    },
+    "preview_version": "5fb0057b70dd8602d3a34a5b2febd54923c6dc6dbcfea44fbc8d3a0167a888e6"
+   }
+  },
+  "previewDiscount": {
+   "request": {
+    "discounts": [
+     {
+      "invoice_id": 10,
+      "amount": 1000,
+      "reason": {
+       "key": "regular_customer"
+      }
+     }
+    ],
+    "payments": [
+     {
+      "amount": 2000,
+      "method": "Card"
+     },
+     {
+      "amount": 500,
+      "method": "Cash"
+     }
+    ],
+    "leftover_mode": "change"
+   },
+   "reply": {
+    "customer_id": 17,
+    "customer_name": "Customer 1",
+    "return_date": "2026-12-03",
+    "split_rule": "oldest_first",
+    "cheaper_alternative": {
+     "available": false,
+     "saving": 0,
+     "total_late_fees": 0
+    },
+    "totals": {
+     "owed_before": 18950,
+     "owed_after": 15450,
+     "machines_out_before": 7,
+     "machines_out_after": 7,
+     "returned_qty": 0,
+     "damaged_qty": 0,
+     "payment_total": 2500,
+     "wallet_used": 0,
+     "leftover_amount": 0,
+     "leftover_mode": "change",
+     "total_late_fees": 0,
+     "total_discount": 1000,
+     "affected_bills_count": 1
+    },
+    "bills": [
+     {
+      "invoice_id": 10,
+      "issued_date": "2026-10-23T09:27:07.000Z",
+      "queue_position": 1,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 16900,
+       "billed_total_amount": 4100,
+       "accrued_charges": 12800,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 16900,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 15900,
+       "billed_total_amount": 3100,
+       "accrued_charges": 12800,
+       "amount_paid": 2500,
+       "discount_amount": 1000,
+       "balance": 13400,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 2500,
+       "payment_allocations": [
+        {
+         "amount": 2000,
+         "method": "Card",
+         "payment_date": "2026-12-03T09:06:23.838Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        },
+        {
+         "amount": 500,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:23.838Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 1000,
+       "discount_reason": {
+        "key": "regular_customer",
+        "note": null,
+        "label_en": "Regular customer",
+        "label_si": "නිත්‍ය පාරිභෝගික"
+       },
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 12,
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 6,
+        "expected_return_date": "2026-10-19",
+        "returned_before": 2,
+        "out_before": 4,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 4,
+        "late_fee": 0
+       },
+       {
+        "line_id": 13,
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "is_bulk_item": true,
+        "image_url": null,
+        "borrow_quantity": 2,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 2,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 2,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 11,
+      "issued_date": "2026-10-23T09:29:43.000Z",
+      "queue_position": 2,
+      "changed": false,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 2050,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 2050,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 0,
+       "payment_allocations": [],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 14,
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     }
+    ],
+    "summary": {
+     "en": "Rs 2,500 paid · Rs 1,000 discount · across 1 bill(s) · remaining balance Rs 15,450",
+     "si": "රු. 2,500ක් ගෙවන ලදී · රු. 1,000ක වට්ටමක් · බිල්පත් 1ක් සඳහා · ඉතිරි ශේෂය රු. 15,450"
+    },
+    "preview_version": "4de63b87f207bbda9ba89cc5ae9bddb22ea2c88e58837b71bc92e2549bdf03f0"
+   }
+  },
+  "previewPinned": {
+   "request": {
+    "payments": [
+     {
+      "amount": 3000,
+      "method": "Cash"
+     }
+    ],
+    "bill_amounts": {
+     "11": 700
+    },
+    "queue_order": [
+     11,
+     10
+    ],
+    "leftover_mode": "change"
+   },
+   "reply": {
+    "customer_id": 17,
+    "customer_name": "Customer 1",
+    "return_date": "2026-12-03",
+    "split_rule": "oldest_first",
+    "cheaper_alternative": {
+     "available": false,
+     "saving": 0,
+     "total_late_fees": 0
+    },
+    "totals": {
+     "owed_before": 18950,
+     "owed_after": 15950,
+     "machines_out_before": 7,
+     "machines_out_after": 7,
+     "returned_qty": 0,
+     "damaged_qty": 0,
+     "payment_total": 3000,
+     "wallet_used": 0,
+     "leftover_amount": 0,
+     "leftover_mode": "change",
+     "total_late_fees": 0,
+     "total_discount": 0,
+     "affected_bills_count": 2
+    },
+    "bills": [
+     {
+      "invoice_id": 11,
+      "issued_date": "2026-10-23T09:29:43.000Z",
+      "queue_position": 1,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 2050,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 2050,
+       "billed_total_amount": 50,
+       "accrued_charges": 2000,
+       "amount_paid": 700,
+       "discount_amount": 0,
+       "balance": 1350,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 700,
+       "payment_allocations": [
+        {
+         "amount": 700,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:23.849Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 14,
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 10,
+      "issued_date": "2026-10-23T09:27:07.000Z",
+      "queue_position": 2,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 16900,
+       "billed_total_amount": 4100,
+       "accrued_charges": 12800,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 16900,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 16900,
+       "billed_total_amount": 4100,
+       "accrued_charges": 12800,
+       "amount_paid": 2300,
+       "discount_amount": 0,
+       "balance": 14600,
+       "machines_out_count": 6,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "units_out": 4
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 2
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 2300,
+       "payment_allocations": [
+        {
+         "amount": 2300,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:23.849Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 12,
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 6,
+        "expected_return_date": "2026-10-19",
+        "returned_before": 2,
+        "out_before": 4,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 4,
+        "late_fee": 0
+       },
+       {
+        "line_id": 13,
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "is_bulk_item": true,
+        "image_url": null,
+        "borrow_quantity": 2,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 2,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 2,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     }
+    ],
+    "summary": {
+     "en": "Rs 3,000 paid · across 2 bill(s) · remaining balance Rs 15,950",
+     "si": "රු. 3,000ක් ගෙවන ලදී · බිල්පත් 2ක් සඳහා · ඉතිරි ශේෂය රු. 15,950"
+    },
+    "preview_version": "139ed66fda1ad6b4c893922d076f43a0b07fd88c923e0de57624b72af4c72125"
+   }
+  },
+  "conflict409": {
+   "status": "fail",
+   "code": "settlement_changed",
+   "message": "The bills have changed since your preview. Please review the updated figures.",
+   "data": {
+    "code": "settlement_changed",
+    "preview": {
+     "customer_id": 17,
+     "customer_name": "Customer 1",
+     "return_date": "2026-12-03",
+     "split_rule": "oldest_first",
+     "cheaper_alternative": {
+      "available": false,
+      "saving": 0,
+      "total_late_fees": 6600
+     },
+     "totals": {
+      "owed_before": 18950,
+      "owed_after": 13950,
+      "machines_out_before": 7,
+      "machines_out_after": 4,
+      "returned_qty": 3,
+      "damaged_qty": 1,
+      "payment_total": 5000,
+      "wallet_used": 0,
+      "leftover_amount": 0,
+      "leftover_mode": "change",
+      "total_late_fees": 6600,
+      "total_discount": 0,
+      "affected_bills_count": 1
+     },
+     "bills": [
+      {
+       "invoice_id": 10,
+       "issued_date": "2026-10-23T09:27:07.000Z",
+       "queue_position": 1,
+       "changed": true,
+       "status_before": "Active",
+       "status_after": "Active",
+       "id_card_status": 1,
+       "before": {
+        "total_amount": 16900,
+        "billed_total_amount": 4100,
+        "accrued_charges": 12800,
+        "amount_paid": 0,
+        "discount_amount": 0,
+        "balance": 16900,
+        "machines_out_count": 6,
+        "machines_out_by_type": [
+         {
+          "equipment_id": 91,
+          "equipment_name": "Scaffolding ( 4 * 5 )",
+          "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+          "serial_number": "EQ-047",
+          "units_out": 4
+         },
+         {
+          "equipment_id": 8,
+          "equipment_name": "Steel Scaffolding Plank",
+          "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+          "serial_number": "SCAFF-PLK-01",
+          "units_out": 2
+         }
+        ]
+       },
+       "after": {
+        "total_amount": 16900,
+        "billed_total_amount": 10700,
+        "accrued_charges": 6200,
+        "amount_paid": 5000,
+        "discount_amount": 0,
+        "balance": 11900,
+        "machines_out_count": 3,
+        "machines_out_by_type": [
+         {
+          "equipment_id": 91,
+          "equipment_name": "Scaffolding ( 4 * 5 )",
+          "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+          "serial_number": "EQ-047",
+          "units_out": 1
+         },
+         {
+          "equipment_id": 8,
+          "equipment_name": "Steel Scaffolding Plank",
+          "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+          "serial_number": "SCAFF-PLK-01",
+          "units_out": 2
+         }
+        ]
+       },
+       "changes": {
+        "returned_qty": 3,
+        "damaged_qty": 1,
+        "late_fee_added": 6600,
+        "rental_days_added": 6600,
+        "late_fee_difference": 0,
+        "payment_applied": 5000,
+        "payment_allocations": [
+         {
+          "amount": 5000,
+          "method": "Cash",
+          "payment_date": "2026-12-03T09:06:23.855Z",
+          "payment_ymd": "2026-12-03",
+          "days_back": 0,
+          "date_reason": null,
+          "is_wallet": false
+         }
+        ],
+        "discount_added": 0,
+        "discount_reason": null,
+        "lines": [
+         {
+          "line_id": 12,
+          "equipment_id": 91,
+          "good_qty": 2,
+          "defective_qty": 1,
+          "returned_qty": 3,
+          "extra_days": 44,
+          "line_late_fee": 6600,
+          "now_line_late_fee": 6600,
+          "line_status": "Active",
+          "remaining_before": 4,
+          "remaining_after": 1
+         }
+        ]
+       },
+       "lines": [
+        {
+         "line_id": 12,
+         "equipment_id": 91,
+         "equipment_name": "Scaffolding ( 4 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+         "serial_number": "EQ-047",
+         "is_bulk_item": true,
+         "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+         "borrow_quantity": 6,
+         "expected_return_date": "2026-10-19",
+         "returned_before": 2,
+         "out_before": 4,
+         "returned_qty": 3,
+         "damaged_qty": 1,
+         "out_after": 1,
+         "late_fee": 6600
+        },
+        {
+         "line_id": 13,
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "is_bulk_item": true,
+         "image_url": null,
+         "borrow_quantity": 2,
+         "expected_return_date": "2026-10-23",
+         "returned_before": 0,
+         "out_before": 2,
+         "returned_qty": 0,
+         "damaged_qty": 0,
+         "out_after": 2,
+         "late_fee": 0
+        }
+       ],
+       "stamps": {
+        "paid_off": false,
+        "ready_to_close": false
+       }
+      },
+      {
+       "invoice_id": 11,
+       "issued_date": "2026-10-23T09:29:43.000Z",
+       "queue_position": 2,
+       "changed": false,
+       "status_before": "Active",
+       "status_after": "Active",
+       "id_card_status": 1,
+       "before": {
+        "total_amount": 2050,
+        "billed_total_amount": 50,
+        "accrued_charges": 2000,
+        "amount_paid": 0,
+        "discount_amount": 0,
+        "balance": 2050,
+        "machines_out_count": 1,
+        "machines_out_by_type": [
+         {
+          "equipment_id": 92,
+          "equipment_name": "Scaffolding ( 4 * 3 )",
+          "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+          "serial_number": "EQ-048",
+          "units_out": 1
+         }
+        ]
+       },
+       "after": {
+        "total_amount": 2050,
+        "billed_total_amount": 50,
+        "accrued_charges": 2000,
+        "amount_paid": 0,
+        "discount_amount": 0,
+        "balance": 2050,
+        "machines_out_count": 1,
+        "machines_out_by_type": [
+         {
+          "equipment_id": 92,
+          "equipment_name": "Scaffolding ( 4 * 3 )",
+          "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+          "serial_number": "EQ-048",
+          "units_out": 1
+         }
+        ]
+       },
+       "changes": {
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "late_fee_added": 0,
+        "rental_days_added": 0,
+        "late_fee_difference": 0,
+        "payment_applied": 0,
+        "payment_allocations": [],
+        "discount_added": 0,
+        "discount_reason": null,
+        "lines": []
+       },
+       "lines": [
+        {
+         "line_id": 14,
+         "equipment_id": 92,
+         "equipment_name": "Scaffolding ( 4 * 3 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+         "serial_number": "EQ-048",
+         "is_bulk_item": true,
+         "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+         "borrow_quantity": 1,
+         "expected_return_date": "2026-10-23",
+         "returned_before": 0,
+         "out_before": 1,
+         "returned_qty": 0,
+         "damaged_qty": 0,
+         "out_after": 1,
+         "late_fee": 0
+        }
+       ],
+       "stamps": {
+        "paid_off": false,
+        "ready_to_close": false
+       }
+      }
+     ],
+     "summary": {
+      "en": "3 machine(s) returned · Rs 5,000 paid · across 1 bill(s) · remaining balance Rs 13,950",
+      "si": "උපකරණ 3ක් ආපසු ලැබුණි · රු. 5,000ක් ගෙවන ලදී · බිල්පත් 1ක් සඳහා · ඉතිරි ශේෂය රු. 13,950"
+     },
+     "preview_version": "92cbacbf710db0facc1c4a7e744a951410f930c3fa1274ffa7c28bae6b451815"
+    }
+   }
+  },
+  "saved": {
+   "settlement_id": 8,
+   "settled_at": "2026-12-03T09:06:23.871Z",
+   "customer_id": 17,
+   "customer_name": "Customer 1",
+   "return_date": "2026-12-03",
+   "split_rule": "oldest_first",
+   "cheaper_alternative": {
+    "available": false,
+    "saving": 0,
+    "total_late_fees": 6600
+   },
+   "totals": {
+    "owed_before": 18950,
+    "owed_after": 13950,
+    "machines_out_before": 7,
+    "machines_out_after": 4,
+    "returned_qty": 3,
+    "damaged_qty": 1,
+    "payment_total": 5000,
+    "wallet_used": 0,
+    "leftover_amount": 0,
+    "leftover_mode": "change",
+    "total_late_fees": 6600,
+    "total_discount": 0,
+    "affected_bills_count": 1
+   },
+   "bills": [
+    {
+     "invoice_id": 10,
+     "issued_date": "2026-10-23T09:27:07.000Z",
+     "queue_position": 1,
+     "changed": true,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 16900,
+      "billed_total_amount": 4100,
+      "accrued_charges": 12800,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 16900,
+      "machines_out_count": 6,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "units_out": 4
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 2
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 16900,
+      "billed_total_amount": 10700,
+      "accrued_charges": 6200,
+      "amount_paid": 5000,
+      "discount_amount": 0,
+      "balance": 11900,
+      "machines_out_count": 3,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "units_out": 1
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 2
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 3,
+      "damaged_qty": 1,
+      "late_fee_added": 6600,
+      "rental_days_added": 6600,
+      "late_fee_difference": 0,
+      "payment_applied": 5000,
+      "payment_allocations": [
+       {
+        "amount": 5000,
+        "method": "Cash",
+        "payment_date": "2026-12-03T09:06:23.871Z",
+        "payment_ymd": "2026-12-03",
+        "days_back": 0,
+        "date_reason": null,
+        "is_wallet": false
+       }
+      ],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": [
+       {
+        "line_id": 12,
+        "equipment_id": 91,
+        "good_qty": 2,
+        "defective_qty": 1,
+        "returned_qty": 3,
+        "extra_days": 44,
+        "line_late_fee": 6600,
+        "now_line_late_fee": 6600,
+        "line_status": "Active",
+        "remaining_before": 4,
+        "remaining_after": 1
+       }
+      ]
+     },
+     "lines": [
+      {
+       "line_id": 12,
+       "equipment_id": 91,
+       "equipment_name": "Scaffolding ( 4 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+       "serial_number": "EQ-047",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 6,
+       "expected_return_date": "2026-10-19",
+       "returned_before": 2,
+       "out_before": 4,
+       "returned_qty": 3,
+       "damaged_qty": 1,
+       "out_after": 1,
+       "late_fee": 6600
+      },
+      {
+       "line_id": 13,
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "borrow_quantity": 2,
+       "expected_return_date": "2026-10-23",
+       "returned_before": 0,
+       "out_before": 2,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 2,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 11,
+     "issued_date": "2026-10-23T09:29:43.000Z",
+     "queue_position": 2,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 2050,
+      "billed_total_amount": 50,
+      "accrued_charges": 2000,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 2050,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 2050,
+      "billed_total_amount": 50,
+      "accrued_charges": 2000,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 2050,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 14,
+       "equipment_id": 92,
+       "equipment_name": "Scaffolding ( 4 * 3 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+       "serial_number": "EQ-048",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-10-23",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    }
+   ],
+   "summary": {
+    "en": "3 machine(s) returned · Rs 5,000 paid · across 1 bill(s) · remaining balance Rs 13,950",
+    "si": "උපකරණ 3ක් ආපසු ලැබුණි · රු. 5,000ක් ගෙවන ලදී · බිල්පත් 1ක් සඳහා · ඉතිරි ශේෂය රු. 13,950"
+   },
+   "preview_version": "92cbacbf710db0facc1c4a7e744a951410f930c3fa1274ffa7c28bae6b451815"
+  },
+  "savedSettlement": {
+   "settlement_id": 8,
+   "customer_id": 17,
+   "settled_at": "2026-12-03T09:06:23.000Z",
+   "entered_at": "2026-12-03T09:06:23.000Z",
+   "user_id": 1,
+   "staff_name": "Cashier",
+   "return_date": "2026-12-03",
+   "payment_total": 5000,
+   "leftover_mode": "change",
+   "leftover_amount": 0,
+   "wallet_used_amount": 0,
+   "split_rule": "oldest_first",
+   "note": null,
+   "is_voided": false,
+   "voided_at": null,
+   "voided_by": null,
+   "customer_name": "Customer 1",
+   "cheaper_alternative": {
+    "available": false,
+    "saving": 0,
+    "total_late_fees": 6600
+   },
+   "totals": {
+    "owed_before": 18950,
+    "owed_after": 13950,
+    "machines_out_before": 7,
+    "machines_out_after": 4,
+    "returned_qty": 3,
+    "damaged_qty": 1,
+    "payment_total": 5000,
+    "wallet_used": 0,
+    "leftover_amount": 0,
+    "leftover_mode": "change",
+    "total_late_fees": 6600,
+    "total_discount": 0,
+    "affected_bills_count": 1
+   },
+   "bills": [
+    {
+     "invoice_id": 10,
+     "issued_date": "2026-10-23T09:27:07.000Z",
+     "queue_position": 1,
+     "changed": true,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 16900,
+      "billed_total_amount": 4100,
+      "accrued_charges": 12800,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 16900,
+      "machines_out_count": 6,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "units_out": 4
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 2
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 16900,
+      "billed_total_amount": 10700,
+      "accrued_charges": 6200,
+      "amount_paid": 5000,
+      "discount_amount": 0,
+      "balance": 11900,
+      "machines_out_count": 3,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 91,
+        "equipment_name": "Scaffolding ( 4 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+        "serial_number": "EQ-047",
+        "units_out": 1
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 2
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 3,
+      "damaged_qty": 1,
+      "late_fee_added": 6600,
+      "rental_days_added": 6600,
+      "late_fee_difference": 0,
+      "payment_applied": 5000,
+      "payment_allocations": [
+       {
+        "amount": 5000,
+        "method": "Cash",
+        "payment_date": "2026-12-03T09:06:23.871Z",
+        "payment_ymd": "2026-12-03",
+        "days_back": 0,
+        "date_reason": null,
+        "is_wallet": false
+       }
+      ],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": [
+       {
+        "line_id": 12,
+        "equipment_id": 91,
+        "good_qty": 2,
+        "defective_qty": 1,
+        "returned_qty": 3,
+        "extra_days": 44,
+        "line_late_fee": 6600,
+        "now_line_late_fee": 6600,
+        "line_status": "Active",
+        "remaining_before": 4,
+        "remaining_after": 1
+       }
+      ]
+     },
+     "lines": [
+      {
+       "line_id": 12,
+       "equipment_id": 91,
+       "equipment_name": "Scaffolding ( 4 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+       "serial_number": "EQ-047",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 6,
+       "expected_return_date": "2026-10-19",
+       "returned_before": 2,
+       "out_before": 4,
+       "returned_qty": 3,
+       "damaged_qty": 1,
+       "out_after": 1,
+       "late_fee": 6600
+      },
+      {
+       "line_id": 13,
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "borrow_quantity": 2,
+       "expected_return_date": "2026-10-23",
+       "returned_before": 0,
+       "out_before": 2,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 2,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 11,
+     "issued_date": "2026-10-23T09:29:43.000Z",
+     "queue_position": 2,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 2050,
+      "billed_total_amount": 50,
+      "accrued_charges": 2000,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 2050,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 2050,
+      "billed_total_amount": 50,
+      "accrued_charges": 2000,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 2050,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 92,
+        "equipment_name": "Scaffolding ( 4 * 3 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+        "serial_number": "EQ-048",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 14,
+       "equipment_id": 92,
+       "equipment_name": "Scaffolding ( 4 * 3 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+       "serial_number": "EQ-048",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-10-23",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    }
+   ],
+   "summary": {
+    "en": "3 machine(s) returned · Rs 5,000 paid · across 1 bill(s) · remaining balance Rs 13,950",
+    "si": "උපකරණ 3ක් ආපසු ලැබුණි · රු. 5,000ක් ගෙවන ලදී · බිල්පත් 1ක් සඳහා · ඉතිරි ශේෂය රු. 13,950"
+   },
+   "preview_version": "92cbacbf710db0facc1c4a7e744a951410f930c3fa1274ffa7c28bae6b451815"
+  },
+  "afterSave": {
+   "overview": {
+    "customer": {
+     "customer_id": 17,
+     "name": "Customer 1",
+     "first_name": "Customer",
+     "last_name": "1",
+     "company_name": null,
+     "customer_type": "Individual",
+     "phone_number": "0770000000",
+     "nic_number": "000000000V",
+     "deposit_balance": 0,
+     "is_id_retained_currently": false,
+     "rating": 5,
+     "status": "Active"
+    },
+    "summary": {
+     "total_owed": 13950,
+     "open_bills_count": 2,
+     "machines_out_count": 4,
+     "oldest_unpaid_bill_date": "2026-10-23T09:27:07.000Z",
+     "id_cards_held_count": 2,
+     "last_payment": {
+      "payment_id": 104,
+      "invoice_id": 10,
+      "payment_amount": 5000,
+      "payment_date": "2026-12-03T09:06:23.000Z",
+      "method": "Cash"
+     }
+    },
+    "bills_bar": [
+     {
+      "invoice_id": 10,
+      "issued_date": "2026-10-23T09:27:07.000Z",
+      "status": "Active",
+      "id_card_status": 1,
+      "live_total": 16900,
+      "amount_paid": 5000,
+      "owed": 11900,
+      "age_days": 41,
+      "age_bucket": "red"
+     },
+     {
+      "invoice_id": 11,
+      "issued_date": "2026-10-23T09:29:43.000Z",
+      "status": "Active",
+      "id_card_status": 1,
+      "live_total": 2050,
+      "amount_paid": 0,
+      "owed": 2050,
+      "age_days": 41,
+      "age_bucket": "red"
+     }
+    ],
+    "machines_bar": [
+     {
+      "equipment_id": 91,
+      "equipment_name": "Scaffolding ( 4 * 5 )",
+      "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 5 )",
+      "serial_number": "EQ-047",
+      "is_bulk_item": true,
+      "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+      "category_id": 76,
+      "category_name": "4 * 5",
+      "units_out": 1,
+      "bills_count": 1,
+      "invoice_ids": [
+       10
+      ],
+      "oldest_due_date": "2026-10-19",
+      "daily_rate": 50
+     },
+     {
+      "equipment_id": 8,
+      "equipment_name": "Steel Scaffolding Plank",
+      "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+      "serial_number": "SCAFF-PLK-01",
+      "is_bulk_item": true,
+      "image_url": null,
+      "category_id": 84,
+      "category_name": "Steel Scaffolding Plank",
+      "units_out": 2,
+      "bills_count": 1,
+      "invoice_ids": [
+       10
+      ],
+      "oldest_due_date": "2026-10-23",
+      "daily_rate": 50
+     },
+     {
+      "equipment_id": 92,
+      "equipment_name": "Scaffolding ( 4 * 3 )",
+      "equipment_name_si": "ස්කෆෝල්ඩින් ( 4 * 3 )",
+      "serial_number": "EQ-048",
+      "is_bulk_item": true,
+      "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+      "category_id": 75,
+      "category_name": "4 * 3",
+      "units_out": 1,
+      "bills_count": 1,
+      "invoice_ids": [
+       11
+      ],
+      "oldest_due_date": "2026-10-23",
+      "daily_rate": 50
+     }
+    ]
+   }
+  }
+ },
+ "c15": {
+  "overview": {
+   "customer": {
+    "customer_id": 15,
+    "name": "Customer 2",
+    "first_name": "Customer",
+    "last_name": "2",
+    "company_name": null,
+    "customer_type": "Individual",
+    "phone_number": "0770000000",
+    "nic_number": "000000000V",
+    "deposit_balance": 0,
+    "is_id_retained_currently": false,
+    "rating": 5,
+    "status": "Active"
+   },
+   "summary": {
+    "total_owed": 14550,
+    "open_bills_count": 2,
+    "machines_out_count": 3,
+    "oldest_unpaid_bill_date": "2026-10-23T09:09:09.000Z",
+    "id_cards_held_count": 0,
+    "last_payment": {
+     "payment_id": 70,
+     "invoice_id": 46,
+     "payment_amount": 800,
+     "payment_date": "2026-10-31T03:59:36.000Z",
+     "method": "Cash"
+    }
+   },
+   "bills_bar": [
+    {
+     "invoice_id": 8,
+     "issued_date": "2026-10-23T09:09:09.000Z",
+     "status": "Active",
+     "id_card_status": 0,
+     "live_total": 14550,
+     "amount_paid": 0,
+     "owed": 14550,
+     "age_days": 41,
+     "age_bucket": "red"
+    },
+    {
+     "invoice_id": 32,
+     "issued_date": "2026-10-27T03:54:51.000Z",
+     "status": "PendingPayment",
+     "id_card_status": 0,
+     "live_total": 150,
+     "amount_paid": 150,
+     "owed": 0,
+     "age_days": 37,
+     "age_bucket": "red"
+    }
+   ],
+   "machines_bar": [
+    {
+     "equipment_id": 90,
+     "equipment_name": "Scaffolding ( 3 * 5 )",
+     "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+     "serial_number": "EQ-046",
+     "is_bulk_item": true,
+     "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+     "category_id": 74,
+     "category_name": "3 * 5",
+     "units_out": 1,
+     "bills_count": 1,
+     "invoice_ids": [
+      8
+     ],
+     "oldest_due_date": "2026-10-21",
+     "daily_rate": 50
+    },
+    {
+     "equipment_id": 8,
+     "equipment_name": "Steel Scaffolding Plank",
+     "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+     "serial_number": "SCAFF-PLK-01",
+     "is_bulk_item": true,
+     "image_url": null,
+     "category_id": 84,
+     "category_name": "Steel Scaffolding Plank",
+     "units_out": 1,
+     "bills_count": 1,
+     "invoice_ids": [
+      8
+     ],
+     "oldest_due_date": "2026-10-21",
+     "daily_rate": 50
+    },
+    {
+     "equipment_id": 152,
+     "equipment_name": "Grinder ( 7 inch ) - 3",
+     "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+     "serial_number": "EQ-108",
+     "is_bulk_item": false,
+     "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/152-1793703032822-7347fd.webp",
+     "category_id": 47,
+     "category_name": "7 inch",
+     "units_out": 1,
+     "bills_count": 1,
+     "invoice_ids": [
+      8
+     ],
+     "oldest_due_date": "2026-10-23",
+     "daily_rate": 250
+    }
+   ]
+  },
+  "openBills": {
+   "bills": [
+    {
+     "invoice_id": 8,
+     "issued_date": "2026-10-23T09:09:09.000Z",
+     "status": "Active",
+     "age_days": 41,
+     "age_bucket": "red",
+     "live_total": 14550,
+     "billed_total_amount": 350,
+     "accrued_charges": 14200,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 14550,
+     "growing_per_day": 350,
+     "machines_out_count": 3,
+     "machine_counts": [
+      {
+       "equipment_id": 90,
+       "equipment_name": "Scaffolding ( 3 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+       "serial_number": "EQ-046",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-10-21",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      },
+      {
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "expected_return_date": "2026-10-21",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      },
+      {
+       "equipment_id": 152,
+       "equipment_name": "Grinder ( 7 inch ) - 3",
+       "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+       "serial_number": "EQ-108",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/152-1793703032822-7347fd.webp",
+       "expected_return_date": "2026-10-23",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 0,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 32,
+     "issued_date": "2026-10-27T03:54:51.000Z",
+     "status": "PendingPayment",
+     "age_days": 37,
+     "age_bucket": "red",
+     "live_total": 150,
+     "billed_total_amount": 150,
+     "accrued_charges": 0,
+     "discount_amount": 0,
+     "amount_paid": 150,
+     "balance": 0,
+     "growing_per_day": 0,
+     "machines_out_count": 0,
+     "machine_counts": [
+      {
+       "equipment_id": 90,
+       "equipment_name": "Scaffolding ( 3 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+       "serial_number": "EQ-046",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-10-27",
+       "borrow_quantity": 2,
+       "returned_qty": 2,
+       "units_out": 0,
+       "fully_back": true
+      },
+      {
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "expected_return_date": "2026-10-27",
+       "borrow_quantity": 1,
+       "returned_qty": 1,
+       "units_out": 0,
+       "fully_back": true
+      }
+     ],
+     "id_card_status": 0,
+     "on_behalf_of_customer_id": null
+    }
+   ],
+   "total": 2,
+   "page": 1,
+   "limit": 30,
+   "total_pages": 1
+  },
+  "openBillsPaymentDue": {
+   "bills": [
+    {
+     "invoice_id": 8,
+     "issued_date": "2026-10-23T09:09:09.000Z",
+     "status": "Active",
+     "age_days": 41,
+     "age_bucket": "red",
+     "live_total": 14550,
+     "billed_total_amount": 350,
+     "accrued_charges": 14200,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 14550,
+     "growing_per_day": 350,
+     "machines_out_count": 3,
+     "machine_counts": [
+      {
+       "equipment_id": 90,
+       "equipment_name": "Scaffolding ( 3 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+       "serial_number": "EQ-046",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-10-21",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      },
+      {
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "expected_return_date": "2026-10-21",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      },
+      {
+       "equipment_id": 152,
+       "equipment_name": "Grinder ( 7 inch ) - 3",
+       "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+       "serial_number": "EQ-108",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/152-1793703032822-7347fd.webp",
+       "expected_return_date": "2026-10-23",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 0,
+     "on_behalf_of_customer_id": null
+    }
+   ],
+   "total": 1,
+   "page": 1,
+   "limit": 30,
+   "total_pages": 1
+  },
+  "previewEmpty": {
+   "customer_id": 15,
+   "customer_name": "Customer 2",
+   "return_date": "2026-12-03",
+   "split_rule": "oldest_first",
+   "cheaper_alternative": {
+    "available": false,
+    "saving": 0,
+    "total_late_fees": 0
+   },
+   "totals": {
+    "owed_before": 14550,
+    "owed_after": 14550,
+    "machines_out_before": 3,
+    "machines_out_after": 3,
+    "returned_qty": 0,
+    "damaged_qty": 0,
+    "payment_total": 0,
+    "wallet_used": 0,
+    "leftover_amount": 0,
+    "leftover_mode": "credit",
+    "total_late_fees": 0,
+    "total_discount": 0,
+    "affected_bills_count": 0
+   },
+   "bills": [
+    {
+     "invoice_id": 32,
+     "issued_date": "2026-10-27T03:54:51.000Z",
+     "queue_position": 1,
+     "changed": false,
+     "status_before": "PendingPayment",
+     "status_after": "PendingPayment",
+     "id_card_status": 0,
+     "before": {
+      "total_amount": 150,
+      "billed_total_amount": 150,
+      "accrued_charges": 0,
+      "amount_paid": 150,
+      "discount_amount": 0,
+      "balance": 0,
+      "machines_out_count": 0,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 90,
+        "equipment_name": "Scaffolding ( 3 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+        "serial_number": "EQ-046",
+        "units_out": 0
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 0
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 150,
+      "billed_total_amount": 150,
+      "accrued_charges": 0,
+      "amount_paid": 150,
+      "discount_amount": 0,
+      "balance": 0,
+      "machines_out_count": 0,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 90,
+        "equipment_name": "Scaffolding ( 3 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+        "serial_number": "EQ-046",
+        "units_out": 0
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 0
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 45,
+       "equipment_id": 90,
+       "equipment_name": "Scaffolding ( 3 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+       "serial_number": "EQ-046",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 2,
+       "expected_return_date": "2026-10-27",
+       "returned_before": 2,
+       "out_before": 0,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 0,
+       "late_fee": 0
+      },
+      {
+       "line_id": 46,
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-10-27",
+       "returned_before": 1,
+       "out_before": 0,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 0,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": true,
+      "ready_to_close": true
+     }
+    },
+    {
+     "invoice_id": 8,
+     "issued_date": "2026-10-23T09:09:09.000Z",
+     "queue_position": 2,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 0,
+     "before": {
+      "total_amount": 14550,
+      "billed_total_amount": 350,
+      "accrued_charges": 14200,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 14550,
+      "machines_out_count": 3,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 90,
+        "equipment_name": "Scaffolding ( 3 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+        "serial_number": "EQ-046",
+        "units_out": 1
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 1
+       },
+       {
+        "equipment_id": 152,
+        "equipment_name": "Grinder ( 7 inch ) - 3",
+        "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+        "serial_number": "EQ-108",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 14550,
+      "billed_total_amount": 350,
+      "accrued_charges": 14200,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 14550,
+      "machines_out_count": 3,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 90,
+        "equipment_name": "Scaffolding ( 3 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+        "serial_number": "EQ-046",
+        "units_out": 1
+       },
+       {
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "units_out": 1
+       },
+       {
+        "equipment_id": 152,
+        "equipment_name": "Grinder ( 7 inch ) - 3",
+        "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+        "serial_number": "EQ-108",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 8,
+       "equipment_id": 90,
+       "equipment_name": "Scaffolding ( 3 * 5 )",
+       "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+       "serial_number": "EQ-046",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-10-21",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      },
+      {
+       "line_id": 9,
+       "equipment_id": 8,
+       "equipment_name": "Steel Scaffolding Plank",
+       "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+       "serial_number": "SCAFF-PLK-01",
+       "is_bulk_item": true,
+       "image_url": null,
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-10-21",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      },
+      {
+       "line_id": 10,
+       "equipment_id": 152,
+       "equipment_name": "Grinder ( 7 inch ) - 3",
+       "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+       "serial_number": "EQ-108",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/152-1793703032822-7347fd.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-10-23",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    }
+   ],
+   "summary": {
+    "en": "across 0 bill(s) · remaining balance Rs 14,550",
+    "si": "බිල්පත් 0ක් සඳහා · ඉතිරි ශේෂය රු. 14,550"
+   },
+   "preview_version": "d41a878fb2d908d38430d8e4ca7d2b6f8b22be017b6e8da691f52b0902f76569"
+  },
+  "previewPayAll": {
+   "request": {
+    "payments": [
+     {
+      "amount": 100000,
+      "method": "Cash"
+     }
+    ],
+    "leftover_mode": "change"
+   },
+   "reply": {
+    "customer_id": 15,
+    "customer_name": "Customer 2",
+    "return_date": "2026-12-03",
+    "split_rule": "oldest_first",
+    "cheaper_alternative": {
+     "available": false,
+     "saving": 0,
+     "total_late_fees": 0
+    },
+    "totals": {
+     "owed_before": 14550,
+     "owed_after": 0,
+     "machines_out_before": 3,
+     "machines_out_after": 3,
+     "returned_qty": 0,
+     "damaged_qty": 0,
+     "payment_total": 100000,
+     "wallet_used": 0,
+     "leftover_amount": 85450,
+     "leftover_mode": "change",
+     "total_late_fees": 0,
+     "total_discount": 0,
+     "affected_bills_count": 1
+    },
+    "bills": [
+     {
+      "invoice_id": 32,
+      "issued_date": "2026-10-27T03:54:51.000Z",
+      "queue_position": 1,
+      "changed": false,
+      "status_before": "PendingPayment",
+      "status_after": "PendingPayment",
+      "id_card_status": 0,
+      "before": {
+       "total_amount": 150,
+       "billed_total_amount": 150,
+       "accrued_charges": 0,
+       "amount_paid": 150,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 0,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 90,
+         "equipment_name": "Scaffolding ( 3 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+         "serial_number": "EQ-046",
+         "units_out": 0
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 0
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 150,
+       "billed_total_amount": 150,
+       "accrued_charges": 0,
+       "amount_paid": 150,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 0,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 90,
+         "equipment_name": "Scaffolding ( 3 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+         "serial_number": "EQ-046",
+         "units_out": 0
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 0
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 0,
+       "payment_allocations": [],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 45,
+        "equipment_id": 90,
+        "equipment_name": "Scaffolding ( 3 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+        "serial_number": "EQ-046",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 2,
+        "expected_return_date": "2026-10-27",
+        "returned_before": 2,
+        "out_before": 0,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 0,
+        "late_fee": 0
+       },
+       {
+        "line_id": 46,
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "is_bulk_item": true,
+        "image_url": null,
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-27",
+        "returned_before": 1,
+        "out_before": 0,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 0,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": true
+      }
+     },
+     {
+      "invoice_id": 8,
+      "issued_date": "2026-10-23T09:09:09.000Z",
+      "queue_position": 2,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 0,
+      "before": {
+       "total_amount": 14550,
+       "billed_total_amount": 350,
+       "accrued_charges": 14200,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 14550,
+       "machines_out_count": 3,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 90,
+         "equipment_name": "Scaffolding ( 3 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+         "serial_number": "EQ-046",
+         "units_out": 1
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 1
+        },
+        {
+         "equipment_id": 152,
+         "equipment_name": "Grinder ( 7 inch ) - 3",
+         "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+         "serial_number": "EQ-108",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 14550,
+       "billed_total_amount": 350,
+       "accrued_charges": 14200,
+       "amount_paid": 14550,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 3,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 90,
+         "equipment_name": "Scaffolding ( 3 * 5 )",
+         "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+         "serial_number": "EQ-046",
+         "units_out": 1
+        },
+        {
+         "equipment_id": 8,
+         "equipment_name": "Steel Scaffolding Plank",
+         "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+         "serial_number": "SCAFF-PLK-01",
+         "units_out": 1
+        },
+        {
+         "equipment_id": 152,
+         "equipment_name": "Grinder ( 7 inch ) - 3",
+         "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+         "serial_number": "EQ-108",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 14550,
+       "payment_allocations": [
+        {
+         "amount": 14550,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:24.046Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 8,
+        "equipment_id": 90,
+        "equipment_name": "Scaffolding ( 3 * 5 )",
+        "equipment_name_si": "ස්කෆෝල්ඩින් ( 3 * 5 )",
+        "serial_number": "EQ-046",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-21",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       },
+       {
+        "line_id": 9,
+        "equipment_id": 8,
+        "equipment_name": "Steel Scaffolding Plank",
+        "equipment_name_si": "වානේ ස්කෆෝල්ඩින් ලෑල්ල",
+        "serial_number": "SCAFF-PLK-01",
+        "is_bulk_item": true,
+        "image_url": null,
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-21",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       },
+       {
+        "line_id": 10,
+        "equipment_id": 152,
+        "equipment_name": "Grinder ( 7 inch ) - 3",
+        "equipment_name_si": "ග්‍රයින්ඩරය ( 7 අඟල් ) - 3",
+        "serial_number": "EQ-108",
+        "is_bulk_item": false,
+        "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/152-1793703032822-7347fd.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-10-23",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": false
+      }
+     }
+    ],
+    "summary": {
+     "en": "Rs 100,000 paid · across 1 bill(s) · remaining balance Rs 0",
+     "si": "රු. 100,000ක් ගෙවන ලදී · බිල්පත් 1ක් සඳහා · ඉතිරි ශේෂය රු. 0"
+    },
+    "preview_version": "9da2f2a73a2a9df6f7db2b0f3d673dfd7024201bc5df92099e9de3ad74d61da1"
+   }
+  }
+ },
+ "c4": {
+  "overview": {
+   "customer": {
+    "customer_id": 4,
+    "name": "Customer 3",
+    "first_name": "Customer",
+    "last_name": "3",
+    "company_name": null,
+    "customer_type": "Individual",
+    "phone_number": "0770000000",
+    "nic_number": "000000000V",
+    "deposit_balance": 0,
+    "is_id_retained_currently": false,
+    "rating": 5,
+    "status": "Active"
+   },
+   "summary": {
+    "total_owed": 138540,
+    "open_bills_count": 7,
+    "machines_out_count": 7,
+    "oldest_unpaid_bill_date": "2026-11-23T19:51:35.000Z",
+    "id_cards_held_count": 7,
+    "last_payment": {
+     "payment_id": 102,
+     "invoice_id": 95,
+     "payment_amount": 1500,
+     "payment_date": "2026-11-25T13:41:54.000Z",
+     "method": "WalletDeposit"
+    }
+   },
+   "bills_bar": [
+    {
+     "invoice_id": 78,
+     "issued_date": "2026-11-23T19:51:35.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 3040,
+     "amount_paid": 1000,
+     "owed": 2040,
+     "age_days": 9,
+     "age_bucket": "amber"
+    },
+    {
+     "invoice_id": 90,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 24000,
+     "amount_paid": 0,
+     "owed": 24000,
+     "age_days": 8,
+     "age_bucket": "amber"
+    },
+    {
+     "invoice_id": 91,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 24000,
+     "amount_paid": 1500,
+     "owed": 22500,
+     "age_days": 8,
+     "age_bucket": "amber"
+    },
+    {
+     "invoice_id": 92,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 24000,
+     "amount_paid": 1500,
+     "owed": 22500,
+     "age_days": 8,
+     "age_bucket": "amber"
+    },
+    {
+     "invoice_id": 93,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 24000,
+     "amount_paid": 1500,
+     "owed": 22500,
+     "age_days": 8,
+     "age_bucket": "amber"
+    },
+    {
+     "invoice_id": 94,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 24000,
+     "amount_paid": 1500,
+     "owed": 22500,
+     "age_days": 8,
+     "age_bucket": "amber"
+    },
+    {
+     "invoice_id": 95,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "id_card_status": 1,
+     "live_total": 24000,
+     "amount_paid": 1500,
+     "owed": 22500,
+     "age_days": 8,
+     "age_bucket": "amber"
+    }
+   ],
+   "machines_bar": [
+    {
+     "equipment_id": 3,
+     "equipment_name": "Scaffolding",
+     "equipment_name_si": "ස්කෆෝල්ඩින්",
+     "serial_number": "SCF-001",
+     "is_bulk_item": true,
+     "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+     "category_id": 77,
+     "category_name": "Standard",
+     "units_out": 1,
+     "bills_count": 1,
+     "invoice_ids": [
+      78
+     ],
+     "oldest_due_date": "2026-11-26",
+     "daily_rate": 150
+    },
+    {
+     "equipment_id": 7,
+     "equipment_name": "Standard Scaffolding Frame (6x4)",
+     "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+     "serial_number": "SCAFF-STD-01",
+     "is_bulk_item": true,
+     "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+     "category_id": 83,
+     "category_name": "6x4",
+     "units_out": 6,
+     "bills_count": 6,
+     "invoice_ids": [
+      90,
+      91,
+      92,
+      93,
+      94,
+      95
+     ],
+     "oldest_due_date": "2026-11-26",
+     "daily_rate": 3000
+    }
+   ]
+  },
+  "openBills": {
+   "bills": [
+    {
+     "invoice_id": 78,
+     "issued_date": "2026-11-23T19:51:35.000Z",
+     "status": "Active",
+     "age_days": 9,
+     "age_bucket": "amber",
+     "live_total": 3040,
+     "billed_total_amount": 1990,
+     "accrued_charges": 1050,
+     "discount_amount": 0,
+     "amount_paid": 1000,
+     "balance": 2040,
+     "growing_per_day": 150,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 3,
+       "equipment_name": "Scaffolding",
+       "equipment_name_si": "ස්කෆෝල්ඩින්",
+       "serial_number": "SCF-001",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 90,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 24000,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 91,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 92,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 93,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 94,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 95,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    }
+   ],
+   "total": 7,
+   "page": 1,
+   "limit": 30,
+   "total_pages": 1
+  },
+  "openBillsPaymentDue": {
+   "bills": [
+    {
+     "invoice_id": 78,
+     "issued_date": "2026-11-23T19:51:35.000Z",
+     "status": "Active",
+     "age_days": 9,
+     "age_bucket": "amber",
+     "live_total": 3040,
+     "billed_total_amount": 1990,
+     "accrued_charges": 1050,
+     "discount_amount": 0,
+     "amount_paid": 1000,
+     "balance": 2040,
+     "growing_per_day": 150,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 3,
+       "equipment_name": "Scaffolding",
+       "equipment_name_si": "ස්කෆෝල්ඩින්",
+       "serial_number": "SCF-001",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 90,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 24000,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 91,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 92,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 93,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 94,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 95,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "status": "Active",
+     "age_days": 8,
+     "age_bucket": "amber",
+     "live_total": 24000,
+     "billed_total_amount": 3000,
+     "accrued_charges": 21000,
+     "discount_amount": 0,
+     "amount_paid": 1500,
+     "balance": 22500,
+     "growing_per_day": 3000,
+     "machines_out_count": 1,
+     "machine_counts": [
+      {
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "expected_return_date": "2026-11-26",
+       "borrow_quantity": 1,
+       "returned_qty": 0,
+       "units_out": 1,
+       "fully_back": false
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    }
+   ],
+   "total": 7,
+   "page": 1,
+   "limit": 30,
+   "total_pages": 1
+  },
+  "previewEmpty": {
+   "customer_id": 4,
+   "customer_name": "Customer 3",
+   "return_date": "2026-12-03",
+   "split_rule": "oldest_first",
+   "cheaper_alternative": {
+    "available": false,
+    "saving": 0,
+    "total_late_fees": 0
+   },
+   "totals": {
+    "owed_before": 138540,
+    "owed_after": 138540,
+    "machines_out_before": 7,
+    "machines_out_after": 7,
+    "returned_qty": 0,
+    "damaged_qty": 0,
+    "payment_total": 0,
+    "wallet_used": 0,
+    "leftover_amount": 0,
+    "leftover_mode": "credit",
+    "total_late_fees": 0,
+    "total_discount": 0,
+    "affected_bills_count": 0
+   },
+   "bills": [
+    {
+     "invoice_id": 78,
+     "issued_date": "2026-11-23T19:51:35.000Z",
+     "queue_position": 1,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 3040,
+      "billed_total_amount": 1990,
+      "accrued_charges": 1050,
+      "amount_paid": 1000,
+      "discount_amount": 0,
+      "balance": 2040,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 3,
+        "equipment_name": "Scaffolding",
+        "equipment_name_si": "ස්කෆෝල්ඩින්",
+        "serial_number": "SCF-001",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 3040,
+      "billed_total_amount": 1990,
+      "accrued_charges": 1050,
+      "amount_paid": 1000,
+      "discount_amount": 0,
+      "balance": 2040,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 3,
+        "equipment_name": "Scaffolding",
+        "equipment_name_si": "ස්කෆෝල්ඩින්",
+        "serial_number": "SCF-001",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 98,
+       "equipment_id": 3,
+       "equipment_name": "Scaffolding",
+       "equipment_name_si": "ස්කෆෝල්ඩින්",
+       "serial_number": "SCF-001",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-11-26",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 90,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "queue_position": 2,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 24000,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 24000,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 103,
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-11-26",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 91,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "queue_position": 3,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 104,
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-11-26",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 92,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "queue_position": 4,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 105,
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-11-26",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 93,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "queue_position": 5,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 106,
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-11-26",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 94,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "queue_position": 6,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 107,
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-11-26",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 95,
+     "issued_date": "2026-11-25T00:00:00.000Z",
+     "queue_position": 7,
+     "changed": false,
+     "status_before": "Active",
+     "status_after": "Active",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 24000,
+      "billed_total_amount": 3000,
+      "accrued_charges": 21000,
+      "amount_paid": 1500,
+      "discount_amount": 0,
+      "balance": 22500,
+      "machines_out_count": 1,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "units_out": 1
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 108,
+       "equipment_id": 7,
+       "equipment_name": "Standard Scaffolding Frame (6x4)",
+       "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+       "serial_number": "SCAFF-STD-01",
+       "is_bulk_item": true,
+       "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-11-26",
+       "returned_before": 0,
+       "out_before": 1,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 1,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    }
+   ],
+   "summary": {
+    "en": "across 0 bill(s) · remaining balance Rs 138,540",
+    "si": "බිල්පත් 0ක් සඳහා · ඉතිරි ශේෂය රු. 138,540"
+   },
+   "preview_version": "8cb4a5a9843ab09a98b9c1b086d1345f5c3d5027558bfb87ac3c23d3c7d19863"
+  },
+  "previewPart": {
+   "request": {
+    "payments": [
+     {
+      "amount": 69270,
+      "method": "Cash"
+     }
+    ],
+    "leftover_mode": "change"
+   },
+   "reply": {
+    "customer_id": 4,
+    "customer_name": "Customer 3",
+    "return_date": "2026-12-03",
+    "split_rule": "oldest_first",
+    "cheaper_alternative": {
+     "available": false,
+     "saving": 0,
+     "total_late_fees": 0
+    },
+    "totals": {
+     "owed_before": 138540,
+     "owed_after": 69270,
+     "machines_out_before": 7,
+     "machines_out_after": 7,
+     "returned_qty": 0,
+     "damaged_qty": 0,
+     "payment_total": 69270,
+     "wallet_used": 0,
+     "leftover_amount": 0,
+     "leftover_mode": "change",
+     "total_late_fees": 0,
+     "total_discount": 0,
+     "affected_bills_count": 4
+    },
+    "bills": [
+     {
+      "invoice_id": 78,
+      "issued_date": "2026-11-23T19:51:35.000Z",
+      "queue_position": 1,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 3040,
+       "billed_total_amount": 1990,
+       "accrued_charges": 1050,
+       "amount_paid": 1000,
+       "discount_amount": 0,
+       "balance": 2040,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 3,
+         "equipment_name": "Scaffolding",
+         "equipment_name_si": "ස්කෆෝල්ඩින්",
+         "serial_number": "SCF-001",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 3040,
+       "billed_total_amount": 1990,
+       "accrued_charges": 1050,
+       "amount_paid": 3040,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 3,
+         "equipment_name": "Scaffolding",
+         "equipment_name_si": "ස්කෆෝල්ඩින්",
+         "serial_number": "SCF-001",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 2040,
+       "payment_allocations": [
+        {
+         "amount": 2040,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:24.116Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 98,
+        "equipment_id": 3,
+        "equipment_name": "Scaffolding",
+        "equipment_name_si": "ස්කෆෝල්ඩින්",
+        "serial_number": "SCF-001",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffolding.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-11-26",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 90,
+      "issued_date": "2026-11-25T00:00:00.000Z",
+      "queue_position": 2,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 24000,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 24000,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 24000,
+       "payment_allocations": [
+        {
+         "amount": 24000,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:24.116Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 103,
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-11-26",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 91,
+      "issued_date": "2026-11-25T00:00:00.000Z",
+      "queue_position": 3,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 1500,
+       "discount_amount": 0,
+       "balance": 22500,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 24000,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 22500,
+       "payment_allocations": [
+        {
+         "amount": 22500,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:24.116Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 104,
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-11-26",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 92,
+      "issued_date": "2026-11-25T00:00:00.000Z",
+      "queue_position": 4,
+      "changed": true,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 1500,
+       "discount_amount": 0,
+       "balance": 22500,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 22230,
+       "discount_amount": 0,
+       "balance": 1770,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 20730,
+       "payment_allocations": [
+        {
+         "amount": 20730,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:24.116Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 105,
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-11-26",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 93,
+      "issued_date": "2026-11-25T00:00:00.000Z",
+      "queue_position": 5,
+      "changed": false,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 1500,
+       "discount_amount": 0,
+       "balance": 22500,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 1500,
+       "discount_amount": 0,
+       "balance": 22500,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 0,
+       "payment_allocations": [],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 106,
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-11-26",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 94,
+      "issued_date": "2026-11-25T00:00:00.000Z",
+      "queue_position": 6,
+      "changed": false,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 1500,
+       "discount_amount": 0,
+       "balance": 22500,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 1500,
+       "discount_amount": 0,
+       "balance": 22500,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 0,
+       "payment_allocations": [],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 107,
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-11-26",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     },
+     {
+      "invoice_id": 95,
+      "issued_date": "2026-11-25T00:00:00.000Z",
+      "queue_position": 7,
+      "changed": false,
+      "status_before": "Active",
+      "status_after": "Active",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 1500,
+       "discount_amount": 0,
+       "balance": 22500,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 24000,
+       "billed_total_amount": 3000,
+       "accrued_charges": 21000,
+       "amount_paid": 1500,
+       "discount_amount": 0,
+       "balance": 22500,
+       "machines_out_count": 1,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 7,
+         "equipment_name": "Standard Scaffolding Frame (6x4)",
+         "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+         "serial_number": "SCAFF-STD-01",
+         "units_out": 1
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 0,
+       "payment_allocations": [],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 108,
+        "equipment_id": 7,
+        "equipment_name": "Standard Scaffolding Frame (6x4)",
+        "equipment_name_si": "සම්මත ස්කෆෝල්ඩින් රාමුව (6x4)",
+        "serial_number": "SCAFF-STD-01",
+        "is_bulk_item": true,
+        "image_url": "https://app.geargrid.live/equipment/scaffold-frame.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-11-26",
+        "returned_before": 0,
+        "out_before": 1,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 1,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": false,
+       "ready_to_close": false
+      }
+     }
+    ],
+    "summary": {
+     "en": "Rs 69,270 paid · across 4 bill(s) · remaining balance Rs 69,270",
+     "si": "රු. 69,270ක් ගෙවන ලදී · බිල්පත් 4ක් සඳහා · ඉතිරි ශේෂය රු. 69,270"
+    },
+    "preview_version": "809b68c3d07828356378b26e3f205b9e82a928a1d4276d176a586a44b84abdca"
+   }
+  }
+ },
+ "c24": {
+  "overview": {
+   "customer": {
+    "customer_id": 24,
+    "name": "Customer 4",
+    "first_name": "Customer",
+    "last_name": "4",
+    "company_name": null,
+    "customer_type": "Individual",
+    "phone_number": "0770000000",
+    "nic_number": "000000000V",
+    "deposit_balance": 0,
+    "is_id_retained_currently": false,
+    "rating": 5,
+    "status": "Active"
+   },
+   "summary": {
+    "total_owed": 500,
+    "open_bills_count": 2,
+    "machines_out_count": 0,
+    "oldest_unpaid_bill_date": "2026-10-24T10:04:32.000Z",
+    "id_cards_held_count": 2,
+    "last_payment": {
+     "payment_id": 5,
+     "invoice_id": 19,
+     "payment_amount": 5000,
+     "payment_date": "2026-10-24T10:01:10.000Z",
+     "method": "Cash"
+    }
+   },
+   "bills_bar": [
+    {
+     "invoice_id": 20,
+     "issued_date": "2026-10-24T10:04:32.000Z",
+     "status": "PendingPayment",
+     "id_card_status": 1,
+     "live_total": 250,
+     "amount_paid": 0,
+     "owed": 250,
+     "age_days": 40,
+     "age_bucket": "red"
+    },
+    {
+     "invoice_id": 21,
+     "issued_date": "2026-10-24T10:05:22.000Z",
+     "status": "PendingPayment",
+     "id_card_status": 1,
+     "live_total": 250,
+     "amount_paid": 0,
+     "owed": 250,
+     "age_days": 40,
+     "age_bucket": "red"
+    }
+   ],
+   "machines_bar": []
+  },
+  "openBills": {
+   "bills": [
+    {
+     "invoice_id": 20,
+     "issued_date": "2026-10-24T10:04:32.000Z",
+     "status": "PendingPayment",
+     "age_days": 40,
+     "age_bucket": "red",
+     "live_total": 250,
+     "billed_total_amount": 250,
+     "accrued_charges": 0,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 250,
+     "growing_per_day": 0,
+     "machines_out_count": 0,
+     "machine_counts": [
+      {
+       "equipment_id": 148,
+       "equipment_name": "Grinder ( 4 1/2 inch ) -1",
+       "equipment_name_si": "ග්‍රයින්ඩරය ( 4 1/2 අඟල් ) -1",
+       "serial_number": "EQ-104",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/148-1793701492822-257f90.webp",
+       "expected_return_date": "2026-09-23",
+       "borrow_quantity": 1,
+       "returned_qty": 1,
+       "units_out": 0,
+       "fully_back": true
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 21,
+     "issued_date": "2026-10-24T10:05:22.000Z",
+     "status": "PendingPayment",
+     "age_days": 40,
+     "age_bucket": "red",
+     "live_total": 250,
+     "billed_total_amount": 250,
+     "accrued_charges": 0,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 250,
+     "growing_per_day": 0,
+     "machines_out_count": 0,
+     "machine_counts": [
+      {
+       "equipment_id": 139,
+       "equipment_name": "Drill - 1",
+       "equipment_name_si": "ඩ්‍රිල් - 1",
+       "serial_number": "EQ-095",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/139-1793700372447-302ddc.webp",
+       "expected_return_date": "2026-09-27",
+       "borrow_quantity": 1,
+       "returned_qty": 1,
+       "units_out": 0,
+       "fully_back": true
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    }
+   ],
+   "total": 2,
+   "page": 1,
+   "limit": 30,
+   "total_pages": 1
+  },
+  "openBillsPaymentDue": {
+   "bills": [
+    {
+     "invoice_id": 20,
+     "issued_date": "2026-10-24T10:04:32.000Z",
+     "status": "PendingPayment",
+     "age_days": 40,
+     "age_bucket": "red",
+     "live_total": 250,
+     "billed_total_amount": 250,
+     "accrued_charges": 0,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 250,
+     "growing_per_day": 0,
+     "machines_out_count": 0,
+     "machine_counts": [
+      {
+       "equipment_id": 148,
+       "equipment_name": "Grinder ( 4 1/2 inch ) -1",
+       "equipment_name_si": "ග්‍රයින්ඩරය ( 4 1/2 අඟල් ) -1",
+       "serial_number": "EQ-104",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/148-1793701492822-257f90.webp",
+       "expected_return_date": "2026-09-23",
+       "borrow_quantity": 1,
+       "returned_qty": 1,
+       "units_out": 0,
+       "fully_back": true
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    },
+    {
+     "invoice_id": 21,
+     "issued_date": "2026-10-24T10:05:22.000Z",
+     "status": "PendingPayment",
+     "age_days": 40,
+     "age_bucket": "red",
+     "live_total": 250,
+     "billed_total_amount": 250,
+     "accrued_charges": 0,
+     "discount_amount": 0,
+     "amount_paid": 0,
+     "balance": 250,
+     "growing_per_day": 0,
+     "machines_out_count": 0,
+     "machine_counts": [
+      {
+       "equipment_id": 139,
+       "equipment_name": "Drill - 1",
+       "equipment_name_si": "ඩ්‍රිල් - 1",
+       "serial_number": "EQ-095",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/139-1793700372447-302ddc.webp",
+       "expected_return_date": "2026-09-27",
+       "borrow_quantity": 1,
+       "returned_qty": 1,
+       "units_out": 0,
+       "fully_back": true
+      }
+     ],
+     "id_card_status": 1,
+     "on_behalf_of_customer_id": null
+    }
+   ],
+   "total": 2,
+   "page": 1,
+   "limit": 30,
+   "total_pages": 1
+  },
+  "previewEmpty": {
+   "customer_id": 24,
+   "customer_name": "Customer 4",
+   "return_date": "2026-12-03",
+   "split_rule": "oldest_first",
+   "cheaper_alternative": {
+    "available": false,
+    "saving": 0,
+    "total_late_fees": 0
+   },
+   "totals": {
+    "owed_before": 500,
+    "owed_after": 500,
+    "machines_out_before": 0,
+    "machines_out_after": 0,
+    "returned_qty": 0,
+    "damaged_qty": 0,
+    "payment_total": 0,
+    "wallet_used": 0,
+    "leftover_amount": 0,
+    "leftover_mode": "credit",
+    "total_late_fees": 0,
+    "total_discount": 0,
+    "affected_bills_count": 0
+   },
+   "bills": [
+    {
+     "invoice_id": 20,
+     "issued_date": "2026-10-24T10:04:32.000Z",
+     "queue_position": 1,
+     "changed": false,
+     "status_before": "PendingPayment",
+     "status_after": "PendingPayment",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 250,
+      "billed_total_amount": 250,
+      "accrued_charges": 0,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 250,
+      "machines_out_count": 0,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 148,
+        "equipment_name": "Grinder ( 4 1/2 inch ) -1",
+        "equipment_name_si": "ග්‍රයින්ඩරය ( 4 1/2 අඟල් ) -1",
+        "serial_number": "EQ-104",
+        "units_out": 0
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 250,
+      "billed_total_amount": 250,
+      "accrued_charges": 0,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 250,
+      "machines_out_count": 0,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 148,
+        "equipment_name": "Grinder ( 4 1/2 inch ) -1",
+        "equipment_name_si": "ග්‍රයින්ඩරය ( 4 1/2 අඟල් ) -1",
+        "serial_number": "EQ-104",
+        "units_out": 0
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 31,
+       "equipment_id": 148,
+       "equipment_name": "Grinder ( 4 1/2 inch ) -1",
+       "equipment_name_si": "ග්‍රයින්ඩරය ( 4 1/2 අඟල් ) -1",
+       "serial_number": "EQ-104",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/148-1793701492822-257f90.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-09-23",
+       "returned_before": 1,
+       "out_before": 0,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 0,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    },
+    {
+     "invoice_id": 21,
+     "issued_date": "2026-10-24T10:05:22.000Z",
+     "queue_position": 2,
+     "changed": false,
+     "status_before": "PendingPayment",
+     "status_after": "PendingPayment",
+     "id_card_status": 1,
+     "before": {
+      "total_amount": 250,
+      "billed_total_amount": 250,
+      "accrued_charges": 0,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 250,
+      "machines_out_count": 0,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 139,
+        "equipment_name": "Drill - 1",
+        "equipment_name_si": "ඩ්‍රිල් - 1",
+        "serial_number": "EQ-095",
+        "units_out": 0
+       }
+      ]
+     },
+     "after": {
+      "total_amount": 250,
+      "billed_total_amount": 250,
+      "accrued_charges": 0,
+      "amount_paid": 0,
+      "discount_amount": 0,
+      "balance": 250,
+      "machines_out_count": 0,
+      "machines_out_by_type": [
+       {
+        "equipment_id": 139,
+        "equipment_name": "Drill - 1",
+        "equipment_name_si": "ඩ්‍රිල් - 1",
+        "serial_number": "EQ-095",
+        "units_out": 0
+       }
+      ]
+     },
+     "changes": {
+      "returned_qty": 0,
+      "damaged_qty": 0,
+      "late_fee_added": 0,
+      "rental_days_added": 0,
+      "late_fee_difference": 0,
+      "payment_applied": 0,
+      "payment_allocations": [],
+      "discount_added": 0,
+      "discount_reason": null,
+      "lines": []
+     },
+     "lines": [
+      {
+       "line_id": 32,
+       "equipment_id": 139,
+       "equipment_name": "Drill - 1",
+       "equipment_name_si": "ඩ්‍රිල් - 1",
+       "serial_number": "EQ-095",
+       "is_bulk_item": false,
+       "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/139-1793700372447-302ddc.webp",
+       "borrow_quantity": 1,
+       "expected_return_date": "2026-09-27",
+       "returned_before": 1,
+       "out_before": 0,
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "out_after": 0,
+       "late_fee": 0
+      }
+     ],
+     "stamps": {
+      "paid_off": false,
+      "ready_to_close": false
+     }
+    }
+   ],
+   "summary": {
+    "en": "across 0 bill(s) · remaining balance Rs 500",
+    "si": "බිල්පත් 0ක් සඳහා · ඉතිරි ශේෂය රු. 500"
+   },
+   "preview_version": "acdb77f002df4e2dbfdb2a5fb35e8eca7961b8df8e1580ea3d551c70249ee48a"
+  },
+  "previewPayAll": {
+   "request": {
+    "payments": [
+     {
+      "amount": 500,
+      "method": "Cash"
+     }
+    ],
+    "leftover_mode": "change"
+   },
+   "reply": {
+    "customer_id": 24,
+    "customer_name": "Customer 4",
+    "return_date": "2026-12-03",
+    "split_rule": "oldest_first",
+    "cheaper_alternative": {
+     "available": false,
+     "saving": 0,
+     "total_late_fees": 0
+    },
+    "totals": {
+     "owed_before": 500,
+     "owed_after": 0,
+     "machines_out_before": 0,
+     "machines_out_after": 0,
+     "returned_qty": 0,
+     "damaged_qty": 0,
+     "payment_total": 500,
+     "wallet_used": 0,
+     "leftover_amount": 0,
+     "leftover_mode": "change",
+     "total_late_fees": 0,
+     "total_discount": 0,
+     "affected_bills_count": 2
+    },
+    "bills": [
+     {
+      "invoice_id": 20,
+      "issued_date": "2026-10-24T10:04:32.000Z",
+      "queue_position": 1,
+      "changed": true,
+      "status_before": "PendingPayment",
+      "status_after": "PendingPayment",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 250,
+       "billed_total_amount": 250,
+       "accrued_charges": 0,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 250,
+       "machines_out_count": 0,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 148,
+         "equipment_name": "Grinder ( 4 1/2 inch ) -1",
+         "equipment_name_si": "ග්‍රයින්ඩරය ( 4 1/2 අඟල් ) -1",
+         "serial_number": "EQ-104",
+         "units_out": 0
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 250,
+       "billed_total_amount": 250,
+       "accrued_charges": 0,
+       "amount_paid": 250,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 0,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 148,
+         "equipment_name": "Grinder ( 4 1/2 inch ) -1",
+         "equipment_name_si": "ග්‍රයින්ඩරය ( 4 1/2 අඟල් ) -1",
+         "serial_number": "EQ-104",
+         "units_out": 0
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 250,
+       "payment_allocations": [
+        {
+         "amount": 250,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:24.131Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 31,
+        "equipment_id": 148,
+        "equipment_name": "Grinder ( 4 1/2 inch ) -1",
+        "equipment_name_si": "ග්‍රයින්ඩරය ( 4 1/2 අඟල් ) -1",
+        "serial_number": "EQ-104",
+        "is_bulk_item": false,
+        "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/148-1793701492822-257f90.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-09-23",
+        "returned_before": 1,
+        "out_before": 0,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 0,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": true
+      }
+     },
+     {
+      "invoice_id": 21,
+      "issued_date": "2026-10-24T10:05:22.000Z",
+      "queue_position": 2,
+      "changed": true,
+      "status_before": "PendingPayment",
+      "status_after": "PendingPayment",
+      "id_card_status": 1,
+      "before": {
+       "total_amount": 250,
+       "billed_total_amount": 250,
+       "accrued_charges": 0,
+       "amount_paid": 0,
+       "discount_amount": 0,
+       "balance": 250,
+       "machines_out_count": 0,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 139,
+         "equipment_name": "Drill - 1",
+         "equipment_name_si": "ඩ්‍රිල් - 1",
+         "serial_number": "EQ-095",
+         "units_out": 0
+        }
+       ]
+      },
+      "after": {
+       "total_amount": 250,
+       "billed_total_amount": 250,
+       "accrued_charges": 0,
+       "amount_paid": 250,
+       "discount_amount": 0,
+       "balance": 0,
+       "machines_out_count": 0,
+       "machines_out_by_type": [
+        {
+         "equipment_id": 139,
+         "equipment_name": "Drill - 1",
+         "equipment_name_si": "ඩ්‍රිල් - 1",
+         "serial_number": "EQ-095",
+         "units_out": 0
+        }
+       ]
+      },
+      "changes": {
+       "returned_qty": 0,
+       "damaged_qty": 0,
+       "late_fee_added": 0,
+       "rental_days_added": 0,
+       "late_fee_difference": 0,
+       "payment_applied": 250,
+       "payment_allocations": [
+        {
+         "amount": 250,
+         "method": "Cash",
+         "payment_date": "2026-12-03T09:06:24.131Z",
+         "payment_ymd": "2026-12-03",
+         "days_back": 0,
+         "date_reason": null,
+         "is_wallet": false
+        }
+       ],
+       "discount_added": 0,
+       "discount_reason": null,
+       "lines": []
+      },
+      "lines": [
+       {
+        "line_id": 32,
+        "equipment_id": 139,
+        "equipment_name": "Drill - 1",
+        "equipment_name_si": "ඩ්‍රිල් - 1",
+        "serial_number": "EQ-095",
+        "is_bulk_item": false,
+        "image_url": "/uploads/equipment/geargrid_t_a_enterprises_mv8kypdv/139-1793700372447-302ddc.webp",
+        "borrow_quantity": 1,
+        "expected_return_date": "2026-09-27",
+        "returned_before": 1,
+        "out_before": 0,
+        "returned_qty": 0,
+        "damaged_qty": 0,
+        "out_after": 0,
+        "late_fee": 0
+       }
+      ],
+      "stamps": {
+       "paid_off": true,
+       "ready_to_close": true
+      }
+     }
+    ],
+    "summary": {
+     "en": "Rs 500 paid · across 2 bill(s) · remaining balance Rs 0",
+     "si": "රු. 500ක් ගෙවන ලදී · බිල්පත් 2ක් සඳහා · ඉතිරි ශේෂය රු. 0"
+    },
+    "preview_version": "01909b2b956c6ea380edb639d6719f5b32b3a47c48c5be2b4068c8d383d81e64"
+   }
+  }
+ }
+}
