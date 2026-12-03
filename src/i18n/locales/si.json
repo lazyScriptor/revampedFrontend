@@ -5849,7 +5849,8 @@
             "owesAria": "හිඟය {{amount}}",
             "today": "මෙයට අද",
             "todayFor": "{{bill}} සඳහා අද",
-            "viewBill": "බිල්පත බලන්න"
+            "viewBill": "බිල්පත බලන්න",
+            "fromTo": "{{from}} → {{to}}"
         },
         "dock": {
             "allOwe": "සියලු බිල්පත්වල හිඟය",

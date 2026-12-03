@@ -23,7 +23,7 @@ import { todayLocalStr } from "@/lib/dates";
 import type { LeftoverMode, PreviewBill, QueueRule, SettlementDiscountInput } from "../types";
 import { BillPaper } from "./paper/BillPaper";
 import { Desk, Dock, DockFigure, Quiet, paperFromPreviewBill } from "./parts";
-import { NUM, PAYMENT_METHODS, billNo, fmtAmount, fmtLkr, methodLabel, parseAmount, shortDate } from "../lib/format";
+import { NUM, PAYMENT_METHODS, billNo, fmtAmount, fmtLkr, groupTyping, methodLabel, parseAmount, shortDate } from "../lib/format";
 
 const QUEUE_RULES: Record<QueueRule, string> = {
   returned_first: tk("settlement.queueRule.returned_first"),
@@ -128,13 +128,17 @@ export function SettlementPaymentStep(p: SettlementPaymentStepProps) {
               value={amountText}
               placeholder="0"
               onFocus={(e) => {
-                setDraft(p.amount ? String(p.amount) : "");
+                setDraft(p.amount ? fmtAmount(p.amount) : "");
                 requestAnimationFrame(() => e.target.select());
               }}
               onBlur={() => setDraft(null)}
               onChange={(e) => {
-                setDraft(e.target.value);
-                p.onAmountChange(parseAmount(e.target.value));
+                // Group as they type (12,000), keeping the caret after the same digit.
+                const el = e.target as HTMLInputElement;
+                const g = groupTyping(el.value, el.selectionStart ?? el.value.length);
+                setDraft(g.text);
+                requestAnimationFrame(() => el.setSelectionRange?.(g.caret, g.caret));
+                p.onAmountChange(parseAmount(g.text));
               }}
               slotProps={{ input: { inputMode: "decimal", autoComplete: "off", "aria-label": t("settlement.payment.amountAria") } }}
               sx={{
@@ -381,6 +385,11 @@ function Segmented({ value, onChange, label, exclude }: { value: string; onChang
       sx={{
         flexWrap: { xs: "wrap", sm: "nowrap" },
         bgcolor: "background.paper",
+        borderRadius: "8px",
+        // Square inside, 8px at the two ends (as in the prototype), not pill ends.
+        "& .MuiToggleButtonGroup-grouped": { borderRadius: 0 },
+        "& .MuiToggleButtonGroup-firstButton": { borderRadius: "8px 0 0 8px" },
+        "& .MuiToggleButtonGroup-lastButton": { borderRadius: "0 8px 8px 0" },
         "& .MuiToggleButton-root": {
           px: 1.75,
           py: 1,

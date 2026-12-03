@@ -5849,7 +5849,8 @@
             "owesAria": "owes {{amount}}",
             "today": "Today",
             "todayFor": "Today on {{bill}}",
-            "viewBill": "View bill"
+            "viewBill": "View bill",
+            "fromTo": "{{from}} → {{to}}"
         },
         "dock": {
             "allOwe": "All bills owe",

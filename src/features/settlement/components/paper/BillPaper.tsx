@@ -9,7 +9,7 @@ import { keyframes } from "@mui/material/styles";
 import CheckIcon from "@mui/icons-material/Check";
 import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
 import { useTranslation } from "react-i18next";
-import { MONO, NUM, billNo, fmtAmount, parseAmount, shortDate } from "../../lib/format";
+import { MONO, NUM, billNo, fmtAmount, groupTyping, parseAmount, shortDate } from "../../lib/format";
 import { useReducedMotion } from "../../hooks/useSettlementHooks";
 
 export interface PaperItem {
@@ -74,6 +74,8 @@ interface BillPaperProps {
 }
 
 const MAX_ITEMS = 5;
+/** Opacity of the green "paid in full" fill over white paper. */
+export const PAID_FILL_ALPHA = 0.18;
 const EASE = "cubic-bezier(.22,.8,.3,1)";
 
 const drift = keyframes`to { transform: translateX(-50%); }`;
@@ -131,7 +133,9 @@ export function BillPaper({
 
   const still = alpha(theme.palette.primary.main, dark ? 0.22 : 0.15);
   const water = alpha(theme.palette.primary.main, dark ? 0.38 : 0.3);
-  const green = alpha(theme.palette.success.main, dark ? 0.34 : 0.24);
+  // Light enough that success.dark text keeps 4.5:1 on it (see settlement-data-layer test).
+  const green = alpha(theme.palette.success.main, dark ? 0.34 : PAID_FILL_ALPHA);
+  const okInk = dark ? theme.palette.success.light : theme.palette.success.dark;
   const ink = theme.palette.text.primary;
   const ink2 = theme.palette.text.secondary;
   const transition = reduced ? "none" : `transform .75s ${EASE}, background-color .35s .35s linear`;
@@ -326,12 +330,12 @@ export function BillPaper({
                     ml: "auto",
                     font: `500 13px ${MONO}`,
                     whiteSpace: "nowrap",
-                    color: back ? "success.main" : "inherit",
+                    color: back ? okInk : "inherit",
                     ...NUM,
                   }}
                 >
                   {comingBack ? (
-                    <Highlight>{t("settlement.paper.outFromTo", { from: it.from, to: it.to })}</Highlight>
+                    <Highlight>{t("settlement.paper.fromTo", { from: it.from, to: it.to })}</Highlight>
                   ) : it.returned ? (
                     `✓ ${t("settlement.paper.returned")}`
                   ) : (
@@ -360,8 +364,8 @@ export function BillPaper({
               aria-hidden={!full}
               data-testid={full ? `paid-stamp-${model.invoice_id}` : undefined}
               sx={{
-                border: `2.5px double ${theme.palette.success.main}`,
-                color: "success.main",
+                border: `2.5px double ${okInk}`,
+                color: okInk,
                 fontWeight: 700,
                 fontSize: 17,
                 px: 1.5,
@@ -382,8 +386,10 @@ export function BillPaper({
 
         {/* Figures */}
         <Box sx={{ display: "grid", gap: "3px", mt: "9px", fontSize: 13, color: ink2 }}>
-          <FigureRow label={t("settlement.paper.total")} value={model.total} was={was?.total} />
-          <FigureRow label={t("settlement.paper.paidBefore")} value={model.paid_before} />
+          {/* Late charge and discount are already inside Total, so they come before it. */}
+          {(model.late > 0 || (was?.late ?? 0) > 0) && (
+            <FigureRow label={t("settlement.paper.late")} value={model.late} was={was?.late} />
+          )}
           {(model.discount > 0 || (was?.discount ?? 0) > 0) && (
             <FigureRow
               label={t("settlement.paper.discount")}
@@ -393,9 +399,8 @@ export function BillPaper({
               onClick={onDiscountClick}
             />
           )}
-          {(model.late > 0 || (was?.late ?? 0) > 0) && (
-            <FigureRow label={t("settlement.paper.late")} value={model.late} was={was?.late} />
-          )}
+          <FigureRow label={t("settlement.paper.total")} value={model.total} was={was?.total} />
+          <FigureRow label={t("settlement.paper.paidBefore")} value={model.paid_before} />
           {mode === "review" && todayAmt > 0 && (
             <FigureRow label={t("settlement.paper.paidToday")} value={todayAmt} was={0} mark />
           )}
@@ -411,7 +416,7 @@ export function BillPaper({
               font: `700 ${25}px/1.1 ${MONO}`,
               fontSize: { xs: 20, sm: 25 },
               letterSpacing: "-.02em",
-              color: full ? "success.main" : ink,
+              color: full ? okInk : ink,
               ...NUM,
             }}
           >
@@ -547,12 +552,15 @@ function TodayField({
         value={draft ?? (value > 0 ? fmtAmount(value) : "")}
         placeholder="0"
         onFocus={(e) => {
-          setDraft(value > 0 ? String(value) : "");
+          setDraft(value > 0 ? fmtAmount(value) : "");
           requestAnimationFrame(() => e.target.select());
         }}
         onBlur={() => setDraft(null)}
         onChange={(e) => {
-          setDraft(e.target.value);
+          const el = e.target as HTMLInputElement;
+          const g = groupTyping(el.value, el.selectionStart ?? el.value.length);
+          setDraft(g.text);
+          requestAnimationFrame(() => el.setSelectionRange?.(g.caret, g.caret));
           const n = parseAmount(e.target.value);
           onChange?.(n === null ? null : Math.min(n, max));
         }}

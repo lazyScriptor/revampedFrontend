@@ -100,8 +100,10 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
   const [splitRule, setSplitRule] = useState<SplitRule>("oldest_first");
 
   // Payment
-  const [typed, setTyped] = useState<number | null>(null);
-  const [pins, setPins] = useState<Record<number, number>>({});
+  // "all" = Pay all: follows the current total until the cashier types a figure.
+  const [typed, setTyped] = useState<number | "all" | null>(null);
+  // "full" = this bill paid in full: follows its current owed_now (discounts, returns).
+  const [pins, setPins] = useState<Record<number, number | "full">>({});
   const [method, setMethod] = useState<string>("Cash");
   const [second, setSecond] = useState<SecondMethod | null>(null);
   const [payDate, setPayDate] = useState(todayLocalStr());
@@ -113,7 +115,9 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
   const [discounts, setDiscounts] = useState<Record<number, SettlementDiscountInput>>({});
 
   // Save
-  const idempotencyKeyRef = useRef(makeIdempotencyKey());
+  // One key per request content: a retry or a 409 re-confirm of the same request keeps it,
+  // any change to the request gets a new one (so a timed-out save is never replayed for new input).
+  const idempotencyKeyRef = useRef<{ key: string; content: string }>({ key: makeIdempotencyKey(), content: "" });
   const [saved, setSaved] = useState<SavedSettlement | null>(null);
   const [moved, setMoved] = useState<Record<number, string>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -144,7 +148,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
     setSaveError(null);
     setCompletedIds([]);
     setReceiptOpen(false);
-    idempotencyKeyRef.current = makeIdempotencyKey();
+    idempotencyKeyRef.current = { key: makeIdempotencyKey(), content: "" };
   }, []);
 
   const handleSelectCustomer = useCallback(
@@ -195,16 +199,27 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
   }, [allBills, queueOrder, queueRule]);
 
   const owedTotal = useMemo(() => orderedBills.reduce((s, b) => s + Math.round(b.owed_now * 100), 0) / 100, [orderedBills]);
-  const pinsSum = Object.values(pins).reduce((s, v) => s + v, 0);
+  // Pins resolved against the bills as they are now: "full" follows owed_now, typed figures are
+  // capped at it, bills that left the scope or owe nothing are dropped.
+  const resolvedPins = useMemo(() => {
+    const out: Record<number, number> = {};
+    for (const b of orderedBills) {
+      const pin = pins[b.invoice_id];
+      if (pin === undefined || b.owed_now <= 0.005) continue;
+      out[b.invoice_id] = pin === "full" ? b.owed_now : Math.min(Math.max(0, pin), b.owed_now);
+    }
+    return out;
+  }, [pins, orderedBills]);
+  const pinsSum = Object.values(resolvedPins).reduce((s, v) => s + Math.round(v * 100), 0) / 100;
   const walletUse = useWallet
-    ? Math.min(credit, typed !== null ? Math.max(0, owedTotal - typed) : pinsSum)
+    ? Math.min(credit, typed === "all" ? owedTotal : typed !== null ? Math.max(0, owedTotal - typed) : pinsSum)
     : 0;
-  const cash = typed !== null ? typed : Math.max(0, pinsSum - walletUse);
+  const cash = typed === "all" ? Math.max(0, owedTotal - walletUse) : typed !== null ? typed : Math.max(0, pinsSum - walletUse);
   const pool = Math.round((cash + walletUse) * 100) / 100;
-  const hasPins = Object.keys(pins).length > 0;
+  const hasPins = Object.keys(resolvedPins).length > 0;
   const fixed = useMemo(
-    () => (hasPins ? pins : queueRule === "split_evenly" && pool > 0 ? splitEvenly(orderedBills, pool) : {}),
-    [hasPins, pins, queueRule, pool, orderedBills],
+    () => (hasPins ? resolvedPins : queueRule === "split_evenly" && pool > 0 ? splitEvenly(orderedBills, pool) : {}),
+    [hasPins, resolvedPins, queueRule, pool, orderedBills],
   );
   const clientShare = useMemo(() => shareMoney(orderedBills, pool, fixed), [orderedBills, pool, fixed]);
 
@@ -337,7 +352,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
       if (near0(applied - bill.owed_now) && applied > 0) {
         if (typed === null) delete next[id];
         else next[id] = 0;
-      } else next[id] = bill.owed_now;
+      } else next[id] = "full";
       return next;
     });
   };
@@ -368,9 +383,11 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
   const handleSave = () => {
     if (!customerId || !preview || !request || !canSave) return;
     setSaveError(null);
+    const content = JSON.stringify(request);
+    if (idempotencyKeyRef.current.content !== content) idempotencyKeyRef.current = { key: makeIdempotencyKey(), content };
     const sentFor = preview;
     commit.mutate(
-      { body: { ...request, preview_version: preview.preview_version }, idempotencyKey: idempotencyKeyRef.current },
+      { body: { ...request, preview_version: preview.preview_version }, idempotencyKey: idempotencyKeyRef.current.key },
       {
         onSuccess: (res) => {
           setSaved(res);
@@ -508,7 +525,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
     content = (
       <SettlementPaymentStep
         bills={paymentBills}
-        amount={typed !== null ? typed : cash > 0 ? cash : null}
+        amount={typed !== null && typed !== "all" ? typed : cash > 0 ? cash : null}
         onAmountChange={(n) => {
           setTyped(n);
           setPins({});
@@ -524,7 +541,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
         owedTotal={owedTotal}
         onPayAll={() => {
           setPins({});
-          setTyped(Math.max(0, owedTotal - (useWallet ? Math.min(credit, owedTotal) : 0)));
+          setTyped("all");
         }}
         credit={credit}
         useWallet={useWallet}

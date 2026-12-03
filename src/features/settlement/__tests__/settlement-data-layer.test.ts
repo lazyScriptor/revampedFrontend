@@ -180,3 +180,44 @@ describe("cleanRequest never sends NaN or null amounts", () => {
     expect(JSON.stringify(out)).not.toMatch(/null|NaN/);
   });
 });
+
+describe("paper colours, typing and currency", () => {
+  const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = ([r, g, b]: number[]) =>
+    [r, g, b]
+      .map((c) => c / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      .reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const over = (fg: number[], a: number, bg = [255, 255, 255]) => fg.map((c, i) => c * a + bg[i] * (1 - a));
+  const contrast = (a: number[], b: number[]) => {
+    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
+
+  it("green text on a paid-in-full sheet keeps at least 4.5:1; ink stays readable on today's fill", async () => {
+    const { createAppTheme } = await import("@/app/theme");
+    const { PAID_FILL_ALPHA } = await import("../components/paper/BillPaper");
+    const t = createAppTheme();
+    const greenSheet = over(hex(t.palette.success.main), PAID_FILL_ALPHA);
+    expect(contrast(hex(t.palette.success.dark), greenSheet)).toBeGreaterThanOrEqual(4.5);
+    const water = over(hex(t.palette.primary.main), 0.3);
+    expect(contrast(hex(t.palette.text.secondary), water)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex(t.palette.text.primary), water)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("groups the amount while typing and keeps the caret after the same digit", async () => {
+    const { groupTyping } = await import("../lib/format");
+    expect(groupTyping("12000", 5)).toEqual({ text: "12,000", caret: 6 });
+    expect(groupTyping("1,2345", 6)).toEqual({ text: "12,345", caret: 6 });
+    expect(groupTyping("12,0005", 3)).toEqual({ text: "120,005", caret: 2 });
+    expect(groupTyping("1234.567", 8).text).toBe("1,234.56");
+    expect(groupTyping("1234.", 5).text).toBe("1,234.");
+    expect(groupTyping("abc", 3).text).toBe("");
+  });
+
+  it("one currency mark per language", async () => {
+    const { fmtLkr } = await import("../lib/format");
+    expect(fmtLkr(12500, "si")).toBe("රු. 12,500");
+    expect(fmtLkr(12500, "en")).toBe("Rs 12,500");
+  });
+});

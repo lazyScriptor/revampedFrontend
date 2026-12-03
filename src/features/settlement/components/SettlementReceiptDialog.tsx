@@ -36,13 +36,13 @@ export function buildSettlementWhatsAppText(s: SavedSettlement, t: TFunction, la
   lines.push(`*${t("settlement.receipt.header", o)} #S-${s.settlement_id}*`);
   lines.push(`${s.customer_name} · ${formatDisplayDate(s.settled_at)}`);
   lines.push("");
-  lines.push(`${t("settlement.receipt.owed", o)} ~${fmtLkr(s.totals.owed_before)}~ → *${fmtLkr(s.totals.owed_after)}*`);
+  lines.push(`${t("settlement.receipt.owed", o)} ~${fmtLkr(s.totals.owed_before, lang)}~ → *${fmtLkr(s.totals.owed_after, lang)}*`);
   if (s.totals.machines_out_before !== s.totals.machines_out_after) {
     lines.push(`${t("settlement.receipt.machinesOut", o)} ~${s.totals.machines_out_before}~ → *${s.totals.machines_out_after}*`);
   }
   lines.push("");
   for (const b of s.bills.filter((x) => x.changed)) {
-    lines.push(`• *${billNo(b.invoice_id)}* ~${fmtLkr(b.before.balance)}~ → *${fmtLkr(b.after.balance)}*`);
+    lines.push(`• *${billNo(b.invoice_id)}* ~${fmtLkr(b.before.balance, lang)}~ → *${fmtLkr(b.after.balance, lang)}*`);
     for (const c of b.changes) lines.push(`   - ${changeLabel(t, c, lang)}`);
     for (const l of b.lines.filter((x) => x.returned_qty > 0)) {
       lines.push(`   - ${machineName(l, lang)}: ${t("settlement.paper.outFromTo", { ...o, from: l.out_before, to: l.out_after })}`);
@@ -52,8 +52,8 @@ export function buildSettlementWhatsAppText(s: SavedSettlement, t: TFunction, la
     lines.push("");
     lines.push(
       s.totals.leftover_mode === "credit"
-        ? t("settlement.receipt.keptCredit", { ...o, amount: fmtLkr(s.totals.leftover_amount) })
-        : t("settlement.receipt.changeGiven", { ...o, amount: fmtLkr(s.totals.leftover_amount) }),
+        ? t("settlement.receipt.keptCredit", { ...o, amount: fmtLkr(s.totals.leftover_amount, lang) })
+        : t("settlement.receipt.changeGiven", { ...o, amount: fmtLkr(s.totals.leftover_amount, lang) }),
     );
   }
   return lines.join("\n");
@@ -123,14 +123,14 @@ export function SettlementReceiptDialog({ open, onClose, settlement }: Settlemen
             {s.customer_name} · {formatDisplayDate(s.settled_at)}
           </Typography>
           <Divider sx={{ my: 1, borderColor: "#0f172a" }} />
-          <Row label={t("settlement.receipt.owed", o)} was={fmtLkr(s.totals.owed_before)} now={fmtLkr(s.totals.owed_after)} />
+          <Row label={t("settlement.receipt.owed", o)} was={fmtLkr(s.totals.owed_before, lang)} now={fmtLkr(s.totals.owed_after, lang)} />
           {s.totals.machines_out_before !== s.totals.machines_out_after && (
             <Row label={t("settlement.receipt.machinesOut", o)} was={String(s.totals.machines_out_before)} now={String(s.totals.machines_out_after)} />
           )}
           <Divider sx={{ my: 1, borderStyle: "dashed" }} />
           {changed.map((b) => (
             <Box key={b.invoice_id} sx={{ pb: 1, mb: 1, borderBottom: "1px dashed #cbd5e1" }}>
-              <Row label={billNo(b.invoice_id)} was={fmtLkr(b.before.balance)} now={fmtLkr(b.after.balance)} bold />
+              <Row label={billNo(b.invoice_id)} was={fmtLkr(b.before.balance, lang)} now={fmtLkr(b.after.balance, lang)} bold />
               {b.changes.map((c, i) => (
                 <div key={i}>· {changeLabel(t, c, lang)}</div>
               ))}
@@ -146,8 +146,8 @@ export function SettlementReceiptDialog({ open, onClose, settlement }: Settlemen
           {s.totals.leftover_amount > 0 && (
             <div>
               {s.totals.leftover_mode === "credit"
-                ? t("settlement.receipt.keptCredit", { ...o, amount: fmtLkr(s.totals.leftover_amount) })
-                : t("settlement.receipt.changeGiven", { ...o, amount: fmtLkr(s.totals.leftover_amount) })}
+                ? t("settlement.receipt.keptCredit", { ...o, amount: fmtLkr(s.totals.leftover_amount, lang) })
+                : t("settlement.receipt.changeGiven", { ...o, amount: fmtLkr(s.totals.leftover_amount, lang) })}
             </div>
           )}
         </Box>

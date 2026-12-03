@@ -40,6 +40,7 @@ vi.mock("@/lib/api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CustomerSettlementView } from "../components/CustomerSettlementView";
+import { normalizePreview } from "../api/normalizeSettlement";
 
 const R = replies as any;
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -401,6 +402,81 @@ describe("Customer settlement on real server replies", () => {
     expect(await screen.findByTestId("settlement-closed-words")).toHaveTextContent("1 bill closed.");
   });
 
+  it("'pay in full' follows the bill: a discount added afterwards lowers the money, no false change", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    await screen.findByTestId("settlement-payment-desk");
+    fireEvent.click(screen.getByRole("checkbox", { name: /INV-10/ }));
+    const before = normalizePreview(data.previewEmpty).bills.find((b) => b.invoice_id === 10)!;
+    await waitFor(() => expect(lastPreviewBody().bill_amounts).toEqual({ 10: before.owed_now }));
+    // Add a discount on INV-10: the server's reply lowers what the bill owes now.
+    fireEvent.click(screen.getByTestId("bill-menu-10"));
+    fireEvent.click(await screen.findByTestId("settlement-add-discount"));
+    fireEvent.change(await screen.findByTestId("settlement-discount-amount"), { target: { value: "1000" } });
+    fireEvent.click(screen.getByText("Regular customer"));
+    fireEvent.click(screen.getByTestId("settlement-discount-apply"));
+    const after = normalizePreview(data.previewDiscount.reply).bills.find((b) => b.invoice_id === 10)!;
+    expect(after.owed_now).toBeLessThan(before.owed_now);
+    await waitFor(() => expect(lastPreviewBody().bill_amounts).toEqual({ 10: after.owed_now }));
+    expect(lastPreviewBody().payments).toEqual([{ amount: after.owed_now, method: "Cash" }]);
+    expect(screen.getByLabelText("Payment amount")).toHaveValue(after.owed_now.toLocaleString("en-US"));
+    expect(screen.queryByTestId("settlement-dock-change")).not.toBeInTheDocument();
+  });
+
+  it("'Pay all' follows the total until the cashier types a figure", async () => {
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    fireEvent.click(await screen.findByTestId("settlement-pay-all"));
+    const allBefore = normalizePreview(data.previewEmpty).totals.owed_now;
+    await waitFor(() => expect(lastPreviewBody().payments).toEqual([{ amount: allBefore, method: "Cash" }]));
+    fireEvent.click(screen.getByTestId("bill-menu-10"));
+    fireEvent.click(await screen.findByTestId("settlement-add-discount"));
+    fireEvent.change(await screen.findByTestId("settlement-discount-amount"), { target: { value: "1000" } });
+    fireEvent.click(screen.getByText("Regular customer"));
+    fireEvent.click(screen.getByTestId("settlement-discount-apply"));
+    const allAfter = normalizePreview(data.previewDiscount.reply).totals.owed_now;
+    await waitFor(() => expect(lastPreviewBody().payments).toEqual([{ amount: allAfter, method: "Cash" }]));
+    // A hand-typed figure stays as typed.
+    fireEvent.change(screen.getByLabelText("Payment amount"), { target: { value: "3,000" } });
+    await waitFor(() => expect(lastPreviewBody().payments).toEqual([{ amount: 3000, method: "Cash" }]));
+    expect(screen.getByLabelText("Payment amount")).toHaveValue("3,000");
+  });
+
+  it("idempotency key follows the request: a retry keeps it, a changed request gets a new one", async () => {
+    vi.mocked(api.post).mockImplementation(async (url: string, req: any) => {
+      if (url.endsWith("/settlement/preview")) return body(previewFor(req));
+      if (url.endsWith("/settlement")) throw Object.assign(new Error("timeout of 30000ms exceeded"), { status: undefined });
+      return body({});
+    });
+    renderView();
+    await screen.findByTestId("bill-paper-10");
+    await waitFor(() => expect(previewCalls().length).toBeGreaterThan(0));
+    await goToStep(4);
+    fireEvent.change(await screen.findByLabelText("Payment amount"), { target: { value: "5000" } });
+    await goToStep(5);
+    await waitFor(() => expect(screen.getByTestId("settlement-save-btn")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("settlement-save-btn"));
+    expect(await screen.findByText(/timeout of 30000ms exceeded/)).toBeInTheDocument();
+    // Retry, unchanged: same key (the server replays a save that did go through).
+    await waitFor(() => expect(screen.getByTestId("settlement-save-btn")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("settlement-save-btn"));
+    await waitFor(() => expect(saveCalls()).toHaveLength(2));
+    expect(saveCalls()[1][2].headers["Idempotency-Key"]).toBe(saveCalls()[0][2].headers["Idempotency-Key"]);
+    // Changed amount: a new key, so the old result is never replayed for new input.
+    await goToStep(4);
+    fireEvent.change(await screen.findByLabelText("Payment amount"), { target: { value: "6000" } });
+    await goToStep(5);
+    await waitFor(() => expect(lastPreviewBody().payments).toEqual([{ amount: 6000, method: "Cash" }]));
+    await waitFor(() => expect(screen.getByTestId("settlement-save-btn")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("settlement-save-btn"));
+    await waitFor(() => expect(saveCalls()).toHaveLength(3));
+    expect(saveCalls()[2][2].headers["Idempotency-Key"]).not.toBe(saveCalls()[0][2].headers["Idempotency-Key"]);
+  });
+
   it("the customer's preview never shows for the next customer", async () => {
     renderView();
     await screen.findByTestId("bill-paper-10");
@@ -425,6 +501,8 @@ describe("Customer settlement on real server replies", () => {
     const paper = await screen.findByTestId("bill-paper-10");
     expect(paper).toHaveTextContent("හිඟය");
     expect(paper).toHaveTextContent("ස්කෆෝල්ඩින්");
+    expect(card).toHaveTextContent(/රු\. [\d,]+/);
+    expect(card.textContent).not.toMatch(/Rs /);
     expect(document.body.textContent).not.toMatch(/undefined|NaN/);
   });
 });

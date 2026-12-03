@@ -20,6 +20,8 @@ export function Desk({ children, testId, sx }: { children: ReactNode; testId?: s
           gap: { xs: "16px", sm: "22px" },
           alignItems: "start",
           alignContent: "start",
+          // Fill the space above the dock, like the prototype's desk, instead of floating.
+          flex: 1,
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
