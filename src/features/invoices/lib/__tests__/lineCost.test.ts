@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseLine, summariseInvoice, daysBetween, toYmd, elapsedDays } from "../lineCost";
+import { analyseLine, summariseInvoice, daysBetween, toYmd, elapsedDays, hasDueDate, dueDateOf } from "../lineCost";
 
 const base = {
   line_status: "Active",
@@ -29,7 +29,9 @@ describe("a line with no return date is billed for the days it is really out", (
     expect(r.daysOut).toBe(5);
     expect(r.billedDays).toBe(5);
     expect(r.extraDays).toBe(4);
-    expect(r.lateFee).toBe(4 * 500 * 2);
+    // ordinary rental days, not a late fee; the amount owed is unchanged
+    expect(r.lateFee).toBe(0);
+    expect(r.extraDaysFee).toBe(4 * 500 * 2);
     expect(r.costToday).toBe(1000 + 4000);
     expect(r.dueDate).toBe("");
   });
@@ -137,7 +139,8 @@ describe("the server's running charge wins (one number everywhere)", () => {
     );
     expect(r.daysOut).toBe(2);
     expect(r.extraDays).toBe(1);
-    expect(r.lateFee).toBe(300);
+    expect(r.lateFee).toBe(0);
+    expect(r.extraDaysFee).toBe(300);
     expect(r.costToday).toBe(600);
   });
 });
@@ -157,7 +160,18 @@ describe("invoice summary", () => {
     expect(s.overdueCount).toBe(1);
     expect(s.earliestOut).toBe("2026-10-19");
     // line 1: open-ended, out 5 days = 4 extra days × 500 × 2; line 2: 2 days late × 500 × 2
-    expect(s.lateFeeToday).toBe(4 * 500 * 2 + 2 * 500 * 2);
+    expect(s.lateFeeToday).toBe(2 * 500 * 2);
+    expect(s.extraDaysToday).toBe(4 * 500 * 2);
     expect(s.costToday).toBe(1000 + 4000 + (400 + 2000) + 300);
+  });
+});
+
+describe("a line has a due date only when return tracking is on", () => {
+  it("hasDueDate / dueDateOf mirror the backend rule", () => {
+    for (const v of [true, 1, "1", undefined]) expect(hasDueDate({ track_overdue: v })).toBe(true);
+    for (const v of [false, 0, "0"]) expect(hasDueDate({ track_overdue: v })).toBe(false);
+    // the stored date of a line with no due date is just its out date: never shown or compared
+    expect(dueDateOf({ track_overdue: 0, expected_return_date: "2026-10-20" })).toBe("");
+    expect(dueDateOf({ track_overdue: 1, expected_return_date: "2026-10-23T00:00:00Z" })).toBe("2026-10-23");
   });
 });

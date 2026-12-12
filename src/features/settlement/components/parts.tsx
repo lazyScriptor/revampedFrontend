@@ -219,6 +219,7 @@ export function paperFromPreviewBill(
     paid_before: b.before.paid,
     discount: b.after.discount,
     late: b.late_fee_added,
+    extra_days: b.rental_days_added,
     owed: b.owed_now,
     discount_reason: opts.discountReason ?? null,
   };

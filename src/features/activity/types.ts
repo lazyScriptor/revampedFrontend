@@ -191,4 +191,6 @@ export interface ReturnPreviewResponse {
   late_fee_today: number;
   late_fee_at_date: number;
   difference: number;
+  /** Same, for extra days on lines with no due date (rental, not a late fee). */
+  extra_days_difference: number;
 }

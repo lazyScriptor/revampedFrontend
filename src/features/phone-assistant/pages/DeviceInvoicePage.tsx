@@ -631,7 +631,11 @@ export function DeviceInvoicePage({ invoiceId }: { invoiceId: number }) {
                             count: Number(item.quantity || 0),
                           })}
                           {item.borrow_date ? ` · ${fmtDateOnly(item.borrow_date)}` : ""}
-                          {item.expected_return_date ? ` → ${fmtDateOnly(item.expected_return_date)}` : ""}
+                          {item.expected_return_date
+                            ? ` → ${fmtDateOnly(item.expected_return_date)}`
+                            : item.has_due_date === false && !item.actual_return_date
+                              ? ` · ${t("phoneAssistant.deviceInvoice.noDueDate")}`
+                              : ""}
                         </Typography>
                         {(item.line_status || (item.days_late ?? 0) > 0) && (
                           <Stack direction="row" spacing={0.5} sx={{ mt: 0.5, flexWrap: "wrap" }}>

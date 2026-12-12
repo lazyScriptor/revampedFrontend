@@ -505,6 +505,12 @@ export function ManageLedgerPanel({
               </Typography>
             )}
 
+            {summary.extraDaysToday > 0 && (
+              <Typography variant="caption" sx={{ color: "text.secondary", bgcolor: "action.hover", border: "1px solid", borderColor: "divider", borderRadius: 1.5, px: 1.5, py: 0.75, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+                {t("orders.ledger.extraDaysNote", { amount: money(summary.extraDaysToday) })}
+              </Typography>
+            )}
+
             <LedgerTable lines={rawLines} infos={summary.lines} returnTraces={returnTraces} issuedAt={invoice.issued_date || invoice.createdAt} />
           </>
         )}

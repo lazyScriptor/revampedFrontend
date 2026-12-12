@@ -37,7 +37,8 @@ import { InvoiceReceipt } from "@/features/invoices/components/InvoiceReceipt";
 import { ReceiptPrintDialog } from "@/features/invoices/components/ReceiptPrintDialog";
 import { InvoicePrintHistoryDialog } from "@/features/invoices/components/InvoicePrintHistoryDialog";
 import { Can } from "@/components/auth/Can";
-import { formatDisplayDate } from "@/lib/dates";
+import { formatDisplayDate, todayLocalStr } from "@/lib/dates";
+import { dueDateOf } from "@/features/invoices/lib/lineCost";
 import { useInvoiceReviews } from "@/features/reviews/hooks/useInvoiceReviews";
 import { ReviewThread } from "@/features/reviews/components/ReviewThread";
 import { ReviewComposer } from "@/features/reviews/components/ReviewComposer";
@@ -93,7 +94,6 @@ export default function RentalHistoryRoute() {
     let active = 0;
     let completed = 0;
     let overdue = 0;
-    const today = new Date().getTime();
 
     invoices.forEach((inv: any) => {
       if (inv.status === "Completed") {
@@ -102,7 +102,9 @@ export default function RentalHistoryRoute() {
         active++;
         const hasOverdue = inv.InvoiceLines?.some((line: any) => {
           if (line.line_status !== "Active") return false;
-          return new Date(line.expected_return_date).getTime() < today;
+          // Only a line with a due date can be overdue.
+          const due = dueDateOf(line);
+          return !!due && due < todayLocalStr();
         });
         if (hasOverdue) overdue++;
       }
@@ -170,13 +172,13 @@ export default function RentalHistoryRoute() {
       headerName: t("common.status"),
       width: 140,
       renderCell: (params) => {
-        const today = new Date().getTime();
         const isOverdue =
           params.row.status === "Active" &&
           params.row.InvoiceLines?.some(
             (l: any) =>
               l.line_status === "Active" &&
-              new Date(l.expected_return_date).getTime() < today,
+              !!dueDateOf(l) &&
+              dueDateOf(l) < todayLocalStr(),
           );
 
         if (isOverdue)

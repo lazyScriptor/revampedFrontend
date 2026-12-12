@@ -225,6 +225,7 @@ const lineOf = (l: Raw): BillLine => {
     damaged_qty: int(x.damaged_qty),
     out_after: int(x.out_after),
     late_fee: money(x.late_fee),
+    extra_days_fee: money(x.extra_days_fee),
   };
 };
 
@@ -255,6 +256,7 @@ const legacyLines = (b: Record<string, any>): BillLine[] => {
       damaged_qty: int(l.defective_qty),
       out_after: int(l.remaining_after),
       late_fee: money(l.line_late_fee),
+      extra_days_fee: money(l.line_rental_days_fee),
     };
   });
   const returnedEq = new Set(fromReturns.map((l) => l.equipment_id));
@@ -277,6 +279,7 @@ const legacyLines = (b: Record<string, any>): BillLine[] => {
         damaged_qty: 0,
         out_after: int(m.units_out),
         late_fee: 0,
+        extra_days_fee: 0,
       }),
     );
   return [...fromReturns, ...rest];
@@ -288,6 +291,7 @@ export function billChanges(b: Omit<PreviewBill, "changes">): BillChange[] {
   if (b.returned_qty > 0) out.push({ kind: "return", amount: 0, qty: b.returned_qty });
   if (b.damaged_qty > 0) out.push({ kind: "damaged", amount: 0, qty: b.damaged_qty });
   if (b.late_fee_added > 0) out.push({ kind: "late_fee", amount: b.late_fee_added });
+  if (b.rental_days_added > 0) out.push({ kind: "extra_days", amount: b.rental_days_added });
   if (b.discount_added > 0)
     out.push({
       kind: "discount",
@@ -322,6 +326,7 @@ const billOf = (raw: Raw): PreviewBill => {
     after,
     payment_applied: paymentApplied,
     late_fee_added: money(ch.late_fee_added),
+    rental_days_added: money(ch.rental_days_added),
     discount_added: money(ch.discount_added),
     discount_reason_en: reason ? str(reason.label_en ?? reason.key) : null,
     discount_reason_si: reason ? str(reason.label_si ?? reason.label_en ?? reason.key) : null,
@@ -370,6 +375,7 @@ export function normalizePreview(raw: Raw): SettlementPreview {
       leftover_amount: money(t.leftover_amount),
       leftover_mode: leftoverMode(t.leftover_mode),
       late_fees_added: money(t.total_late_fees ?? t.late_fees_added),
+      extra_days_added: money(t.total_extra_days ?? t.extra_days_added),
       discount_total: money(t.total_discount ?? t.discount_total),
       affected_bills_count: int(t.affected_bills_count),
     },

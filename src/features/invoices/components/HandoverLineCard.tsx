@@ -192,10 +192,13 @@ export function HandoverLineCard({ line, daysLate, lateFee, onChange }: Props) {
         {isLate && !line.open_ended && (
           <Chip size="small" icon={<AccessTimeIcon sx={{ fontSize: 15 }} />} color="error" label={t("invoices.ReturnSettlementDialog.dLateRs", { daysLate, lineLF: lateFee.toLocaleString() })} sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }} />
         )}
+        {isLate && line.open_ended && (
+          <Chip size="small" icon={<AccessTimeIcon sx={{ fontSize: 15 }} />} variant="outlined" label={t("invoices.ReturnSettlementDialog.dExtraRs", { days: daysLate, fee: lateFee.toLocaleString() })} sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }} />
+        )}
         {isWaived && (
           <Chip size="small" icon={<MoneyOffIcon sx={{ fontSize: 15 }} />} variant="outlined" label={t("invoices.ReturnSettlementDialog.lateFeesWaived")} sx={{ fontWeight: 800, color: "#92400e", borderColor: "#fde68a", bgcolor: "#fffbeb" }} />
         )}
-        {(isLate || isWaived) && line._orig_tracked && (
+        {((isLate && !line.open_ended) || isWaived) && line._orig_tracked && (
           <Button
             size="small"
             variant="text"
@@ -205,6 +208,9 @@ export function HandoverLineCard({ line, daysLate, lateFee, onChange }: Props) {
           >
             {isWaived ? t("invoices.ReturnSettlementDialog.restoreLateFees") : t("invoices.ReturnSettlementDialog.waiveLateFees")}
           </Button>
+        )}
+        {line.open_ended && (
+          <Typography sx={{ fontSize: "0.74rem", color: "#475569", fontWeight: 600 }}>{t("orders.ledger.noDueDate")}</Typography>
         )}
         {tracked && line.expected_return && !isLate && (
           <Typography sx={{ fontSize: "0.74rem", color: "#475569", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>

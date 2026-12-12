@@ -177,6 +177,8 @@ export interface BillLine {
   damaged_qty: number;
   out_after: number;
   late_fee: number;
+  /** Rental for extra days on a line with no due date (not a late fee). */
+  extra_days_fee: number;
 }
 
 export interface BillFigures {
@@ -197,7 +199,7 @@ export interface BillAllocation {
   payment_ymd: string | null;
 }
 
-export type BillChangeKind = "return" | "damaged" | "late_fee" | "discount" | "payment" | "wallet";
+export type BillChangeKind = "return" | "damaged" | "late_fee" | "extra_days" | "discount" | "payment" | "wallet";
 
 export interface BillChange {
   kind: BillChangeKind;
@@ -220,6 +222,8 @@ export interface PreviewBill {
   after: BillFigures;
   payment_applied: number;
   late_fee_added: number;
+  /** Rental for extra days on lines with no due date (never a late fee). */
+  rental_days_added: number;
   discount_added: number;
   discount_reason_en: string | null;
   discount_reason_si: string | null;
@@ -248,6 +252,7 @@ export interface SettlementTotals {
   leftover_amount: number;
   leftover_mode: LeftoverMode;
   late_fees_added: number;
+  extra_days_added: number;
   discount_total: number;
   affected_bills_count: number;
 }

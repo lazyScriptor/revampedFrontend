@@ -124,7 +124,9 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
 
   const returnEverything = () => setLines((prev) => prev.map((l) => ({ ...l, good_qty: l.remaining_qty - l.defective_qty })));
 
-  const totalLateFees = useMemo(() => lines.reduce((s, l) => s + calcLateFee(l, handoverDate), 0), [lines, handoverDate]);
+  // Days on a line with no due date are ordinary rental ("extra days"); only days past a set due date are a late fee.
+  const totalLateFees = useMemo(() => lines.reduce((s, l) => s + (l.open_ended ? 0 : calcLateFee(l, handoverDate)), 0), [lines, handoverDate]);
+  const totalExtraDays = useMemo(() => lines.reduce((s, l) => s + (l.open_ended ? calcLateFee(l, handoverDate) : 0), 0), [lines, handoverDate]);
   const totalReturning = lines.reduce((s, l) => s + l.good_qty + l.defective_qty, 0);
   const totalRemaining = lines.reduce((s, l) => s + l.remaining_qty, 0);
 
@@ -135,7 +137,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
     (s, l) => s + (l.remaining_qty > 0 ? ((l.accrued_charge || 0) * Math.max(0, l.remaining_qty - l.good_qty - l.defective_qty)) / l.remaining_qty : 0),
     0,
   );
-  const balanceAfter = Math.max(0, invoiceTotals(invoice).billed + totalLateFees + stayingOutCharge - paid);
+  const balanceAfter = Math.max(0, invoiceTotals(invoice).billed + totalLateFees + totalExtraDays + stayingOutCharge - paid);
   const paymentNum = Number(payment) || 0;
   const todayStr = todayLocalStr();
   const isBackdated = Boolean(handoverDate && handoverDate < todayStr);
@@ -247,6 +249,17 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
                   })}
                 </Typography>
               )}
+              {returnPreview && returnPreview.extra_days_difference > 0 && (
+                <Typography
+                  data-testid="return-extra-days-diff"
+                  variant="body2"
+                  sx={{ fontWeight: 800, color: "#0369a1", fontVariantNumeric: "tabular-nums" }}
+                >
+                  {t("reasons.extraDaysLessThanToday", {
+                    amount: Number(returnPreview.extra_days_difference).toLocaleString(),
+                  })}
+                </Typography>
+              )}
               <ReasonChips
                 list="backdate"
                 value={dateReason}
@@ -262,6 +275,14 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
             <Alert severity="warning" icon={<WarningAmberIcon />} sx={{ borderRadius: 2 }}>
               <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
                 {t("invoices.ReturnSettlementDialog.estimatedLateFeesRs", { totalLateFees: totalLateFees.toLocaleString() })}
+              </Typography>
+            </Alert>
+          )}
+
+          {totalExtraDays > 0 && (
+            <Alert severity="info" sx={{ borderRadius: 2 }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                {t("invoices.ReturnSettlementDialog.estimatedExtraDaysRs", { total: totalExtraDays.toLocaleString() })}
               </Typography>
             </Alert>
           )}
@@ -291,6 +312,11 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
                 {totalLateFees > 0 && (
                   <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, color: "#b45309", fontVariantNumeric: "tabular-nums" }}>
                     {t("invoices.handover.inclLate", { fee: money(totalLateFees) })}
+                  </Typography>
+                )}
+                {totalExtraDays > 0 && (
+                  <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, color: "#475569", fontVariantNumeric: "tabular-nums" }}>
+                    {t("invoices.handover.inclExtraDays", { fee: money(totalExtraDays) })}
                   </Typography>
                 )}
               </Box>

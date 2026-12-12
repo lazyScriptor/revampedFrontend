@@ -1255,7 +1255,9 @@
             "unknownItem": "Unknown Item",
             "daysOverdue_one": "{{count}} day overdue",
             "daysOverdue_other": "{{count}} days overdue",
-            "pendingOf": "{{remaining}} / {{total}} pending"
+            "pendingOf": "{{remaining}} / {{total}} pending",
+            "estimatedExtraDaysRs": "Extra days counted: Rs. {{total}}",
+            "dExtraRs": "{{days}} extra day(s) · +Rs.{{fee}}"
         },
         "delete": {
             "button": "Delete invoice",
@@ -1316,7 +1318,8 @@
             "collectNow": "Collect now (Rs.)",
             "fullBalance": "Full balance",
             "nothingToConfirm": "Enter at least one returned unit or a payment.",
-            "paidBy": "Paid by"
+            "paidBy": "Paid by",
+            "inclExtraDays": "incl. Rs. {{fee}} for extra days"
         },
         "status": {
             "active": "Active",
@@ -1503,7 +1506,9 @@
             "colBack": "Returned",
             "colDays": "Days out",
             "colTotal": "Total",
-            "notBackYet": "Not back yet"
+            "notBackYet": "Not back yet",
+            "noDueDate": "No due date",
+            "extraDaysNote": "Rs. {{amount}} for extra days is included — these machines have no return date, so every day they stay out is counted."
         }
     },
     "accounting": {
@@ -3552,7 +3557,8 @@
         "rsKept": "Kept on bill",
         "rsBalanceAfter": "Balance after",
         "rsReason": "Reason",
-        "rsReturnedOn": "Returned on"
+        "rsReturnedOn": "Returned on",
+        "openEnded": "Open"
     },
     "toast": {
         "success": "Success",
@@ -4027,7 +4033,8 @@
             "historyHeading": "History",
             "openInGearGrid": "Open in GearGrid",
             "sharePdf": "Share bill PDF",
-            "markChecked": "Mark checked"
+            "markChecked": "Mark checked",
+            "noDueDate": "No due date"
         },
         "calls": {
             "incomingTitle": "Incoming call",
@@ -5670,7 +5677,8 @@
         "voidPayment": "Void payment",
         "voidPaymentTitle": "Void payment of {{amount}}",
         "paymentVoided": "Payment voided",
-        "lateFeeLessThanToday": "Late fee Rs {{amount}} less than today"
+        "lateFeeLessThanToday": "Late fee Rs {{amount}} less than today",
+        "extraDaysLessThanToday": "Extra days Rs {{amount}} less than today"
     },
     "settlement": {
         "title": "Customer settlement",
@@ -5850,7 +5858,8 @@
             "today": "Today",
             "todayFor": "Today on {{bill}}",
             "viewBill": "View bill",
-            "fromTo": "{{from}} → {{to}}"
+            "fromTo": "{{from}} → {{to}}",
+            "extraDays": "Extra days"
         },
         "dock": {
             "allOwe": "All bills owe",
@@ -5873,7 +5882,8 @@
             "discount": "Discount {{amount}}",
             "discountWithReason": "Discount {{amount}} ({{reason}})",
             "paid": "Paid {{amount}} by {{method}}",
-            "wallet": "Paid {{amount}} from credit"
+            "wallet": "Paid {{amount}} from credit",
+            "extraDays": "Extra days {{amount}}"
         },
         "review": {
             "owed": "Owed",

@@ -3,6 +3,7 @@ import React, { useMemo } from "react";
 import { Box, Typography } from "@mui/material";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CartItem, calculateLineMath } from "./PosLedgerPanel";
+import { dueDateOf } from "../lib/lineCost";
 import { useInvoiceSignatures } from "@/features/signatures/hooks/useSignatures";
 import i18n from "@/i18n";
 import { tk } from "@/i18n/marker";
@@ -280,6 +281,7 @@ const RECEIPT_KEYS = {
   methodBank: tk("receipt.methodBank"),
   methodCard: tk("receipt.methodCard"),
   daysSuffix: tk("receipt.daysSuffix"),
+  openEnded: tk("receipt.openEnded"),
   authorizedOperator: tk("receipt.authorizedOperator"),
   priceTiered: tk("receipt.priceTiered"),
   mBillDispatch: tk("receipt.minimal.billDispatch"),
@@ -602,7 +604,7 @@ export const InvoiceReceipt = ({
           code: item.serial_number || item.Equipment?.serial_number || "",
           qty: Number(item.borrow_quantity || 1),
           start: item.borrow_date,
-          end: item.expected_return_date,
+          end: dueDateOf(item),
           days: math.totalDays,
           lineTotal: Number(item.line_total_amount || math.lineCost || 0),
           pricingText,
@@ -725,7 +727,9 @@ export const InvoiceReceipt = ({
       // A machine kept past its due date (or one with no due date) is billed for the days it was really
       // out, so the bill shows the actual return day instead of the original due day.
       const backDate = line.returned_date || line.actual_return_date || null;
-      const keptLonger = !!backDate && String(backDate).slice(0, 10) > String(line.expected_return_date || "").slice(0, 10);
+      // A line with no due date has none to show: its stored date is only the out date.
+      const due = dueDateOf(line);
+      const keptLonger = !!backDate && (!due || String(backDate).slice(0, 10) > due);
       const basePrice = Number(line.locked_base_price ?? line.base_price ?? 0);
       const extraRate = Number(line.locked_extra_daily_rate ?? line.extra_daily_rate ?? basePrice);
       const minDays = Number(line.locked_minimum_days ?? line.minimum_rental_period ?? 1);
@@ -734,9 +738,9 @@ export const InvoiceReceipt = ({
       const valueSoFar = Number(line.line_total_amount ?? line.line_total ?? 0) + (Number(line.accrued_charge) || 0);
       const perUnit = valueSoFar / Math.max(1, Number(line.borrow_quantity ?? line.quantity ?? 1));
       const paidDays = extraRate > 0 && perUnit > basePrice ? minDays + Math.round((perUnit - basePrice) / extraRate) : 0;
-      const datedDays = calculateDays(line.borrow_date, keptLonger ? backDate : line.expected_return_date);
+      const datedDays = calculateDays(line.borrow_date, keptLonger ? backDate : due || line.borrow_date);
       const days = Math.max(datedDays, paidDays, Number(line.days_out) || 0);
-      const endDate = keptLonger || (paidDays > datedDays && backDate) ? backDate : line.expected_return_date;
+      const endDate = keptLonger || (paidDays > datedDays && backDate) ? backDate : due;
       const isDaily = minDays <= 1 && basePrice === extraRate;
 
       const pricingText = isDaily
@@ -1228,7 +1232,7 @@ export const InvoiceReceipt = ({
                   }}
                 >
                   <span>
-                    {fmtDate(line.start)} → {fmtDate(line.end)} ({line.days}{t.daysSuffix})
+                    {fmtDate(line.start)} → {line.end ? fmtDate(line.end) : t.openEnded} ({line.days}{t.daysSuffix})
                   </span>
                   <span style={{ fontWeight: 600 }}>{t.qty}: {line.qty}</span>
                 </div>
@@ -1693,7 +1697,7 @@ function MinimalReceiptBody({
               <span style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtMoney(line.lineTotal, currency)}</span>
             </div>
             <div style={{ fontSize: small, fontVariantNumeric: "tabular-nums" }}>
-              {line.isSale ? line.pricingText : `${shortDate(line.start)} → ${shortDate(line.end)} · ${line.pricingText}`}
+              {line.isSale ? line.pricingText : `${shortDate(line.start)} → ${line.end ? shortDate(line.end) : t.openEnded} · ${line.pricingText}`}
             </div>
             {line.returnedDate && (
               <div style={{ fontSize: small, fontVariantNumeric: "tabular-nums" }}>✓ {t.mReturned(shortDate(line.returnedDate))}</div>
