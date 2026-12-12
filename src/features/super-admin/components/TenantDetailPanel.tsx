@@ -22,6 +22,7 @@ import TenantUserDialog from './TenantUserDialog';
 import { formatDisplayDate } from '@/lib/dates';
 import { useTranslation } from "react-i18next";
 import { TenantPlanExceptions } from './TenantPlanExceptions';
+import { TenantRentalDay } from './TenantRentalDay';
 import { OverdueDialog } from './OverdueDialog';
 import { ResetCodeDialog, type ResetCode } from '@/features/admin/components/ResetCodeDialog';
 import VpnKeyOutlinedIcon from '@mui/icons-material/VpnKeyOutlined';
@@ -389,6 +390,10 @@ export default function TenantDetailPanel({ tenantId }: Props) {
                                 {t("superAdmin.TenantDetailPanel.defaultUiLanguageForEvery")}
                             </Typography>
                         </Box>
+
+                        <Divider sx={{ borderColor: '#1e293b' }} />
+                        <Typography variant="overline" sx={{ color: '#64748b', fontSize: '0.65rem', letterSpacing: '0.1em' }}>{t("rentalDay.title")}</Typography>
+                        <TenantRentalDay tenantId={tenantId} />
 
                         <Divider sx={{ borderColor: '#1e293b' }} />
                         <Typography variant="overline" sx={{ color: '#64748b', fontSize: '0.65rem', letterSpacing: '0.1em' }}>{t("superAdmin.TenantDetailPanel.featureFlags")}</Typography>

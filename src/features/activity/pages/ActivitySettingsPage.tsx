@@ -33,6 +33,7 @@ import type {
   ReasonListKey,
 } from "../types";
 import { usePushRoles } from "@/features/phone-assistant/hooks/usePushSettings";
+import { RentalDayCard } from "@/features/tenant/RentalDayCard";
 
 const TABS = ["reasons", "thresholds", "roles", "review_tags"] as const;
 type TabKey = (typeof TABS)[number];
@@ -173,6 +174,8 @@ export default function ActivitySettingsPage() {
           {t("activity.settings.subtitle")}
         </Typography>
       </Box>
+
+      <RentalDayCard />
 
       {savedMsg && (
         <Alert severity="success" onClose={() => setSavedMsg(null)}>

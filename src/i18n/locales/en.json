@@ -5944,5 +5944,29 @@
             "print": "Print",
             "close": "Close"
         }
+    },
+    "rentalDay": {
+        "title": "Length of a rental day",
+        "oneDayEquals": "1 day =",
+        "oneDayIs": "1 day = {{length}}",
+        "lengthH": "{{hours}} hours",
+        "lengthHM": "{{hours}} hours {{minutes}} minutes",
+        "unitH": "{{n}} h",
+        "unitMin": "{{n}} min",
+        "unitHM": "{{h}} h {{m}} min",
+        "hours": "Hours",
+        "minutes": "Minutes",
+        "graceExplain": "Returned up to {{grace}} past a full day, no extra day is charged.",
+        "noGrace": "No grace: any time past 24 hours counts as the next day.",
+        "example": "Rented out at {{out}} and back by {{by}} {{day}}: 1 day. Back at {{late}} {{day2}}: 2 days.",
+        "dayNext": "the next day",
+        "dayAfter": "the day after",
+        "calendarNote": "A bill line with a return date is counted in calendar days; this does not apply to it.",
+        "appliesNote": "Applies to bills written from now on. Bills already written keep the rule they were written with.",
+        "invalid": "A day can be 24 hours up to 36 hours (minutes 0 to 59).",
+        "save": "Save",
+        "saved": "Saved. New bills use this length of day.",
+        "saveFailed": "Could not save. Try again.",
+        "shopReadOnly": "Set by GearGrid for your shop. Ask GearGrid if it needs to change."
     }
 }

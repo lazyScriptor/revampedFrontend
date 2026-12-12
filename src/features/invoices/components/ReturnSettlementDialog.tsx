@@ -27,7 +27,7 @@ import type { PaymentMethod } from "../lib/paymentMethods";
 import { invoiceTotals } from "../lib/invoiceTotals";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { todayLocalStr } from "@/lib/dates";
-import { chargeableLateDays, elapsedDays, isOpenEnded, lineOutAt, openEndedExtraDays, toYmd } from "../lib/lineCost";
+import { chargeableLateDays, elapsedDays, graceMinutesOf, isOpenEnded, lineOutAt, openEndedExtraDays, toYmd } from "../lib/lineCost";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
@@ -38,7 +38,7 @@ import { useReturnDatePreview } from "@/features/activity/hooks/useActivityHooks
 // A tracked line is charged only for days AFTER its due date that are also past the paid minimum
 // period (`chargeableLateDays`). A line dispatched with no return date
 // was priced for 1 day, so it is charged for every day out beyond what its price already covers.
-type DayLine = Pick<HandoverLine, "track_overdue" | "expected_return"> & Partial<Pick<HandoverLine, "borrow_date" | "min_days" | "open_ended" | "out_at">>;
+type DayLine = Pick<HandoverLine, "track_overdue" | "expected_return"> & Partial<Pick<HandoverLine, "borrow_date" | "min_days" | "open_ended" | "out_at" | "grace_minutes">>;
 
 /** The moment of this handover: now when it is today, otherwise the picked day at the current time of day. */
 export const handoverMoment = (handoverDate: string, now: Date = new Date()): Date => {
@@ -52,7 +52,7 @@ export const calcDaysLate = (line: DayLine, handoverDate: string, now?: Date): n
   if (!handoverDate) return 0;
   if (line.open_ended) {
     // Elapsed time, rounded up, when the bill's time is known (29 hours = 2 days); calendar dates otherwise.
-    if (line.out_at) return Math.max(0, elapsedDays(new Date(line.out_at), handoverMoment(handoverDate, now)) - Math.max(1, line.min_days || 1));
+    if (line.out_at) return Math.max(0, elapsedDays(new Date(line.out_at), handoverMoment(handoverDate, now), line.grace_minutes || 0) - Math.max(1, line.min_days || 1));
     return line.borrow_date ? openEndedExtraDays(toYmd(line.borrow_date), handoverDate, line.min_days || 1) : 0;
   }
   if (line.track_overdue === false || !line.expected_return) return 0;
@@ -103,6 +103,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           open_ended: isOpenEnded(line),
           accrued_charge: Number(line.accrued_charge) || 0,
           out_at: lineOutAt(line, invoice.issued_date || invoice.createdAt)?.toISOString(),
+          grace_minutes: graceMinutesOf(line),
           track_overdue: wasTracked,
           // frozen: was this line tracked when the handover started? (decides whether "waive" can be offered)
           _orig_tracked: wasTracked,

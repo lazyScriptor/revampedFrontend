@@ -28,6 +28,8 @@ export interface HandoverLine {
   borrow_date?: string;
   min_days?: number;
   open_ended?: boolean;
+  /** Return grace locked on this line when it went out (minutes). */
+  grace_minutes?: number;
   /** Running charge the server holds for the units still out. */
   accrued_charge?: number;
   /** ISO moment the machine went out (bill time on the out date); days are counted from here. */

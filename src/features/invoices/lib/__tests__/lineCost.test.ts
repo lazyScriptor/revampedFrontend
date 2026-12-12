@@ -175,3 +175,26 @@ describe("a line has a due date only when return tracking is on", () => {
     expect(dueDateOf({ track_overdue: 1, expected_return_date: "2026-10-23T00:00:00Z" })).toBe("2026-10-23");
   });
 });
+
+describe("a rental day is 24 hours plus the line's return grace (mirrors the backend)", () => {
+  const out = new Date("2026-12-01T09:30:00.000Z"); // 3:00 pm in Colombo
+  const at = (h: number) => new Date(out.getTime() + h * 3_600_000);
+  it("the owner's examples with a 2 hour grace", () => {
+    expect(elapsedDays(out, at(25.5), 120)).toBe(1); // back 4:30 pm next day
+    expect(elapsedDays(out, at(26.5), 120)).toBe(2); // back 5:30 pm next day
+    expect(elapsedDays(out, at(10 * 24 + 1), 120)).toBe(10);
+    expect(elapsedDays(out, at(0.5), 120)).toBe(1);
+  });
+  it("no grace is today's rule", () => {
+    expect(elapsedDays(out, at(29))).toBe(2);
+    expect(elapsedDays(out, at(25.5), 0)).toBe(2);
+    expect(elapsedDays(out, at(24))).toBe(1);
+  });
+  it("analyseLine counts a line by its own locked grace", () => {
+    const line = { ...base, track_overdue: false, borrow_quantity: 1, line_total_amount: "500", borrow_date: "2026-12-01", expected_return_date: "2026-12-01", locked_extra_daily_rate: 500 };
+    const clock = { issuedAt: out, now: at(25.5) };
+    expect(analyseLine({ ...line, locked_day_grace_minutes: 120 }, "2026-12-02", clock).extraDays).toBe(0);
+    expect(analyseLine({ ...line, locked_day_grace_minutes: 0 }, "2026-12-02", clock).extraDays).toBe(1);
+    expect(analyseLine({ ...line, locked_day_grace_minutes: 120 }, "2026-12-02", { issuedAt: out, now: at(26.5) }).extraDays).toBe(1);
+  });
+});
