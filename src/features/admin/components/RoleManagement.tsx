@@ -341,6 +341,11 @@ function RoleCard({ role, onAssignUsers, onEdit, onDelete }: RoleCardProps) {
         >
           {t("admin.RoleManagement.permissionsAttached", { count: permCount })}
         </Typography>
+        {!isSystem && (
+          <Button component="a" href="/permissions" size="small" sx={{ ml: "auto", fontSize: "0.7rem", py: 0 }}>
+            {t("admin.RoleManagement.editPermissions")}
+          </Button>
+        )}
       </Box>
     </Box>
   );
