@@ -179,6 +179,8 @@ export interface BillLine {
   late_fee: number;
   /** Rental for extra days on a line with no due date (not a late fee). */
   extra_days_fee: number;
+  /** Price of one extra day for one unit (locked at dispatch). */
+  extra_daily_rate: number;
 }
 
 export interface BillFigures {

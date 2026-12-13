@@ -5678,7 +5678,9 @@
         "voidPaymentTitle": "රු. {{amount}} ගෙවීම අවලංගු කරන්න",
         "paymentVoided": "ගෙවීම අවලංගු කරන ලදී",
         "lateFeeLessThanToday": "ප්‍රමාද ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",
-        "extraDaysLessThanToday": "අමතර දින ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි"
+        "extraDaysLessThanToday": "අමතර දින ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",
+        "extraDayQuickOne": "දින {{n}} = රු. {{amount}}",
+        "extraDayQuickMany": "දින {{n}} = රු. {{amount}}"
     },
     "settlement": {
         "title": "පාරිභෝගික පියවීම",

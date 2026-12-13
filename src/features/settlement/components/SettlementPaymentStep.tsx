@@ -435,6 +435,8 @@ function DiscountPopover({
   const [reason, setReason] = useState<ReasonValue | null>(current?.reason ?? null);
   const n = parseAmount(value) ?? 0;
   const max = unit === "pct" ? 100 : bill.owed_now;
+  // One day of what is still out or just came back (out before today's returns).
+  const dayRate = (bill.lines || []).reduce((s, l) => s + (l.extra_daily_rate || 0) * (l.out_before || 0), 0);
   const valid = n > 0 && n <= max && isReasonValid(reason);
   return (
     <Popover open anchorEl={anchor} onClose={onClose} anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
@@ -455,7 +457,17 @@ function DiscountPopover({
             sx={{ flex: 1, "& input": NUM }}
           />
         </Box>
-        <ReasonChips list="discount" value={reason} onChange={setReason} label={t("settlement.discount.reason")} />
+        <ReasonChips
+          list="discount"
+          value={reason}
+          onChange={setReason}
+          label={t("settlement.discount.reason")}
+          dayRate={dayRate}
+          onQuickAmount={(a) => {
+            setUnit("rs");
+            setValue(String(a));
+          }}
+        />
         <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}>
           {current ? (
             <Button color="error" onClick={() => onApply(null)}>

@@ -212,6 +212,7 @@ export const DEFAULT_REASONS: Record<ReasonListKey, ActivitySettingsPayload["rea
     { key: "our_late_delivery", label_en: "Our late delivery", label_si: "අපගේ ප්‍රමාද බෙදාහැරීම", active: true },
     { key: "equipment_issue", label_en: "Equipment issue", label_si: "උපකරණ දෝෂය", active: true },
     { key: "owners_instruction", label_en: "Owner's instruction", label_si: "හිමිකරුගේ උපදෙස", active: true },
+    { key: "extra_day_counted", label_en: "Extra day counted", label_si: "අමතරව දිනයක් ගණන් විය", active: true },
     { key: "other", label_en: "Other", label_si: "වෙනත්", active: true },
   ],
   backdate: [

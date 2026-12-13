@@ -226,6 +226,7 @@ const lineOf = (l: Raw): BillLine => {
     out_after: int(x.out_after),
     late_fee: money(x.late_fee),
     extra_days_fee: money(x.extra_days_fee),
+    extra_daily_rate: money(x.extra_daily_rate),
   };
 };
 
@@ -257,6 +258,7 @@ const legacyLines = (b: Record<string, any>): BillLine[] => {
       out_after: int(l.remaining_after),
       late_fee: money(l.line_late_fee),
       extra_days_fee: money(l.line_rental_days_fee),
+      extra_daily_rate: 0,
     };
   });
   const returnedEq = new Set(fromReturns.map((l) => l.equipment_id));
@@ -280,6 +282,7 @@ const legacyLines = (b: Record<string, any>): BillLine[] => {
         out_after: int(m.units_out),
         late_fee: 0,
         extra_days_fee: 0,
+        extra_daily_rate: 0,
       }),
     );
   return [...fromReturns, ...rest];

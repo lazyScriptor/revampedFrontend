@@ -1,4 +1,4 @@
-import { Box, Chip, TextField, Typography, useTheme } from "@mui/material";
+import { Box, Button, Chip, TextField, Typography, useTheme } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useActivitySettings } from "@/features/activity/hooks/useActivityHooks";
 import type { ReasonListKey, ReasonOption, ReasonValue } from "@/features/activity/types";
@@ -23,6 +23,12 @@ export interface ReasonChipsProps {
   optionsOverride?: ReasonOption[];
   error?: boolean;
   disabled?: boolean;
+  /**
+   * Price of one day for everything still out or just returned (daily rate × units).
+   * With the "extra day counted" reason this offers 1, 2 and 3 day quick amounts.
+   */
+  dayRate?: number;
+  onQuickAmount?: (amount: number) => void;
 }
 
 export function ReasonChips({
@@ -35,6 +41,8 @@ export function ReasonChips({
   optionsOverride,
   error = false,
   disabled = false,
+  dayRate = 0,
+  onQuickAmount,
 }: ReasonChipsProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -127,6 +135,35 @@ export function ReasonChips({
           );
         })}
       </Box>
+
+      {selectedKey === "extra_day_counted" && dayRate > 0 && onQuickAmount && (
+        <Box data-testid="extra-day-quick" sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+          {[1, 2, 3].map((n) => {
+            const amount = Math.round(dayRate * n * 100) / 100;
+            return (
+              <Button
+                key={n}
+                size="small"
+                variant="outlined"
+                disabled={disabled}
+                onClick={() => onQuickAmount(amount)}
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 700,
+                  fontVariantNumeric: "tabular-nums",
+                  color: isDark ? "#fbbf24" : "#92400e",
+                  borderColor: isDark ? "#b45309" : "#f59e0b",
+                }}
+              >
+                {t(n === 1 ? "reasons.extraDayQuickOne" : "reasons.extraDayQuickMany", {
+                  n,
+                  amount: amount.toLocaleString("en-LK", { maximumFractionDigits: 2 }),
+                })}
+              </Button>
+            );
+          })}
+        </Box>
+      )}
 
       {selectedKey && (
         <TextField

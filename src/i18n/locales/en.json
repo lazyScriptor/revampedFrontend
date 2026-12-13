@@ -5678,7 +5678,9 @@
         "voidPaymentTitle": "Void payment of {{amount}}",
         "paymentVoided": "Payment voided",
         "lateFeeLessThanToday": "Late fee Rs {{amount}} less than today",
-        "extraDaysLessThanToday": "Extra days Rs {{amount}} less than today"
+        "extraDaysLessThanToday": "Extra days Rs {{amount}} less than today",
+        "extraDayQuickOne": "{{n}} day = Rs {{amount}}",
+        "extraDayQuickMany": "{{n}} days = Rs {{amount}}"
     },
     "settlement": {
         "title": "Customer settlement",
