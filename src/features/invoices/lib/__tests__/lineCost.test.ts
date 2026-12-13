@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseLine, summariseInvoice, daysBetween, toYmd, elapsedDays } from "../lineCost";
+import { analyseLine, summariseInvoice, daysBetween, toYmd, elapsedDays, hasDueDate, dueDateOf } from "../lineCost";
 
 const base = {
   line_status: "Active",
@@ -29,7 +29,9 @@ describe("a line with no return date is billed for the days it is really out", (
     expect(r.daysOut).toBe(5);
     expect(r.billedDays).toBe(5);
     expect(r.extraDays).toBe(4);
-    expect(r.lateFee).toBe(4 * 500 * 2);
+    // ordinary rental days, not a late fee; the amount owed is unchanged
+    expect(r.lateFee).toBe(0);
+    expect(r.extraDaysFee).toBe(4 * 500 * 2);
     expect(r.costToday).toBe(1000 + 4000);
     expect(r.dueDate).toBe("");
   });
@@ -137,7 +139,8 @@ describe("the server's running charge wins (one number everywhere)", () => {
     );
     expect(r.daysOut).toBe(2);
     expect(r.extraDays).toBe(1);
-    expect(r.lateFee).toBe(300);
+    expect(r.lateFee).toBe(0);
+    expect(r.extraDaysFee).toBe(300);
     expect(r.costToday).toBe(600);
   });
 });
@@ -157,7 +160,41 @@ describe("invoice summary", () => {
     expect(s.overdueCount).toBe(1);
     expect(s.earliestOut).toBe("2026-10-19");
     // line 1: open-ended, out 5 days = 4 extra days × 500 × 2; line 2: 2 days late × 500 × 2
-    expect(s.lateFeeToday).toBe(4 * 500 * 2 + 2 * 500 * 2);
+    expect(s.lateFeeToday).toBe(2 * 500 * 2);
+    expect(s.extraDaysToday).toBe(4 * 500 * 2);
     expect(s.costToday).toBe(1000 + 4000 + (400 + 2000) + 300);
+  });
+});
+
+describe("a line has a due date only when return tracking is on", () => {
+  it("hasDueDate / dueDateOf mirror the backend rule", () => {
+    for (const v of [true, 1, "1", undefined]) expect(hasDueDate({ track_overdue: v })).toBe(true);
+    for (const v of [false, 0, "0"]) expect(hasDueDate({ track_overdue: v })).toBe(false);
+    // the stored date of a line with no due date is just its out date: never shown or compared
+    expect(dueDateOf({ track_overdue: 0, expected_return_date: "2026-10-20" })).toBe("");
+    expect(dueDateOf({ track_overdue: 1, expected_return_date: "2026-10-23T00:00:00Z" })).toBe("2026-10-23");
+  });
+});
+
+describe("a rental day is 24 hours plus the line's return grace (mirrors the backend)", () => {
+  const out = new Date("2026-12-01T09:30:00.000Z"); // 3:00 pm in Colombo
+  const at = (h: number) => new Date(out.getTime() + h * 3_600_000);
+  it("the owner's examples with a 2 hour grace", () => {
+    expect(elapsedDays(out, at(25.5), 120)).toBe(1); // back 4:30 pm next day
+    expect(elapsedDays(out, at(26.5), 120)).toBe(2); // back 5:30 pm next day
+    expect(elapsedDays(out, at(10 * 24 + 1), 120)).toBe(10);
+    expect(elapsedDays(out, at(0.5), 120)).toBe(1);
+  });
+  it("no grace is today's rule", () => {
+    expect(elapsedDays(out, at(29))).toBe(2);
+    expect(elapsedDays(out, at(25.5), 0)).toBe(2);
+    expect(elapsedDays(out, at(24))).toBe(1);
+  });
+  it("analyseLine counts a line by its own locked grace", () => {
+    const line = { ...base, track_overdue: false, borrow_quantity: 1, line_total_amount: "500", borrow_date: "2026-12-01", expected_return_date: "2026-12-01", locked_extra_daily_rate: 500 };
+    const clock = { issuedAt: out, now: at(25.5) };
+    expect(analyseLine({ ...line, locked_day_grace_minutes: 120 }, "2026-12-02", clock).extraDays).toBe(0);
+    expect(analyseLine({ ...line, locked_day_grace_minutes: 0 }, "2026-12-02", clock).extraDays).toBe(1);
+    expect(analyseLine({ ...line, locked_day_grace_minutes: 120 }, "2026-12-02", { issuedAt: out, now: at(26.5) }).extraDays).toBe(1);
   });
 });

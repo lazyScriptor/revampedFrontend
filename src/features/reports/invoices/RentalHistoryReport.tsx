@@ -15,6 +15,7 @@ import { StatTable } from "@/components/reports/StatTable";
 import { ExportMenu } from "@/components/reports/ExportMenu";
 import { useRentalHistoryReport } from "../hooks/useReportsHooks";
 import { todayLocalStr, addDaysLocal, formatDisplayDate } from "@/lib/dates";
+import { dueDateOf } from "@/features/invoices/lib/lineCost";
 import { useTranslation } from "react-i18next";
 
 const formatCurrency = (n: number) =>
@@ -26,8 +27,9 @@ const isOverdue = (inv: any) =>
     (l: any) =>
       l.line_status === "Active" &&
       l.actual_return_date == null &&
-      l.expected_return_date &&
-      new Date(l.expected_return_date) < new Date(),
+      // only a line with a due date can be overdue
+      !!dueDateOf(l) &&
+      dueDateOf(l) < todayLocalStr(),
   );
 
 export default function RentalHistoryReport() {

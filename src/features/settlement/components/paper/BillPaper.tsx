@@ -35,6 +35,8 @@ export interface PaperModel {
   paid_before: number;
   discount: number;
   late: number;
+  /** Rental for extra days on lines with no due date. */
+  extra_days?: number;
   /** Owed before today's money. */
   owed: number;
   discount_reason?: string | null;
@@ -45,6 +47,7 @@ export interface PaperWas {
   owed?: number;
   discount?: number;
   late?: number;
+  extra_days?: number;
 }
 
 export type PaperMode = "bills" | "payment" | "review";
@@ -389,6 +392,9 @@ export function BillPaper({
           {/* Late charge and discount are already inside Total, so they come before it. */}
           {(model.late > 0 || (was?.late ?? 0) > 0) && (
             <FigureRow label={t("settlement.paper.late")} value={model.late} was={was?.late} />
+          )}
+          {((model.extra_days ?? 0) > 0 || (was?.extra_days ?? 0) > 0) && (
+            <FigureRow label={t("settlement.paper.extraDays")} value={model.extra_days ?? 0} was={was?.extra_days} />
           )}
           {(model.discount > 0 || (was?.discount ?? 0) > 0) && (
             <FigureRow

@@ -1255,7 +1255,9 @@
             "unknownItem": "නොදන්නා අයිතමය",
             "daysOverdue_one": "දින {{count}}ක් කල් ඉකුත් වී ඇත",
             "daysOverdue_other": "දින {{count}}ක් කල් ඉකුත් වී ඇත",
-            "pendingOf": "{{total}}න් {{remaining}}ක් ඉතිරියි"
+            "pendingOf": "{{total}}න් {{remaining}}ක් ඉතිරියි",
+            "estimatedExtraDaysRs": "අමතර දින සඳහා ගාස්තු: Rs. {{total}}",
+            "dExtraRs": "අමතර දින {{days}}ක් · +Rs.{{fee}}"
         },
         "delete": {
             "button": "ඉන්වොයිසය මකන්න",
@@ -1316,7 +1318,8 @@
             "collectNow": "දැන් අය කරන මුදල (Rs.)",
             "fullBalance": "සම්පූර්ණ ශේෂය",
             "nothingToConfirm": "අවම වශයෙන් ආපසු ලැබුණු ඒකකයක් හෝ ගෙවීමක් ඇතුළත් කරන්න.",
-            "paidBy": "ගෙවූ ක්‍රමය"
+            "paidBy": "ගෙවූ ක්‍රමය",
+            "inclExtraDays": "අමතර දින සඳහා Rs. {{fee}} ඇතුළුව"
         },
         "status": {
             "active": "සක්‍රිය",
@@ -1503,7 +1506,9 @@
             "colBack": "ආපසු ලැබුණු",
             "colDays": "දින ගණන",
             "colTotal": "මුළු මුදල",
-            "notBackYet": "තවම ආපසු ලැබී නැත"
+            "notBackYet": "තවම ආපසු ලැබී නැත",
+            "noDueDate": "ආපසු දිනයක් නැත",
+            "extraDaysNote": "අමතර දින සඳහා Rs. {{amount}}ක් ඇතුළත් වේ — මෙම උපකරණවලට ආපසු දිනයක් නැති බැවින් ඒවා පිටත ඇති සෑම දිනයක්ම ගණන් බලයි."
         }
     },
     "accounting": {
@@ -3552,7 +3557,8 @@
         "rsKept": "බිලේ තබා ඇත",
         "rsBalanceAfter": "පසු ශේෂය",
         "rsReason": "හේතුව",
-        "rsReturnedOn": "ආපසු ලැබූ දිනය"
+        "rsReturnedOn": "ආපසු ලැබූ දිනය",
+        "openEnded": "ආපසු දිනයක් නැත"
     },
     "toast": {
         "success": "සාර්ථකයි",
@@ -4027,7 +4033,8 @@
             "historyHeading": "ඉතිහාසය",
             "openInGearGrid": "GearGrid හි විවෘත කරන්න",
             "sharePdf": "බිල් PDF බෙදාගන්න",
-            "markChecked": "පරීක්ෂා කළ බව සලකුණු කරන්න"
+            "markChecked": "පරීක්ෂා කළ බව සලකුණු කරන්න",
+            "noDueDate": "ආපසු දිනයක් නැත"
         },
         "calls": {
             "incomingTitle": "ලැබෙන ඇමතුමක්",
@@ -5670,7 +5677,10 @@
         "voidPayment": "ගෙවීම අවලංගු කරන්න",
         "voidPaymentTitle": "රු. {{amount}} ගෙවීම අවලංගු කරන්න",
         "paymentVoided": "ගෙවීම අවලංගු කරන ලදී",
-        "lateFeeLessThanToday": "ප්‍රමාද ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි"
+        "lateFeeLessThanToday": "ප්‍රමාද ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",
+        "extraDaysLessThanToday": "අමතර දින ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",
+        "extraDayQuickOne": "දින {{n}} = රු. {{amount}}",
+        "extraDayQuickMany": "දින {{n}} = රු. {{amount}}"
     },
     "settlement": {
         "title": "පාරිභෝගික පියවීම",
@@ -5850,7 +5860,8 @@
             "today": "මෙයට අද",
             "todayFor": "{{bill}} සඳහා අද",
             "viewBill": "බිල්පත බලන්න",
-            "fromTo": "{{from}} → {{to}}"
+            "fromTo": "{{from}} → {{to}}",
+            "extraDays": "අමතර දින"
         },
         "dock": {
             "allOwe": "සියලු බිල්පත්වල හිඟය",
@@ -5873,7 +5884,8 @@
             "discount": "වට්ටම {{amount}}",
             "discountWithReason": "වට්ටම {{amount}} ({{reason}})",
             "paid": "{{method}} මගින් {{amount}} ගෙවා ඇත",
-            "wallet": "ඉතිරි මුදලෙන් {{amount}} ගෙවා ඇත"
+            "wallet": "ඉතිරි මුදලෙන් {{amount}} ගෙවා ඇත",
+            "extraDays": "අමතර දින {{amount}}"
         },
         "review": {
             "owed": "හිඟය",
@@ -5934,5 +5946,29 @@
             "print": "මුද්‍රණය කරන්න",
             "close": "වසන්න"
         }
+    },
+    "rentalDay": {
+        "title": "කුලී දවසක දිග",
+        "oneDayEquals": "දවසක් =",
+        "oneDayIs": "දවසක් = {{length}}",
+        "lengthH": "පැය {{hours}}",
+        "lengthHM": "පැය {{hours}} මිනිත්තු {{minutes}}",
+        "unitH": "පැය {{n}}",
+        "unitMin": "මිනිත්තු {{n}}",
+        "unitHM": "පැය {{h}} මිනිත්තු {{m}}",
+        "hours": "පැය",
+        "minutes": "මිනිත්තු",
+        "graceExplain": "පූර්ණ දවසකට වඩා {{grace}}ක් දක්වා පමා වී ආපසු දුන්නොත් අමතර දවසක් අය නොකෙරේ.",
+        "noGrace": "සහන කාලයක් නැත: පැය 24ට වඩා ගත වූ ඕනෑම වේලාවක් ඊළඟ දවස ලෙස ගණන් ගැනේ.",
+        "example": "{{out}}ට කුලියට දුන් යන්ත්‍රයක් {{day}} {{by}} වන විට ආපසු ලැබුණොත් දවස් 1යි. {{day2}} {{late}}ට ලැබුණොත් දවස් 2යි.",
+        "dayNext": "ඊළඟ දින",
+        "dayAfter": "ඊළඟ දිනට පසු දින",
+        "calendarNote": "ආපසු දිනයක් ඇති බිල් පේළියක් දින දර්ශන දින අනුව ගණන් ගැනේ; මෙය ඊට අදාළ නොවේ.",
+        "appliesNote": "දැන් සිට ලියන බිල්පත්වලට අදාළයි. දැනටමත් ලියූ බිල්පත් ඒවා ලියූ නීතියම රඳවා ගනී.",
+        "invalid": "දවසක් පැය 24 සිට පැය 36 දක්වා විය හැක (මිනිත්තු 0 සිට 59).",
+        "save": "සුරකින්න",
+        "saved": "සුරැකුවා. අලුත් බිල්පත් මෙම දවසේ දිග භාවිත කරයි.",
+        "saveFailed": "සුරැකීමට නොහැකි විය. නැවත උත්සාහ කරන්න.",
+        "shopReadOnly": "ඔබේ ආයතනය සඳහා GearGrid විසින් සකසයි. වෙනස් කළ යුතු නම් GearGrid අමතන්න."
     }
 }

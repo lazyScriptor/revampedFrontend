@@ -188,6 +188,8 @@ export interface DeviceInvoiceItem {
   quantity: number;
   borrow_date?: string | null;
   expected_return_date?: string | null;
+  /** False when the line has no due date (its `expected_return_date` is then null). */
+  has_due_date?: boolean;
   actual_return_date?: string | null;
   good_returned_qty?: number;
   defective_returned_qty?: number;

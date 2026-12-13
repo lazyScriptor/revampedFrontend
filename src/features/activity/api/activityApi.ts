@@ -236,6 +236,7 @@ export const fetchReturnDatePreview = async (
     late_fee_today: payload.late_fee_today ?? payload.now_late_fees ?? 0,
     late_fee_at_date: payload.late_fee_at_date ?? payload.actual_late_fees ?? 0,
     difference: payload.difference ?? payload.late_fee_difference ?? 0,
+    extra_days_difference: payload.rental_days_difference ?? 0,
   };
 };
 

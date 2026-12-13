@@ -10,7 +10,8 @@ import { formatLocalDate, todayLocalStr } from "@/lib/dates";
  *    returned, where days still inside the paid minimum period are not charged (`chargeableLateDays`).
  *  • A line dispatched with NO return date is "open-ended": it was priced for 1 day, but it is billed
  *    for the days it is really out. Every day beyond what the locked price covers adds the extra daily
- *    rate per unit. That is a charge for days out, not "overdue", so it never raises the overdue alarm.
+ *    rate per unit. That is rental ("extra days", `extraDaysFee`), not a late fee and not "overdue", so
+ *    it never raises the overdue alarm. The money is the same; only the label differs.
  */
 
 const DAY = 86_400_000;
@@ -37,6 +38,16 @@ export const daysBetween = (from: string, to: string): number => {
 
 const isTracked = (v: unknown) => !(v === false || v === 0 || v === "0");
 
+/**
+ * A line has a due date only when return tracking is on (`track_overdue`). A line saved without one
+ * keeps `expected_return_date = borrow_date` only because the column is required: that stored date is
+ * never a due date. Mirrors backend `hasDueDate` / `dueDateOf` in utils/rentalDays.js.
+ */
+export const hasDueDate = (line: { track_overdue?: unknown } | null | undefined): boolean => isTracked(line?.track_overdue);
+/** The due date to show or compare (yyyy-mm-dd), or "" when the line has none. */
+export const dueDateOf = (line: { track_overdue?: unknown; expected_return_date?: unknown } | null | undefined): string =>
+  hasDueDate(line) ? toYmd(line?.expected_return_date) : "";
+
 /** Dispatched without a return date: untracked and due on the out date (a waived line keeps its real due date). */
 export const isOpenEnded = (line: { track_overdue?: unknown; borrow_date?: unknown; expected_return_date?: unknown }): boolean => {
   const out = toYmd(line.borrow_date);
@@ -57,10 +68,23 @@ export const lineOutAt = (line: { borrow_date?: unknown }, issuedAt?: string | D
   return new Date(y, m - 1, d, issued.getHours(), issued.getMinutes(), issued.getSeconds());
 };
 
-/** Rental days are elapsed time rounded up: past 24 hours is the next day (29 hours = 2 days), minimum 1. */
-export const elapsedDays = (outAt: Date, to: Date): number => {
+/** Longest return grace a shop can set (minutes). Mirrors backend `MAX_DAY_GRACE_MINUTES`. */
+export const MAX_DAY_GRACE_MINUTES = 720;
+/** A line's locked return grace in minutes (0 when the line predates the setting). Mirrors backend `graceMinutesOf`. */
+export const graceMinutesOf = (line: { locked_day_grace_minutes?: unknown } | null | undefined): number => {
+  const n = Math.floor(Number(line?.locked_day_grace_minutes));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_DAY_GRACE_MINUTES) : 0;
+};
+
+/**
+ * Rental days are elapsed time rounded up: past 24 hours plus the line's return grace is the next day,
+ * minimum 1. No grace: 29 hours = 2 days. With 2 hours' grace: 25.5 h = 1 day, 26.5 h = 2 days, and
+ * 10 days + 1 h = 10 days. Mirrors backend `elapsedRentalDays`.
+ */
+export const elapsedDays = (outAt: Date, to: Date, graceMinutes = 0): number => {
   const ms = to.getTime() - outAt.getTime();
-  return Number.isFinite(ms) ? Math.max(1, Math.ceil(ms / DAY)) : 1;
+  if (!Number.isFinite(ms)) return 1;
+  return Math.max(1, Math.ceil((ms - Math.max(0, Number(graceMinutes) || 0) * 60_000) / DAY));
 };
 
 /** Days out for billing: out date to `to`, never less than 1 (a same-day return is a day). */
@@ -127,7 +151,10 @@ export interface LineToday {
   /** Days actually billed: the days the locked price covers plus any extra / late days. */
   billedDays: number;
   lockedCost: number;
+  /** Late fee past a set due date (lines with a due date only). */
   lateFee: number;
+  /** Rental for the extra days an open-ended line has been out (not a late fee). */
+  extraDaysFee: number;
   costToday: number;
 }
 
@@ -150,7 +177,7 @@ export function analyseLine(line: any, today: string = todayLocalStr(), clock: L
   const endMoment = isActive ? clock.now ?? new Date() : backMoment;
   // Elapsed time when both moments are known, calendar dates otherwise.
   const timed = openEnded && !!outAt && !!endMoment && !Number.isNaN(endMoment.getTime());
-  const elapsedOut = timed ? elapsedDays(outAt as Date, endMoment as Date) : 0;
+  const elapsedOut = timed ? elapsedDays(outAt as Date, endMoment as Date, graceMinutesOf(line)) : 0;
   // The server keeps the running charge on the line (`accrued_charge`); use it so the ledger always
   // matches the invoice total and every report. Work it out here only when it is not sent.
   const server = isActive && line.accrued_charge !== undefined && line.accrued_charge !== null;
@@ -159,7 +186,10 @@ export function analyseLine(line: any, today: string = todayLocalStr(), clock: L
     : 0;
   // Days past the due date (the reminder) vs. days actually charged (never inside the paid period).
   const chargedLate = server && !openEnded ? Number(line.accrued_days) || 0 : isActive && tracked ? chargeableLateDays(outDate, dueDate, today, minDays) : 0;
-  const lateFee = server ? Number(line.accrued_charge) || 0 : (openEnded ? extraDays : chargedLate) * rate * pending;
+  // What is owed so far beyond the locked price: a late fee (due date set) or extra rental days (none).
+  const runningFee = server ? Number(line.accrued_charge) || 0 : (openEnded ? extraDays : chargedLate) * rate * pending;
+  const lateFee = openEnded ? 0 : runningFee;
+  const extraDaysFee = openEnded ? runningFee : 0;
 
   const endDay = !isActive && backYmd ? backYmd : today;
   const daysOut = server && Number(line.days_out) > 0 ? Number(line.days_out) : timed ? elapsedOut : outDate ? billableDaysOut(outDate, endDay) : 1;
@@ -188,7 +218,8 @@ export function analyseLine(line: any, today: string = todayLocalStr(), clock: L
     billedDays,
     lockedCost,
     lateFee,
-    costToday: lockedCost + (isActive ? lateFee : 0),
+    extraDaysFee,
+    costToday: lockedCost + (isActive ? runningFee : 0),
   };
 }
 
@@ -196,6 +227,7 @@ export interface InvoiceToday {
   lines: LineToday[];
   costToday: number;
   lateFeeToday: number;
+  extraDaysToday: number;
   outCount: number;
   returnedCount: number;
   overdueCount: number;
@@ -213,6 +245,7 @@ export function summariseInvoice(
     lines,
     costToday: lines.reduce((s, l) => s + l.costToday, 0),
     lateFeeToday: lines.reduce((s, l) => s + (l.isActive ? l.lateFee : 0), 0),
+    extraDaysToday: lines.reduce((s, l) => s + (l.isActive ? l.extraDaysFee : 0), 0),
     outCount: lines.filter((l) => l.isActive).length,
     returnedCount: lines.filter((l) => !l.isActive).length,
     overdueCount: lines.filter((l) => l.isOverdue).length,

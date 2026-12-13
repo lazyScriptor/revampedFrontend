@@ -145,6 +145,9 @@ export function LedgerTable({ lines, infos, returnTraces, issuedAt }: LedgerTabl
                   ) : (
                     <Box sx={{ color: "text.secondary", fontWeight: 600 }}>{t("orders.ledger.notBackYet")}</Box>
                   )}
+                  {info.isActive && !info.dueDate && (
+                    <Box sx={{ color: "text.secondary", fontSize: "0.7rem", fontWeight: 600 }}>{t("orders.ledger.noDueDate")}</Box>
+                  )}
                   {info.isActive && info.tracked && info.dueDate && (
                     <Box>
                       <Box component="span" sx={{ color: "text.secondary" }}>{t("orders.ledger.dueShort")} </Box>

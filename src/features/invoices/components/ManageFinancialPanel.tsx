@@ -191,6 +191,14 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
   const { subTotal, transport, discount, lateFees, total, mixed, rent, items, returned } = invoiceTotals(invoice);
   const money = moneyState(total, paid);
   const out = unitsOut(invoice.InvoiceLines || []);
+  // One day of everything still out: locked extra-day price × units not yet back.
+  const dayRateOut = (invoice.InvoiceLines || []).reduce(
+    (s: number, l: any) =>
+      s +
+      (Number(l.locked_extra_daily_rate) || 0) *
+        Math.max(0, Number(l.borrow_quantity || 0) - Number(l.good_returned_qty || 0) - Number(l.defective_returned_qty || 0)),
+    0,
+  );
   const isCompleted = invoice.status === "Completed";
   const canComplete = !isCompleted && out === 0 && money.state === "settled";
   const idHeld = !!invoice.id_card_status;
@@ -366,6 +374,8 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
             onChange={setDiscountReason}
             required
             error={!isReasonValid(discountReason, true)}
+            dayRate={dayRateOut}
+            onQuickAmount={(a) => setFeeDraft(String(a))}
           />
         )}
       </Box>
