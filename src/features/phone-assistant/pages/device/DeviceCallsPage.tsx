@@ -4,6 +4,7 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
+import { TierBadge } from "@/features/customers/components/TierBadge";
 import { DeviceShell } from "../../components/DeviceShell";
 import { MissedCallsAndFollowUpsPanel } from "../../components/MissedCallsAndFollowUpsPanel";
 import { CallsToNoteList } from "../../components/CallsToNoteList";
@@ -87,6 +88,9 @@ export function OfflineCustomerSearch() {
                   <StarRoundedIcon fontSize="small" /> {h.rating}
                 </Box>
               ) : null}
+              {h.kind === "customer" && (
+                <TierBadge tierLevel={h.tierLevel ?? null} tierName={h.tierName ?? null} tierColor={h.tierColor ?? null} pinned={h.tierPinned} size="sm" disableTooltip />
+              )}
             </Box>
             {h.company && <Typography variant="body2" color="text.secondary">{h.company}</Typography>}
             {h.phone && <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>{h.phone}</Typography>}

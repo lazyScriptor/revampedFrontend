@@ -55,6 +55,7 @@ import { useTranslation } from "react-i18next";
 import { isContactSearch, MIN_CONTACT_SEARCH_DIGITS } from "@/lib/phoneSearch";
 import { CustomerPriceLevelChip, PosWalkInButton } from "@/features/retail/pos/PosWalkInControl";
 import { usePosCartStore } from "../store/posCartStore";
+import { TierBadge } from "@/features/customers/components/TierBadge";
 
 interface PosCustomerPanelProps {
   selectedCustomer: any | null;
@@ -426,6 +427,7 @@ export function PosCustomerPanel({
                     )}
                   </Typography>
                 </Box>
+                <TierBadge customer={option} size="sm" placement="pos" disableTooltip />
                 {option.status === "Blacklisted" && (
                   <Chip
                     size="small"
@@ -778,6 +780,9 @@ export function PosCustomerPanel({
               >
                 {selectedCustomer.rating ? Number(selectedCustomer.rating).toFixed(1) : "5.0"} <span style={{ fontSize: "0.75rem", color: "#64748b", fontWeight: 600 }}>/ 5.0</span>
               </Typography>
+              <Box sx={{ mt: 0.5 }}>
+                <TierBadge customer={selectedCustomer} size="sm" placement="pos" />
+              </Box>
             </Box>
             <Box
               sx={{

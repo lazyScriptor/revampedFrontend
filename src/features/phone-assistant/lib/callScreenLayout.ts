@@ -14,6 +14,7 @@ export const CALL_FIELDS = [
   "name",
   "company",
   "rating",
+  "tier",
   "status_warning",
   "balance_due",
   "deposit_balance",
@@ -83,6 +84,8 @@ export interface SampleBrief {
   name: string;
   company: string | null;
   rating: number | null;
+  tierName: string | null;
+  tierColor: string | null;
   blacklisted: boolean;
   balance: number;
   deposit: number;
@@ -98,7 +101,7 @@ export interface SampleBrief {
 
 export const SAMPLE_BRIEFS: Record<SampleKind, SampleBrief> = {
   good: {
-    kind: "good", name: "Nimal Perera", company: "Perera Constructions", rating: 5, blacklisted: false,
+    kind: "good", name: "Nimal Perera", company: "Perera Constructions", rating: 5, tierName: "Key", tierColor: "amber", blacklisted: false,
     balance: 0, deposit: 25000, idRetained: false,
     items: [{ qty: 1, name: "Concrete mixer", due: "18 Nov" }],
     overdueDays: 0, invoiceCount: 14, rentalDates: "12 Nov – 18 Nov",
@@ -106,7 +109,7 @@ export const SAMPLE_BRIEFS: Record<SampleKind, SampleBrief> = {
     review: "Always returns on time.", notes: ["Booking – needs a breaker on Friday"],
   },
   dues: {
-    kind: "dues", name: "Kasun Fernando", company: null, rating: 3, blacklisted: false,
+    kind: "dues", name: "Kasun Fernando", company: null, rating: 3, tierName: "Occasional", tierColor: "info", blacklisted: false,
     balance: 18500, deposit: 5000, idRetained: true,
     items: [
       { qty: 2, name: "Scaffolding set", due: "10 Nov" },
@@ -119,14 +122,14 @@ export const SAMPLE_BRIEFS: Record<SampleKind, SampleBrief> = {
     review: null, notes: ["Payment promise – Wednesday"],
   },
   blacklisted: {
-    kind: "blacklisted", name: "Ruwan Silva", company: "RS Builders", rating: 1, blacklisted: true,
+    kind: "blacklisted", name: "Ruwan Silva", company: "RS Builders", rating: 1, tierName: "New", tierColor: "neutral", blacklisted: true,
     balance: 96000, deposit: 0, idRetained: true,
     items: [{ qty: 1, name: "Generator 5kVA", due: "30 Oct" }],
     overdueDays: 17, invoiceCount: 9, rentalDates: "20 Oct – 30 Oct",
     lastPayment: null, review: "Damaged a machine and refused to pay.", notes: [],
   },
   unknown: {
-    kind: "unknown", name: "", company: null, rating: null, blacklisted: false,
+    kind: "unknown", name: "", company: null, rating: null, tierName: null, tierColor: null, blacklisted: false,
     balance: 0, deposit: 0, idRetained: false, items: [], overdueDays: 0, invoiceCount: 0,
     rentalDates: "", lastPayment: null, review: null, notes: [],
   },
@@ -194,6 +197,8 @@ export interface RenderedRow {
   text: { key?: string; values?: Record<string, unknown>; plain?: string };
   stars?: number;
   items?: string[];
+  /** Tier chip (name + accent token), drawn as a coloured pill. */
+  tier?: { name: string; color: string };
 }
 
 export function renderRows(design: CallScreenDesign, brief: SampleBrief, amounts: AmountMode, lockedMode?: string): RenderedRow[] {
@@ -203,7 +208,7 @@ export function renderRows(design: CallScreenDesign, brief: SampleBrief, amounts
   design.rows.forEach((row, i) => {
     const field = row.field as CallField;
     if (limitToName && !["name", "company"].includes(field)) return;
-    if (limitToNameRating && !["name", "company", "rating"].includes(field)) return;
+    if (limitToNameRating && !["name", "company", "rating", "tier"].includes(field)) return;
     const base = { key: `${field}-${i}`, field, style: row.style, label: Boolean(row.label) };
     if (brief.kind === "unknown") {
       if (field === "name") rows.push({ ...base, text: { key: "phoneAssistant.callScreen.sample.notInGearGrid" } });
@@ -213,6 +218,7 @@ export function renderRows(design: CallScreenDesign, brief: SampleBrief, amounts
       case "name": rows.push({ ...base, text: { plain: brief.name } }); break;
       case "company": if (brief.company) rows.push({ ...base, text: { plain: brief.company } }); break;
       case "rating": if (brief.rating !== null) rows.push({ ...base, text: { plain: `${brief.rating}/5` }, stars: brief.rating }); break;
+      case "tier": if (brief.tierName) rows.push({ ...base, text: { plain: brief.tierName }, tier: { name: brief.tierName, color: brief.tierColor || "neutral" } }); break;
       case "status_warning": if (brief.blacklisted) rows.push({ ...base, text: { key: "phoneAssistant.callScreen.sample.blacklisted" } }); break;
       case "balance_due": {
         const v = formatAmount(brief.balance, amounts);

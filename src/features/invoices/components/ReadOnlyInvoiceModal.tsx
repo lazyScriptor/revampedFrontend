@@ -50,6 +50,7 @@ import { normalizeSaleLines } from "@/features/retail/api/pos.api";
 import { ItemsSoldSection } from "./ItemsSoldSection";
 import { saleReturnSentence } from "@/features/retail/returns/traceText";
 import { eventSentence } from "@/features/activity/lib/eventSentence";
+import { TierBadge } from "@/features/customers/components/TierBadge";
 
 export interface ReadOnlyInvoiceModalProps {
   open: boolean;
@@ -286,6 +287,7 @@ export function ReadOnlyInvoiceModal({
                     variant="outlined"
                     sx={{ height: 20, fontSize: "0.68rem", fontWeight: 600 }}
                   />
+                  <TierBadge customer={customer} size="sm" placement="invoices" />
                   {customer?.nic_number && (
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                       <BadgeIcon sx={{ fontSize: 13, color: "text.secondary" }} />

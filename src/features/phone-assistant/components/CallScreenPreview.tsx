@@ -13,6 +13,10 @@ import {
   type SampleKind,
 } from "../lib/callScreenLayout";
 
+const DARK_TEXT_ACCENTS = new Set(["brand", "amber", "warning", "success", "info"]);
+const tierAccent = (color: string | undefined) =>
+  CALL_TOKENS.accents[(color && color in CALL_TOKENS.accents ? color : "neutral") as keyof typeof CALL_TOKENS.accents];
+
 export type PreviewFooter = "live" | "synced" | "offline";
 
 interface Props {
@@ -157,7 +161,22 @@ export function CallScreenPreview({ design, sample, appearance, locked, phoneSiz
               {t(`phoneAssistant.callScreen.fields.${r.field}`)}:
             </Box>
           ) : null;
+          if (r.tier) {
+            return (
+              <Box key={r.key}>
+                <Box
+                  component="span"
+                  data-testid="call-tier-chip"
+                  sx={{ display: "inline-block", px: 1, py: 0.25, borderRadius: 99, bgcolor: tierAccent(r.tier.color), color: DARK_TEXT_ACCENTS.has(r.tier.color) ? "#0F172A" : "#F8FAFC", fontSize, fontWeight: 700 }}
+                >
+                  {labelNode}
+                  {r.tier.name}
+                </Box>
+              </Box>
+            );
+          }
           if (r.style === "stars" && r.stars !== undefined) {
+            const hasTierRow = design.rows.some((row) => row.field === "tier");
             return (
               <Box key={r.key} sx={{ display: "flex", alignItems: "center", gap: 0.25, color: accent }} aria-label={String(text)}>
                 {[1, 2, 3, 4, 5].map((i) =>
@@ -166,6 +185,15 @@ export function CallScreenPreview({ design, sample, appearance, locked, phoneSiz
                   ) : (
                     <StarBorderRoundedIcon key={i} sx={{ fontSize }} />
                   ),
+                )}
+                {!hasTierRow && brief.tierName && (
+                  <Box
+                    component="span"
+                    data-testid="call-tier-chip-inline"
+                    sx={{ ml: 1, px: 0.9, py: 0.1, borderRadius: 99, bgcolor: tierAccent(brief.tierColor || "neutral"), color: DARK_TEXT_ACCENTS.has(brief.tierColor || "neutral") ? "#0F172A" : "#F8FAFC", fontSize: fontSize * 0.8, fontWeight: 700 }}
+                  >
+                    {brief.tierName}
+                  </Box>
                 )}
               </Box>
             );

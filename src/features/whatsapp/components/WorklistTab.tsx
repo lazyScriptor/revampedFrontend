@@ -1,3 +1,4 @@
+import { TierBadge } from "@/features/customers/components/TierBadge";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Alert, Box, Button, Chip, IconButton, Paper, Skeleton, Tooltip, Typography } from "@mui/material";
@@ -179,6 +180,7 @@ function WorklistRow({ item, onOpen, language }: { item: WorklistItem; onOpen: (
           <Typography sx={{ fontWeight: 800 }} noWrap>
             {item.customer.name}
           </Typography>
+          <TierBadge customer={item.customer} size="sm" disableTooltip />
           <Chip size="small" label={item.invoice_number} sx={{ height: 20, fontSize: "0.68rem", fontWeight: 800, fontFamily: "'JetBrains Mono', monospace" }} />
           {isPayment ? (
             <Chip size="small" color="error" variant="outlined" label={rs(item.balance)} sx={{ height: 20, fontSize: "0.7rem", fontWeight: 800, fontVariantNumeric: "tabular-nums" }} />

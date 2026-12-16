@@ -17,6 +17,7 @@ import StarIcon from "@mui/icons-material/Star";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { TierBadge } from "@/features/customers/components/TierBadge";
 import { useTranslation } from "react-i18next";
 import { useCanPerform } from "@/components/auth/Can";
 import { usePlanChecker } from "@/features/plan/usePlan";
@@ -340,20 +341,31 @@ export function IncomingCallToast() {
                     <Typography variant="subtitle1" sx={{ fontWeight: 700, color: primaryText, lineHeight: 1.25 }} noWrap>
                       {brief.display_name}
                     </Typography>
-                    {brief.rating !== null && brief.rating !== undefined && (
-                      <Chip
-                        size="small"
-                        icon={<StarIcon sx={{ fontSize: "14px !important", color: "#f59e0b !important" }} />}
-                        label={brief.rating.toFixed(1)}
-                        sx={{
-                          height: 22,
-                          fontWeight: 700,
-                          fontVariantNumeric: "tabular-nums",
-                          bgcolor: isDark ? "#1e293b" : "#fffbeb",
-                          color: isDark ? "#fbbf24" : "#b45309",
-                        }}
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexShrink: 0 }}>
+                      {brief.rating !== null && brief.rating !== undefined && (
+                        <Chip
+                          size="small"
+                          icon={<StarIcon sx={{ fontSize: "14px !important", color: "#f59e0b !important" }} />}
+                          label={brief.rating.toFixed(1)}
+                          sx={{
+                            height: 22,
+                            fontWeight: 700,
+                            fontVariantNumeric: "tabular-nums",
+                            bgcolor: isDark ? "#1e293b" : "#fffbeb",
+                            color: isDark ? "#fbbf24" : "#b45309",
+                          }}
+                        />
+                      )}
+                      <TierBadge
+                        tierLevel={brief.tier_level ?? null}
+                        tierName={brief.tier_name ?? null}
+                        tierColor={brief.tier_color ?? null}
+                        pinned={brief.tier_pinned}
+                        size="sm"
+                        placement="call_popup"
+                        disableTooltip
                       />
-                    )}
+                    </Box>
                   </Box>
 
                   {(brief.company_name || brief.parent_company) && (

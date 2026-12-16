@@ -64,6 +64,7 @@ import { InvoicePrintHistoryDialog } from "./InvoicePrintHistoryDialog";
 import { ReceiptPrintDialog } from "./ReceiptPrintDialog";
 import { CompletionRatingDialog } from "@/features/reviews/components/CompletionRatingDialog";
 import { eventSentence } from "@/features/activity/lib/eventSentence";
+import { TierBadge } from "@/features/customers/components/TierBadge";
 
 const MONO = "'JetBrains Mono', monospace";
 // PAYMENT_METHODS / METHOD_LABELS: shared with the checkout and the handover dialog.
@@ -414,6 +415,7 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
       <Box sx={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 1, px: 2, py: 1.25, bgcolor: "background.paper", borderBottom: "1px solid", borderColor: border }}>
         <Typography sx={{ fontWeight: 800, ...num }}>INV-{invoiceId}</Typography>
         <Chip size="small" color={invoiceStatusColor(invoice.status)} label={t(invoiceStatusLabel(invoice.status))} sx={{ fontWeight: 700 }} />
+        <TierBadge customer={invoice.Customer} size="sm" placement="invoices" />
         <Box sx={{ flexGrow: 1 }} />
         <IconButton size="small" onClick={onToggleCollapse} aria-label={t("invoices.FinancialPanel.collapse")}>
           <ChevronRightIcon fontSize="small" />

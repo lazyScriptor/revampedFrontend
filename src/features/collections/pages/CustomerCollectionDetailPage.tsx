@@ -1,3 +1,4 @@
+import { TierBadge } from "@/features/customers/components/TierBadge";
 import React, { useMemo, useState } from "react";
 import {
   Alert,
@@ -292,6 +293,7 @@ export default function CustomerCollectionDetailPage() {
               </Typography>
               <Chip size="small" label={`#${customer.customer_id}`} sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }} />
               {typeof customer.rating === "number" && <Rating value={customer.rating} readOnly size="small" precision={0.5} />}
+              <TierBadge customer={customer as any} size="md" placement="reports" />
               {customer.is_blacklisted && (
                 <Chip size="small" color="error" label={t("collections.status.blacklisted", "Blacklisted")} />
               )}

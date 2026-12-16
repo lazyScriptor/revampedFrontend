@@ -23,6 +23,8 @@ import { ExportMenu } from "@/components/reports/ExportMenu";
 import { useAllCustomersReport } from "../hooks/useReportsHooks";
 import { todayLocalStr, addDaysLocal, formatDisplayDate } from "@/lib/dates";
 import { useTranslation } from "react-i18next";
+import { TierBadge } from "@/features/customers/components/TierBadge";
+import { TierFilterChips } from "@/features/customers/components/TierFilterChips";
 
 const formatCurrency = (n: number) =>
   `LKR ${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -37,14 +39,18 @@ export default function AllCustomersReport() {
     to: todayLocalStr(),
   });
   const [search, setSearch] = useState("");
+  const [tier, setTier] = useState("");
 
   const { data, isLoading, isFetching } = useAllCustomersReport({
     startDate: range.from || undefined,
     endDate: range.to || undefined,
     search: search || undefined,
-  });
+    tier: tier || undefined,
+  } as any);
 
   const rows = useMemo(() => data?.rows || [], [data]);
+  const byTier: any[] = data?.by_tier ?? [];
+  const tierCounts = Object.fromEntries(byTier.map((b) => [b.level, b.customer_count]));
   const totals = data?.totals || {
     totalRevenue: 0,
     totalPaid: 0,
@@ -65,6 +71,7 @@ export default function AllCustomersReport() {
       "Balance",
       "Overdue",
       "Avg Rating",
+      "Tier",
       "Last Rental",
       "Status",
     ];
@@ -86,6 +93,7 @@ export default function AllCustomersReport() {
           Number(r.balance_due || 0).toFixed(2),
           Number(r.overdue_amount || 0).toFixed(2),
           Number(r.avg_rating || 0).toFixed(1),
+          `"${r.tier_name || ""}"`,
           r.last_rental_date || "",
           r.status,
         ].join(","),
@@ -268,6 +276,18 @@ export default function AllCustomersReport() {
       ),
     },
     {
+      field: "tier_level",
+      headerName: t("customers.tiers.columnHeader"),
+      width: 140,
+      sortable: true,
+      valueGetter: (_v: any, row: any) => row.tier_level ?? 99,
+      renderCell: (p) => (
+        <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
+          <TierBadge customer={p.row} size="sm" placement="reports" showUnranked />
+        </Box>
+      ),
+    },
+    {
       field: "last_rental_date",
       headerName: t("reports.AllCustomersReport.lastRental"),
       width: 130,
@@ -400,6 +420,32 @@ export default function AllCustomersReport() {
           tone="error"
           loading={isLoading}
         />
+      </Box>
+
+      {/* Tier filter and per-tier summary */}
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
+        <TierFilterChips value={tier} onChange={setTier} counts={tierCounts} />
+        {byTier.length > 0 && (
+          <Box
+            data-testid="tier-summary"
+            sx={{ display: "flex", gap: 1, overflowX: "auto", pb: 0.5, flexWrap: { xs: "nowrap", md: "wrap" } }}
+          >
+            {byTier.map((b: any) => (
+              <Box
+                key={b.level}
+                sx={{ flexShrink: 0, px: 1.25, py: 0.75, borderRadius: 2, border: "1px solid", borderColor: "divider", minWidth: 150 }}
+              >
+                <Typography variant="caption" sx={{ fontWeight: 800 }}>{b.name}</Typography>
+                <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 700 }}>
+                  {b.customer_count} · {formatCurrency(b.total_revenue)}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                  {t("customers.tiers.owedShort")} {formatCurrency(b.total_balance)}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+        )}
       </Box>
 
       {/* High-density Data Table */}

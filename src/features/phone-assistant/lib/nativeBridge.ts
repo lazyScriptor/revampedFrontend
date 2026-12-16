@@ -82,6 +82,10 @@ export interface NativeCustomerHit {
   company?: string | null;
   phone: string | null;
   rating?: number | null;
+  tierLevel?: number | null;
+  tierName?: string | null;
+  tierColor?: string | null;
+  tierPinned?: boolean;
   summary?: string | null;
   status?: string | null;
   hasDues?: boolean;

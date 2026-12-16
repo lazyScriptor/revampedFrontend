@@ -65,6 +65,7 @@ import { invoiceStatusColor, invoiceStatusLabel } from "../lib/invoiceStatus";
 import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { normalizeSaleLines } from "@/features/retail/api/pos.api";
 import { ItemsSoldSection } from "./ItemsSoldSection";
+import { TierBadge } from "@/features/customers/components/TierBadge";
 
 const scroll = {
   "&::-webkit-scrollbar": { width: "5px" },
@@ -365,9 +366,12 @@ export function ManageSearchPanel({
                   </Typography>
                 </Box>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: "65%", fontWeight: 500 }}>
-                    {customerName}
-                  </Typography>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, maxWidth: "65%" }}>
+                    <Typography variant="caption" color="text.secondary" noWrap sx={{ fontWeight: 500 }}>
+                      {customerName}
+                    </Typography>
+                    <TierBadge customer={inv.Customer} size="sm" placement="invoices" disableTooltip />
+                  </Box>
                   <Typography
                     variant="caption"
                     color="text.secondary"
