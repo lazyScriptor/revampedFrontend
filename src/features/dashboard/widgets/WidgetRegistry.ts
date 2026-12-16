@@ -16,4 +16,5 @@ export const WIDGET_COMPONENTS: Record<string, React.LazyExoticComponent<React.C
   top_earning_machines: lazy(() => import('./TopEarningMachinesWidget')),
   idle_machines:        lazy(() => import('./IdleMachinesWidget')),
   maintenance_queue:    lazy(() => import('./MaintenanceQueueWidget')),
+  revenue_by_tier:      lazy(() => import('./RevenueByTierWidget')),
 };

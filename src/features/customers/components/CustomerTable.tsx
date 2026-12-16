@@ -3,6 +3,7 @@ import {
   DataGrid,
   GridColDef,
   GridRenderCellParams,
+  GridSortModel,
   GridToolbar,
   GridRowSelectionModel,
 } from "@mui/x-data-grid";
@@ -27,6 +28,7 @@ import BusinessIcon from "@mui/icons-material/Business";
 import HandshakeOutlinedIcon from "@mui/icons-material/HandshakeOutlined";
 
 import { useDeleteCustomer } from "../hooks/useCustomerHooks";
+import { TierBadge } from "./TierBadge";
 import { WhatsAppButton } from "@/features/whatsapp/components/WhatsAppButton";
 import { useTranslation } from "react-i18next";
 
@@ -36,6 +38,8 @@ interface CustomerTableProps {
   rowCount: number;
   paginationModel: { page: number; pageSize: number };
   onPaginationModelChange: (model: { page: number; pageSize: number }) => void;
+  sortModel?: GridSortModel;
+  onSortModelChange?: (model: GridSortModel) => void;
   onEdit: (customerRow: any) => void;
   onSettle?: (customerRow: any) => void;
   selectedIds?: number[];
@@ -48,6 +52,8 @@ export function CustomerTable({
   rowCount,
   paginationModel,
   onPaginationModelChange,
+  sortModel,
+  onSortModelChange,
   onEdit,
   onSettle,
   selectedIds = [],
@@ -187,6 +193,17 @@ export function CustomerTable({
         <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 600, color: "text.primary" }}>
           {params.value != null && params.value !== "" ? `★ ${Number(params.value).toFixed(1)}` : "-"}
         </Typography>
+      ),
+    },
+    {
+      field: "tier_level",
+      headerName: t("customers.tiers.columnHeader"),
+      width: 135,
+      sortable: true,
+      renderCell: (params: GridRenderCellParams) => (
+        <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
+          <TierBadge customer={params.row} size="sm" placement="customer_list" showUnranked />
+        </Box>
       ),
     },
 
@@ -364,6 +381,9 @@ export function CustomerTable({
           rowCount={Math.max(0, rowCount ?? data.length)}
           paginationModel={paginationModel}
           onPaginationModelChange={onPaginationModelChange}
+          sortingMode="server"
+          sortModel={sortModel}
+          onSortModelChange={onSortModelChange}
           pageSizeOptions={safePageSizeOptions}
           slots={{ toolbar: GridToolbar }}
           slotProps={{ toolbar: { showQuickFilter: true } }}
