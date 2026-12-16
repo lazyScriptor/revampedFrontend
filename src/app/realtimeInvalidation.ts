@@ -39,6 +39,7 @@ export const applyDataChanges = (qc: QueryClient, notices: DataChangedNotice[]) 
   }
   if (topics.has("customers")) {
     void qc.invalidateQueries({ queryKey: ["customers"] });
+    void qc.invalidateQueries({ queryKey: ["customer-tiers"] });
     void qc.invalidateQueries({ queryKey: ["customer-stats"] });
     void qc.invalidateQueries({ queryKey: ["pos-customer-index"] });
     void qc.invalidateQueries({ queryKey: ["pos-customer-search"] });
