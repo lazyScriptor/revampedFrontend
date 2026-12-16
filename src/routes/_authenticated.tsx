@@ -78,6 +78,7 @@ import { canOpenStock } from "@/features/retail/stockAccess";
 import PostAddIcon from "@mui/icons-material/PostAdd";
 import NotificationsOutlinedIcon from "@mui/icons-material/NotificationsOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
+import StarOutlineIcon from "@mui/icons-material/StarsOutlined";
 import { useActivityNotCheckedCount } from "@/features/activity/hooks/useActivityHooks";
 import { isNativePhoneApp } from "@/features/phone-assistant/lib/nativeBridge";
 import { PHONE_BAR_HEIGHT, PhoneAppBar } from "@/features/phone-assistant/components/PhoneAppBar";
@@ -379,6 +380,7 @@ function AuthenticatedLayout() {
         { text: "Permissions", label: t("nav.permissions"), path: "/permissions", icon: <SecurityIcon fontSize="small" /> },
         { text: "Phone Assistant", label: t("nav.phoneAssistant"), path: "/settings/phone-assistant", icon: <PhoneAndroidOutlinedIcon fontSize="small" />, requiredPermission: "devices:manage" },
         { text: "Activity & Reasons", label: t("nav.activitySettings"), path: "/settings/activity", icon: <TuneOutlinedIcon fontSize="small" />, requiredPermission: "activity:view" },
+        { text: "Customer Tiers", label: t("nav.customerTiers"), path: "/settings/customers/tiers", icon: <StarOutlineIcon fontSize="small" />, requiredPermission: "config:manage" },
       ],
     },
   ];

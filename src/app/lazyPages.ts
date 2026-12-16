@@ -31,6 +31,9 @@ export const ActivityPage = lazyRouteComponent(
 export const ActivitySettingsPage = lazyRouteComponent(
   () => import("@/features/activity/pages/ActivitySettingsPage"),
 );
+export const CustomerTiersSettingsPage = lazyRouteComponent(
+  () => import("@/features/customers/pages/CustomerTiersSettingsPage"),
+);
 
 // Phone-app pages: they open inside the GearGrid Phone app, not at the counter.
 export const MobileSignPage = lazyRouteComponent(
@@ -103,6 +106,7 @@ const BACKGROUND_ORDER = [
   PhoneAssistantSettingsPage,
   ActivityPage,
   ActivitySettingsPage,
+  CustomerTiersSettingsPage,
 ];
 
 /**
