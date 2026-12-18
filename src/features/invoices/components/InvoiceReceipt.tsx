@@ -197,8 +197,10 @@ export const fmtPaymentWhen = (dateStr: string | null | undefined) => {
     .toLocaleTimeString("en-US", { timeZone: "Asia/Colombo", hour: "numeric", minute: "2-digit", hour12: true })
     .replace(" ", "")
     .toLowerCase();
-  // A date-only payment (back-dated) is stored at midnight: show just the day, not "12:00am".
-  return time === "12:00am" ? day : `${day} ${time}`;
+  // A date-only payment (back-dated before times could be entered) is stored at midnight, either
+  // shop time or UTC (= 5:30am here): show just the day, not a made-up time.
+  const utcMidnight = d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0;
+  return time === "12:00am" || utcMidnight ? day : `${day} ${time}`;
 };
 
 const fmtDateTime = (dateStr: string | null | undefined) => {

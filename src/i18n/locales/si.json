@@ -5681,7 +5681,8 @@
         "lateFeeLessThanToday": "ප්‍රමාද ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",
         "extraDaysLessThanToday": "අමතර දින ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",
         "extraDayQuickOne": "දින {{n}} = රු. {{amount}}",
-        "extraDayQuickMany": "දින {{n}} = රු. {{amount}}"
+        "extraDayQuickMany": "දින {{n}} = රු. {{amount}}",
+        "paymentTime": "වේලාව"
     },
     "settlement": {
         "title": "පාරිභෝගික පියවීම",

@@ -115,6 +115,18 @@ interface ManageFinancialPanelProps {
 // Right pane of Manage Orders: where the money is settled and the invoice is closed.
 // One calm surface, one primary action at a time. Returning the last item never closes the
 // invoice — staff press "Complete invoice" once refunds / discounts / balances are settled.
+
+/** "HH:MM" of the current local time. */
+const nowTimeStr = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+/** A back-dated payment's moment as an ISO string, from the chosen day and time (browser local = shop time). */
+export const paymentMoment = (ymd: string, hhmm: string) => {
+  const d = new Date(`${ymd}T${/^\d{2}:\d{2}$/.test(hhmm) ? hhmm : "12:00"}:00`);
+  return Number.isNaN(d.getTime()) ? ymd : d.toISOString();
+};
+
 export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggleCollapse, onInvoiceDeleted }: ManageFinancialPanelProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -128,6 +140,8 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("Cash");
   const [paymentDate, setPaymentDate] = useState(todayLocalStr());
+  // Time of a back-dated payment (HH:MM, shop time). Defaults to the current clock time.
+  const [paymentTime, setPaymentTime] = useState(nowTimeStr());
   const [paymentReason, setPaymentReason] = useState<ReasonValue | null>(null);
   const [editing, setEditing] = useState<null | "discount" | "transport">(null);
   const [feeDraft, setFeeDraft] = useState("");
@@ -155,6 +169,7 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
     setEditing(null);
     setDiscountReason(null);
     setPaymentDate(todayLocalStr());
+    setPaymentTime(nowTimeStr());
     setPaymentReason(null);
     setMode(refundDueNow ? "refund" : "collect");
     setConfirmOpen(false);
@@ -249,7 +264,9 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
           amount: value,
           method,
           is_refund: mode === "refund",
-          ...(mode === "collect" && paymentDate !== todayStr ? { payment_date: paymentDate } : {}),
+          // A back-dated payment is sent with its time, so the bill prints "16 Dec 3:15pm" (a date
+          // alone was stored as midnight UTC and printed as 5:30am).
+          ...(mode === "collect" && paymentDate !== todayStr ? { payment_date: paymentMoment(paymentDate, paymentTime) } : {}),
           ...(isPaymentBackdated && paymentReason ? { date_reason: paymentReason } : {}),
           ...(mode === "refund" && paymentReason ? { refund_reason: paymentReason } : {}),
         },
@@ -259,6 +276,7 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
           showToast(mode === "refund" ? t("invoices.ManageInvoiceViews.refundIssued") : t("invoices.ManageInvoiceViews.paymentRecorded"), "success");
           setAmount("");
           setPaymentDate(todayStr);
+          setPaymentTime(nowTimeStr());
           setPaymentReason(null);
         },
         onError: (e: any) => showToast(e?.message || t("errors.unexpected"), "error"),
@@ -534,7 +552,7 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
               ))}
             </Box>
             {mode === "collect" && (
-              <Box sx={{ mb: 1.25 }}>
+              <Box sx={{ mb: 1.25, display: "flex", gap: 1 }}>
                 <TextField
                   type="date"
                   size="small"
@@ -554,6 +572,22 @@ export function ManageFinancialPanel({ invoice, showToast, isCollapsed, onToggle
                     },
                   }}
                 />
+                {paymentDate !== todayStr && (
+                  <TextField
+                    type="time"
+                    size="small"
+                    label={t("reasons.paymentTime")}
+                    value={paymentTime}
+                    onChange={(e) => {
+                      if (e.target.value) setPaymentTime(e.target.value);
+                    }}
+                    sx={{ width: 132, flexShrink: 0 }}
+                    slotProps={{
+                      inputLabel: { shrink: true },
+                      htmlInput: { step: 60, "aria-label": t("reasons.paymentTime"), style: num },
+                    }}
+                  />
+                )}
               </Box>
             )}
             {paymentNeedsReason && (

@@ -5681,7 +5681,8 @@
         "lateFeeLessThanToday": "Late fee Rs {{amount}} less than today",
         "extraDaysLessThanToday": "Extra days Rs {{amount}} less than today",
         "extraDayQuickOne": "{{n}} day = Rs {{amount}}",
-        "extraDayQuickMany": "{{n}} days = Rs {{amount}}"
+        "extraDayQuickMany": "{{n}} days = Rs {{amount}}",
+        "paymentTime": "Time"
     },
     "settlement": {
         "title": "Customer settlement",
