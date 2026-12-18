@@ -187,6 +187,20 @@ const fmtDate = (dateStr: string | null | undefined) => {
   }
 };
 
+/** Short payment time for the bill: "18 Dec 2:30 pm" (shop time, no year). Empty when unknown. */
+export const fmtPaymentWhen = (dateStr: string | null | undefined) => {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "";
+  const day = d.toLocaleDateString("en-GB", { timeZone: "Asia/Colombo", day: "numeric", month: "short" });
+  const time = d
+    .toLocaleTimeString("en-US", { timeZone: "Asia/Colombo", hour: "numeric", minute: "2-digit", hour12: true })
+    .replace(" ", "")
+    .toLowerCase();
+  // A date-only payment (back-dated) is stored at midnight: show just the day, not "12:00am".
+  return time === "12:00am" ? day : `${day} ${time}`;
+};
+
 const fmtDateTime = (dateStr: string | null | undefined) => {
   if (!dateStr) return new Date().toLocaleString();
   try {
@@ -697,7 +711,7 @@ export const InvoiceReceipt = ({
                   label: t.advanceDeposit,
                   amount: advance,
                   method: t.methodCashWallet,
-                  date: new Date().toISOString(),
+                  // An estimate's advance is not paid yet: no payment time on the slip.
                 },
               ]
             : [],
@@ -1371,7 +1385,7 @@ export const InvoiceReceipt = ({
                 }}
               >
                 <span>
-                  {p.label} ({p.method}):
+                  {p.label} ({p.method}){p.date && fmtPaymentWhen(p.date) ? ` ${fmtPaymentWhen(p.date)}` : ""}:
                 </span>
                 <span style={{ fontWeight: 600 }}>-{fmtMoney(p.amount, currencyCode)}</span>
               </div>
@@ -1724,7 +1738,7 @@ function MinimalReceiptBody({
       <div style={{ marginTop: hasExtras ? "2px" : 0 }}>{row(t.mTotal, fmtMoney(n.grandTotal, currency), { strong: true, size: big })}</div>
       {n.payments.map((p, i) => (
         <div key={i} style={{ fontSize: small }}>
-          {row(`${p.label} · ${p.method}`, fmtMoney(p.amount, currency))}
+          {row(`${p.label} · ${p.method}${p.date && fmtPaymentWhen(p.date) ? ` · ${fmtPaymentWhen(p.date)}` : ""}`, fmtMoney(p.amount, currency))}
         </div>
       ))}
       {n.payments.length > 1 && row(t.mPaid, fmtMoney(n.totalPaid, currency))}
