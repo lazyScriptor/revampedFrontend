@@ -89,7 +89,7 @@ describe("ManageFinancialPanel", () => {
     expect(screen.getByRole("button", { name: "Refund" })).toHaveAttribute("aria-pressed", "true"); // preselected
     fireEvent.click(screen.getByText("Fill Rs. 2,000"));
     fireEvent.click(screen.getByText("Deposit refund"));
-    fireEvent.click(screen.getByRole("button", { name: "Refund Rs. 2,000" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give back Rs. 2,000" }));
     expect(pay).toHaveBeenCalledWith(
       { id: 42, data: { amount: 2000, method: "Cash", is_refund: true, refund_reason: { key: "deposit_refund", note: "" } } },
       expect.any(Object),
@@ -102,7 +102,7 @@ describe("ManageFinancialPanel", () => {
     expect(completeBtn()).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "6000" } });
     fireEvent.click(screen.getByText("Bank transfer"));
-    fireEvent.click(screen.getByRole("button", { name: "Collect Rs. 6,000" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take Rs. 6,000" }));
     expect(pay).toHaveBeenCalledWith({ id: 42, data: { amount: 6000, method: "Transfer", is_refund: false } }, expect.any(Object));
   });
 
