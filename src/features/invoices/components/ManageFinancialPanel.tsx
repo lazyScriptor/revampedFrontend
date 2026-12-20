@@ -4,7 +4,7 @@ import { invoiceTotals } from "../lib/invoiceTotals";
 import { todayLocalStr } from "@/lib/dates";
 import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
-import { useInvoiceActivity, useVoidPayment } from "@/features/activity/hooks/useActivityHooks";
+import { useActivitySettings, useInvoiceActivity, useVoidPayment } from "@/features/activity/hooks/useActivityHooks";
 import {
   alpha,
   Box,
@@ -54,6 +54,7 @@ import { InlineMoneyLedger, buildMoneyLedgerEntries } from "./visual/InlineMoney
 import { BillActivityButton } from "./visual/BillActivityButton";
 import { CloseInvoiceCard } from "./visual/CloseInvoiceCard";
 import { formatCustomerDisplayName, resolveHeldDocument } from "./visual/heldDocument";
+import { resolveReasonLabel } from "./visual/reasonLabel";
 
 const MONO = "'JetBrains Mono', monospace";
 const rs = (n: number) => `Rs. ${Number(n || 0).toLocaleString()}`;
@@ -86,8 +87,9 @@ export function ManageFinancialPanel({
   onToggleCollapse,
   onInvoiceDeleted,
 }: ManageFinancialPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const { data: activitySettings } = useActivitySettings();
   const paymentMutation = useAddPayment();
   const vaultMutation = useToggleVault();
   const feesMutation = useUpdateFees();
@@ -371,9 +373,16 @@ export function ManageFinancialPanel({
         : 0;
 
   const discountEditNeedsReason = editing === "discount" && (Number(feeDraft) > 0 || Number(feeDraft) !== discount);
+  const resolvedDiscountReasonLabel = resolveReasonLabel(
+    invoice.discount_reason_key,
+    "discount",
+    activitySettings,
+    i18n.language,
+    invoice.discount_reason_label,
+  );
   const discountReasonText =
-    discount > 0 && (invoice.discount_reason_label || invoice.discount_reason_key)
-      ? `${t("reasons.reasonLabel")}: ${invoice.discount_reason_label || invoice.discount_reason_key}${invoice.discount_reason_note ? ` — ${invoice.discount_reason_note}` : ""}`
+    discount > 0 && resolvedDiscountReasonLabel
+      ? `${t("reasons.reasonLabel")}: ${resolvedDiscountReasonLabel}${invoice.discount_reason_note ? ` — ${invoice.discount_reason_note}` : ""}`
       : null;
 
   const ledgerEntries = buildMoneyLedgerEntries(invoice, t, isCompleted);

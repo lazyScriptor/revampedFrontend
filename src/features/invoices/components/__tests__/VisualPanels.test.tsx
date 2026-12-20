@@ -336,4 +336,72 @@ describe("Collect vs Refund modes, checklist, inline ledger, print count, and ac
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Discount Rs 200 given by Kasun")).toBeInTheDocument();
   });
+
+  it("shows Paid vs Total progress bar label and ratio in EN and SI, with composition bar below", async () => {
+    const { unmount } = wrap(
+      <ManageFinancialPanel
+        invoice={realBills.rentalOwingNic}
+        showToast={showToast}
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("paid-progress-label")).toHaveTextContent("Paid Rs. 2,000 of Rs. 6,500");
+    expect(screen.getByTestId("paid-progress-bar")).toHaveAttribute("aria-valuenow", "31");
+    expect(screen.getByTestId("bill-composition-bar")).toBeInTheDocument();
+    unmount();
+
+    await i18n.changeLanguage("si");
+    wrap(
+      <ManageFinancialPanel
+        invoice={realBills.rentalOwingNic}
+        showToast={showToast}
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId("paid-progress-label")).toHaveTextContent("ගෙවා ඇත Rs. 2,000 / Rs. 6,500");
+  });
+
+  it("renders human-readable discount reason labels in EN and SI instead of raw keys", async () => {
+    // Bill 5 has discount_reason_key = "regular_customer"
+    const { unmount } = wrap(
+      <ManageFinancialPanel
+        invoice={realBills.readyToCompleteLegacyId}
+        showToast={showToast}
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Regular customer/)).toBeInTheDocument();
+    expect(screen.queryByText(/regular_customer/)).not.toBeInTheDocument();
+    unmount();
+
+    // Bill 4 has discount_reason_key = "early_return"
+    const r2 = wrap(
+      <ManageFinancialPanel
+        invoice={realBills.refundDueNoneKept}
+        showToast={showToast}
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+      />,
+    );
+    expect(within(screen.getByTestId("bill-paper-summary")).getByText(/Returned early/)).toBeInTheDocument();
+    expect(screen.queryByText(/early_return/)).not.toBeInTheDocument();
+    r2.unmount();
+
+    // Sinhala labels
+    await i18n.changeLanguage("si");
+    wrap(
+      <ManageFinancialPanel
+        invoice={realBills.readyToCompleteLegacyId}
+        showToast={showToast}
+        isCollapsed={false}
+        onToggleCollapse={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/නිත්‍ය පාරිභෝගිකයා/)).toBeInTheDocument();
+    expect(screen.queryByText(/regular_customer/)).not.toBeInTheDocument();
+  });
 });

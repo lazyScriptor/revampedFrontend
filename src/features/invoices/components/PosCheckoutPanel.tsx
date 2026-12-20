@@ -23,11 +23,13 @@ import { selectSaleLines, selectSaleSubtotal, usePosCartStore } from "../store/p
 import { SaleCheckoutSection, type SaleSubmitParams } from "@/features/retail/pos/SaleCheckoutSection";
 import { mixedCartTotals, suggestedMixedPayment } from "../lib/mixedBill";
 import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
+import { useActivitySettings } from "@/features/activity/hooks/useActivityHooks";
 import type { ReasonValue } from "@/features/activity/types";
 import { BillPaperSummary } from "./visual/BillPaperSummary";
 import { HeldDocumentCard, HeldDocumentPicker } from "./visual/HeldDocumentCard";
 import { PaymentMethodTiles } from "./visual/PaymentMethodTiles";
 import { formatCustomerDisplayName, type HeldDocumentType } from "./visual/heldDocument";
+import { resolveReasonLabel } from "./visual/reasonLabel";
 
 const MONO = "'JetBrains Mono', monospace";
 const NUM = { fontFamily: MONO, fontVariantNumeric: "tabular-nums" } as const;
@@ -67,8 +69,9 @@ export function PosCheckoutPanel({
   heldDocumentType: controlledDocType,
   onHeldDocumentTypeChange,
 }: PosCheckoutPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const { data: activitySettings } = useActivitySettings();
   const retailEnabled = useRetailEnabled();
   const allStoreLines = usePosCartStore((s) => s.lines);
   const storeDocType = usePosCartStore((s) => s.heldDocumentType);
@@ -167,6 +170,13 @@ export function PosCheckoutPanel({
       saleLines.some((l) => l.tracking === "serial" && (l.serials?.length ?? 0) !== Math.max(1, Math.round(l.base_qty))));
   const discountReason = fees.discount_reason ?? null;
   const discountNeedsReason = fees.discount > 0 && !isReasonValid(discountReason, true);
+  const resolvedCheckoutDiscountLabel = discountReason?.key
+    ? resolveReasonLabel(discountReason.key, "discount", activitySettings, i18n.language)
+    : "";
+  const checkoutDiscountReasonText =
+    fees.discount > 0 && resolvedCheckoutDiscountLabel
+      ? `${t("reasons.reasonLabel")}: ${resolvedCheckoutDiscountLabel}${discountReason?.note ? ` — ${discountReason.note}` : ""}`
+      : null;
   const canDispatch =
     !!selectedCustomer &&
     !(isMixed && selectedCustomer.is_walk_in) &&
@@ -319,6 +329,7 @@ export function PosCheckoutPanel({
               subtotalLabel={t("invoices.PosCheckoutPanel.subtotalItems", { cartItemsCount: cartItems.length })}
               transport={fees.transport}
               discount={fees.discount}
+              discountReasonText={checkoutDiscountReasonText}
               total={grandTotal}
               paid={fees.advance}
               balanceState={balanceState}
