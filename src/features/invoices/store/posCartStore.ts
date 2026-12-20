@@ -3,6 +3,7 @@ import type { SetStateAction } from "react";
 import { addDaysLocal } from "@/lib/dates";
 import { calculateLineMath, type CartItem } from "../components/PosLedgerPanel";
 import type { CatalogProduct, CatalogUnit, SerialCapture, Tracking } from "@/features/retail/api/catalog.types";
+import type { HeldDocumentType } from "../components/visual/heldDocument";
 import type { OutOfStockItem, PriceChangeItem } from "@/features/retail/api/pos.api";
 import {
   computeSaleLineTotal,
@@ -106,6 +107,8 @@ export interface PosCartState {
   fees: CartFees;
   /** Optional bill date/time (local "YYYY-MM-DDTHH:mm"); null means dated now. */
   billDate: string | null;
+  /** Identity document held by the shop for a new rental (null = nothing kept). */
+  heldDocumentType: HeldDocumentType;
   jobSite: string;
   customerPo: string;
   idempotencyKey: string;
@@ -134,6 +137,7 @@ export interface PosCartState {
   removeSaleLine: (cartId: string) => void;
   setFees: (action: SetStateAction<any>) => void;
   setBillDate: (v: string | null) => void;
+  setHeldDocumentType: (v: HeldDocumentType) => void;
   setJobSite: (v: string) => void;
   setCustomerPo: (v: string) => void;
   setBillDiscountApprovalToken: (token: string | null) => void;
@@ -159,6 +163,7 @@ export const usePosCartStore = create<PosCartState>((set) => ({
   lines: [],
   fees: EMPTY_FEES,
   billDate: null,
+  heldDocumentType: "nic",
   jobSite: "",
   customerPo: "",
   idempotencyKey: newIdempotencyKey(),
@@ -257,6 +262,7 @@ export const usePosCartStore = create<PosCartState>((set) => ({
     })),
   setFees: (action) => set((s) => ({ fees: resolve(action, s.fees) })),
   setBillDate: (billDate) => set({ billDate }),
+  setHeldDocumentType: (heldDocumentType) => set({ heldDocumentType }),
   setJobSite: (jobSite) => set({ jobSite }),
   setCustomerPo: (customerPo) => set({ customerPo }),
   setBillDiscountApprovalToken: (billDiscountApprovalToken) => set({ billDiscountApprovalToken }),
@@ -336,6 +342,7 @@ export const usePosCartStore = create<PosCartState>((set) => ({
       lines: [],
       fees: { ...EMPTY_FEES },
       billDate: null,
+      heldDocumentType: "nic",
       jobSite: "",
       customerPo: "",
       billDiscountApprovalToken: null,
@@ -350,6 +357,7 @@ export const usePosCartStore = create<PosCartState>((set) => ({
       lines: [],
       fees: { ...EMPTY_FEES },
       billDate: null,
+      heldDocumentType: "nic",
       jobSite: "",
       customerPo: "",
       billDiscountApprovalToken: null,

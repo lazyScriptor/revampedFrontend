@@ -246,6 +246,7 @@ export function buildMixedInvoicePayload(opts: {
   customerPo?: string;
   issuedDateIso?: string | null;
   billDiscountApprovalToken?: string | null;
+  heldDocumentType?: "nic" | "driving_licence" | "passport" | null;
 }) {
   const base = buildSaleInvoicePayload({
     customerId: opts.customerId,
@@ -264,5 +265,6 @@ export function buildMixedInvoicePayload(opts: {
     ...rest,
     items: opts.rentalItems,
     borrowed_on_behalf_of_customer_id: opts.onBehalfCustomerId ?? null,
+    ...(opts.heldDocumentType !== undefined ? { held_document_type: opts.heldDocumentType } : {}),
   };
 }

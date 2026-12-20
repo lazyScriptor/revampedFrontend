@@ -131,6 +131,8 @@ export default function InvoicesRoute() {
   // Optional bill date/time (local "YYYY-MM-DDTHH:mm"); null means the bill is dated now.
   const billDate = usePosCartStore((s) => s.billDate);
   const setBillDate = usePosCartStore((s) => s.setBillDate);
+  const heldDocumentType = usePosCartStore((s) => s.heldDocumentType);
+  const setHeldDocumentType = usePosCartStore((s) => s.setHeldDocumentType);
   const billDateIso = billDate ? new Date(billDate).toISOString() : null;
   const applyBillDateToLines = usePosCartStore((s) => s.applyBillDateToLines);
   const clearCart = usePosCartStore((s) => s.clearCart);
@@ -238,6 +240,7 @@ export default function InvoicesRoute() {
         borrowed_on_behalf_of_customer_id: onBehalfOfCustomer?.customer_id ?? null,
         items: cartItems,
         fees: fees,
+        held_document_type: heldDocumentType,
         ...(fees.discount > 0 && fees.discount_reason ? { discount_reason: fees.discount_reason } : {}),
         ...(billDateIso ? { issued_date: billDateIso } : {}),
       });
@@ -254,7 +257,8 @@ export default function InvoicesRoute() {
         transport_fee: fees.transport,
         discount_amount: fees.discount,
         advance_paid: fees.advance,
-        id_card_status: 1,
+        id_card_status: backendInv.id_card_status ?? (heldDocumentType ? 1 : 0),
+        held_document_type: backendInv.held_document_type ?? heldDocumentType,
         status: "Active",
         Customer: selectedCustomer,
         OnBehalfOfCustomer: onBehalfOfCustomer,
@@ -356,6 +360,7 @@ export default function InvoicesRoute() {
         customerPo: st.customerPo,
         issuedDateIso: issuedIso,
         billDiscountApprovalToken: st.billDiscountApprovalToken,
+        heldDocumentType: st.heldDocumentType,
       });
       const serverInv = await postSaleInvoice(payload, st.idempotencyKey);
 
@@ -370,7 +375,8 @@ export default function InvoicesRoute() {
         transport_fee: serverInv?.transport_fee ?? totals.transport,
         discount_amount: serverInv?.discount_amount ?? totals.discount,
         advance_paid: serverInv?.advance_paid ?? st.fees.advance,
-        id_card_status: serverInv?.id_card_status ?? 1,
+        id_card_status: serverInv?.id_card_status ?? (st.heldDocumentType ? 1 : 0),
+        held_document_type: serverInv?.held_document_type ?? st.heldDocumentType,
         job_site: serverInv?.job_site ?? (st.jobSite.trim() || null),
         customer_po: serverInv?.customer_po ?? (st.customerPo.trim() || null),
         status: serverInv?.status || "Active",
@@ -794,15 +800,15 @@ export default function InvoicesRoute() {
         width: { xs: "100%", lg: "auto" },
         display: "flex",
         flexDirection: "column",
-        border: `1px solid ${theme.palette.mode === "dark" ? "#1e293b" : "#1e293b"}`,
+        border: `1px solid ${(theme.palette as any).border?.subtle || theme.palette.divider}`,
         borderRadius: 3,
-        bgcolor: "#0f172a",
+        bgcolor: "background.paper",
         transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
         overflow: "hidden",
         height: "100%",
         minHeight: 0,
         maxHeight: "100%",
-        boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.2)",
+        boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.05)",
       }}
     >
       {posMode === "dispatch" ? (
@@ -820,9 +826,11 @@ export default function InvoicesRoute() {
           billDate={billDate}
           onBillDateChange={setBillDate}
           onApplyBillDateToLines={applyBillDateToLines}
+          heldDocumentType={heldDocumentType}
+          onHeldDocumentTypeChange={setHeldDocumentType}
         />
       ) : (
-        <LockWhileLoading locked={isInvoicePreview} loading={isInvoiceFetching} dark>
+        <LockWhileLoading locked={isInvoicePreview} loading={isInvoiceFetching}>
           <ManageFinancialPanel
             invoice={activeInvoice}
             showToast={showToast}

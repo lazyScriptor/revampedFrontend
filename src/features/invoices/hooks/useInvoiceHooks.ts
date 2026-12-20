@@ -160,6 +160,7 @@ export const useToggleVault = () => {
                 return {
                     ...old,
                     id_card_status: nextStatus,
+                    document_returned_at: nextStatus ? null : new Date().toISOString(),
                     Customer: old.Customer
                         ? { ...old.Customer, is_id_retained_currently: Boolean(nextStatus) }
                         : old.Customer,
