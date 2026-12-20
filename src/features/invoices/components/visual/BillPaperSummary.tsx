@@ -151,21 +151,32 @@ export function BillPaperSummary({
         ? theme.palette.warning.dark
         : theme.palette.success.dark;
 
-  // Stacked proportional breakdown bar (gross charges before discount, plus discount bite indicator)
   const rentPart = mixed ? Math.max(0, rent) : Math.max(0, subTotal);
   const itemsPart = mixed ? Math.max(0, items) : 0;
   const transportPart = Math.max(0, transport);
   const latePart = Math.max(0, lateFees);
   const discountPart = Math.max(0, discount);
-  const gross = Math.max(1, rentPart + itemsPart + transportPart + latePart);
+  const gross = rentPart + itemsPart + transportPart + latePart;
+  const safeGross = Math.max(1, gross);
 
   const segments = [
-    { key: "rent" as const, amount: rentPart, color: theme.palette.primary.main },
-    ...(itemsPart > 0 ? [{ key: "items" as const, amount: itemsPart, color: theme.palette.info.main }] : []),
-    ...(transportPart > 0 ? [{ key: "transport" as const, amount: transportPart, color: theme.palette.text.secondary }] : []),
-    ...(latePart > 0 ? [{ key: "late" as const, amount: latePart, color: theme.palette.error.main }] : []),
+    ...(rentPart > 0
+      ? [{ key: "rent" as const, label: mixed ? t("retail.pos.groupRent") : t("invoices.VisualPanel.compRent"), amount: rentPart, color: theme.palette.primary.main }]
+      : []),
+    ...(itemsPart > 0
+      ? [{ key: "items" as const, label: t("retail.pos.groupItems"), amount: itemsPart, color: theme.palette.info.main }]
+      : []),
+    ...(transportPart > 0
+      ? [{ key: "transport" as const, label: t("invoices.transport"), amount: transportPart, color: theme.palette.text.secondary }]
+      : []),
+    ...(latePart > 0
+      ? [{ key: "late" as const, label: t("invoices.VisualPanel.compLate"), amount: latePart, color: theme.palette.error.main }]
+      : []),
   ];
-  const discountPct = Math.min(45, (discountPart / gross) * 100);
+  const discountPct = Math.min(45, (discountPart / safeGross) * 100);
+  const paidBarColor = isSettled || balanceState === "refund" ? theme.palette.success.main : theme.palette.primary.main;
+  const paidPctDisplay = total > 0 ? Math.round(fillLevel * 100) : 0;
+  const rsShort = (n: number) => `Rs. ${Math.max(0, Number(n || 0)).toLocaleString()}`;
 
   const highlightSx = (seg: HighlightSegment) =>
     highlighted && highlighted === seg
@@ -461,51 +472,69 @@ export function BillPaperSummary({
             </Box>
           </Box>
 
-          {/* Proportional stacked bar: Rent -> + Transport -> - Discount -> + Late */}
-          <Box sx={{ mb: 1.75 }} aria-hidden>
+          {/* Paid vs Total progress bar — unmistakably shows how much of the bill is paid */}
+          <Box sx={{ mb: 1.75 }} data-testid="paid-progress-section">
             <Box
+              role="progressbar"
+              aria-valuenow={paidPctDisplay}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={t("invoices.VisualPanel.paidOfTotal", {
+                paid: rsShort(paid),
+                total: rsShort(total),
+              })}
+              data-testid="paid-progress-bar"
               sx={{
                 position: "relative",
                 height: 10,
-                borderRadius: "6px",
+                borderRadius: "999px",
                 overflow: "hidden",
-                bgcolor: alpha(theme.palette.text.primary, 0.08),
-                display: "flex",
+                bgcolor: alpha(theme.palette.text.primary, dark ? 0.16 : 0.1),
               }}
             >
-              {segments.map((seg) => {
-                const pct = (seg.amount / gross) * 100;
-                const active = highlighted === seg.key;
-                return (
-                  <Box
-                    key={seg.key}
-                    sx={{
-                      width: `${pct}%`,
-                      height: "100%",
-                      bgcolor: seg.color,
-                      opacity: highlighted && !active ? 0.35 : 1,
-                      transformOrigin: "left",
-                      transition: reduced ? "none" : `opacity 200ms, transform 380ms ${EASE}`,
-                    }}
-                  />
-                );
-              })}
-              {/* Discount bite taken out from the right end of the bar */}
-              {discountPart > 0 && (
-                <Box
-                  sx={{
-                    position: "absolute",
-                    right: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: `${discountPct}%`,
-                    bgcolor: theme.palette.success.main,
-                    borderLeft: `2px dashed ${theme.palette.background.paper}`,
-                    opacity: highlighted && highlighted !== "discount" ? 0.35 : 0.9,
-                    transition: reduced ? "none" : `opacity 200ms, transform 380ms ${EASE}`,
-                  }}
-                />
-              )}
+              <Box
+                data-testid="paid-progress-fill"
+                data-ratio={Math.round(fillLevel * 1000) / 1000}
+                sx={{
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: "999px",
+                  bgcolor: paidBarColor,
+                  transformOrigin: "left",
+                  transform: `scaleX(${fillLevel})`,
+                  transition: reduced ? "none" : `transform 0.5s ${EASE}, background-color 0.3s linear`,
+                }}
+              />
+            </Box>
+            <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1, mt: 0.5 }}>
+              <Typography
+                data-testid="paid-progress-label"
+                sx={{
+                  fontSize: "12.5px",
+                  fontWeight: 600,
+                  color: "text.secondary",
+                  fontVariantNumeric: "tabular-nums",
+                  lineHeight: 1.4,
+                }}
+              >
+                {t("invoices.VisualPanel.paidOfTotal", {
+                  paid: rsShort(paid),
+                  total: rsShort(total),
+                })}
+              </Typography>
+              <Typography
+                component="span"
+                sx={{
+                  fontSize: "12.5px",
+                  fontWeight: 700,
+                  color: isSettled || balanceState === "refund" ? "success.dark" : "text.secondary",
+                  fontFamily: MONO,
+                  fontVariantNumeric: "tabular-nums",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {paidPctDisplay}%
+              </Typography>
             </Box>
           </Box>
 
@@ -636,6 +665,81 @@ export function BillPaperSummary({
                 <AnimatedAmount value={paid} />
               </Box>
             </Box>
+
+            {/* Bill composition ("made of") bar + compact legend — placed cleanly below breakdown rows */}
+            {gross > 0 && (segments.length > 1 || discountPart > 0) && (
+              <Box data-testid="bill-composition-bar" sx={{ mt: 1, pt: 1, borderTop: `1px solid ${alpha(theme.palette.text.primary, 0.08)}` }}>
+                <Box
+                  aria-hidden
+                  sx={{
+                    position: "relative",
+                    height: 6,
+                    borderRadius: "4px",
+                    overflow: "hidden",
+                    bgcolor: alpha(theme.palette.text.primary, 0.08),
+                    display: "flex",
+                  }}
+                >
+                  {segments.map((seg) => {
+                    const pct = (seg.amount / safeGross) * 100;
+                    const active = highlighted === seg.key;
+                    return (
+                      <Box
+                        key={seg.key}
+                        sx={{
+                          width: `${pct}%`,
+                          height: "100%",
+                          bgcolor: seg.color,
+                          opacity: highlighted && !active ? 0.35 : 1,
+                          transition: reduced ? "none" : `opacity 200ms`,
+                        }}
+                      />
+                    );
+                  })}
+                  {discountPart > 0 && (
+                    <Box
+                      sx={{
+                        position: "absolute",
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: `${discountPct}%`,
+                        bgcolor: theme.palette.success.main,
+                        borderLeft: `2px dashed ${theme.palette.background.paper}`,
+                        opacity: highlighted && highlighted !== "discount" ? 0.35 : 0.9,
+                      }}
+                    />
+                  )}
+                </Box>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.25, mt: 0.75 }}>
+                  {segments.map((seg) => {
+                    const segPct = Math.round((seg.amount / safeGross) * 100);
+                    return (
+                      <Box key={seg.key} sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                        <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: seg.color, flexShrink: 0 }} />
+                        <Typography
+                          component="span"
+                          sx={{ fontSize: "12.5px", color: "text.secondary", fontWeight: 600, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}
+                        >
+                          {seg.label} {segPct}%
+                        </Typography>
+                      </Box>
+                    );
+                  })}
+                  {discountPart > 0 && (
+                    <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                      <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "success.main", flexShrink: 0 }} />
+                      <Typography
+                        component="span"
+                        sx={{ fontSize: "12.5px", color: "success.dark", fontWeight: 600, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}
+                      >
+                        {t("common.discount")} −{Math.round((discountPart / safeGross) * 100)}%
+                      </Typography>
+                    </Box>
+                  )}
+                </Box>
+              </Box>
+            )}
           </Box>
         </Box>
 

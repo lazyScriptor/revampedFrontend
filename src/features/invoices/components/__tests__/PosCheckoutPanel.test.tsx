@@ -69,7 +69,7 @@ describe("PosCheckoutPanel Component Tests", () => {
     );
 
     expect(screen.getByText(/Grand Total/i)).toBeInTheDocument();
-    expect(screen.getByText(/Rs. 6,300/i)).toBeInTheDocument();
+    expect(screen.getByTestId("checkout-total")).toHaveTextContent(/Rs\. 6,300/i);
   });
 
   it("applies client wallet balance when 'Apply Wallet' is clicked", () => {
