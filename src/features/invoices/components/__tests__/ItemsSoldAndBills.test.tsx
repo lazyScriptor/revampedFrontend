@@ -9,6 +9,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 const listSpy = vi.fn();
 vi.mock("../../hooks/useInvoiceHooks", () => ({
   useInvoiceSearch: () => ({ data: [], isLoading: false }),
+  useInvoiceDetails: () => ({ data: undefined, isError: false }),
   useInvoiceList: (...args: any[]) => {
     listSpy(...args);
     return {
@@ -54,6 +55,7 @@ import { InvoiceReceipt } from "../InvoiceReceipt";
 
 const saleInvoice = {
   invoice_id: 501,
+  print_count: 0,
   status: "Completed",
   bill_kind: "sale",
   job_site: "Maharagama Site",
@@ -145,7 +147,7 @@ describe("Bills: Items sold, Sale chip, bill_kind filter, and safe receipt", () 
     renderWithQuery(qc, <ReadOnlyInvoiceModal open={true} onClose={vi.fn()} invoice={saleInvoice} />);
     expect(screen.getByText("Sale")).toBeTruthy();
     expect(screen.getByTestId("items-sold-section")).toBeTruthy();
-    expect(screen.getAllByText("Rs. 1,500").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("1,500").length).toBeGreaterThanOrEqual(1);
   });
 
   it("InvoiceReceipt renders a sale-only bill without crashing in minimal and classic modes", () => {

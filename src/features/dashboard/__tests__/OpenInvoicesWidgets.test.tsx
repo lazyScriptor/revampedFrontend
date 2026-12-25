@@ -226,6 +226,7 @@ describe("OpenInvoicesWidgets", () => {
   it("ReadOnlyInvoiceModal keeps default behaviour without new props and renders Open invoice & template override with them", () => {
     const invoice = {
       invoice_id: 55,
+      print_count: 0,
       status: "Active",
       issued_date: "2026-11-10T10:00:00Z",
       sub_total: 1000,
@@ -235,21 +236,16 @@ describe("OpenInvoicesWidgets", () => {
       Payments: [],
     };
 
-    const { rerender } = render(
-      <ReadOnlyInvoiceModal open onClose={vi.fn()} invoice={invoice} />,
-    );
+    const client = createTestClient();
+    const { rerender } = renderWithQuery(<ReadOnlyInvoiceModal open onClose={vi.fn()} invoice={invoice} />, client);
     expect(screen.queryByRole("button", { name: /Open invoice/i })).toBeNull();
     expect(screen.getByTestId("whatsapp-btn").getAttribute("data-template")).toBe("receipt");
 
     const onOpen = vi.fn();
     rerender(
-      <ReadOnlyInvoiceModal
-        open
-        onClose={vi.fn()}
-        invoice={invoice}
-        onOpenInvoice={onOpen}
-        whatsAppTemplate="overdue_return"
-      />,
+      <QueryClientProvider client={client}>
+        <ReadOnlyInvoiceModal open onClose={vi.fn()} invoice={invoice} onOpenInvoice={onOpen} whatsAppTemplate="overdue_return" />
+      </QueryClientProvider>,
     );
     const openBtn = screen.getByRole("button", { name: /Open invoice/i });
     fireEvent.click(openBtn);

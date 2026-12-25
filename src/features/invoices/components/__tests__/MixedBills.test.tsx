@@ -41,6 +41,7 @@ const mockInvoices = [
   },
 ];
 vi.mock("../../hooks/useInvoiceHooks", () => ({
+  useInvoiceDetails: () => ({ data: undefined, isError: false }),
   useInvoiceSearch: () => ({ data: [], isLoading: false }),
   useInvoiceList: (...args: any[]) => {
     listSpy(...args);
@@ -101,6 +102,7 @@ import DeletedInvoicesReport from "@/features/reports/invoices/DeletedInvoicesRe
 // Rent 1500 (2 days of a Rs 750 drill) + goods 500 before a Rs 100 bill discount (goods share 50).
 const mixedInvoice = {
   invoice_id: 601,
+  print_count: 0,
   status: "Active",
   bill_kind: "mixed",
   job_site: "Galle Site",
@@ -212,9 +214,9 @@ describe("Manage: a mixed bill", () => {
     expect(screen.getByText("Mixed")).toBeTruthy();
     expect(screen.getByTestId("items-sold-section")).toBeTruthy();
     expect(screen.getByText("Hammer Drill")).toBeTruthy();
-    expect(screen.getByTestId("totals-rent").textContent).toContain("Rs. 1,500");
-    expect(screen.getByTestId("totals-items").textContent).toContain("Rs. 500");
-    expect(screen.getAllByText("Rs. 1,900").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("totals-rent").textContent).toContain("1,500");
+    expect(screen.getByTestId("totals-items").textContent).toContain("500");
+    expect(screen.getAllByText("1,900").length).toBeGreaterThan(0);
   });
 
   it("the return dialog lists the machines and never the sold items", () => {

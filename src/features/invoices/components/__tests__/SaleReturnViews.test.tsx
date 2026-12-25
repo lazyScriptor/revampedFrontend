@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@/i18n";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { ItemsSoldSection } from "../ItemsSoldSection";
@@ -28,6 +29,7 @@ const line = (over: Record<string, any>) => ({
 
 const invoice = (over: Record<string, any> = {}) => ({
   invoice_id: 700,
+  print_count: 0,
   status: "Completed",
   bill_kind: "sale",
   sale_total: 4030,
@@ -46,6 +48,9 @@ const invoice = (over: Record<string, any> = {}) => ({
   ],
   ...over,
 });
+
+const renderBill = (ui: React.ReactElement) =>
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 
 beforeEach(() => {
   useAuthStore.setState({
@@ -80,18 +85,18 @@ describe("bill views after a return", () => {
   it("totals read the server's figures and add a Returned row", () => {
     expect(invoiceTotals(invoice()).returned).toBe(970);
     expect(invoiceTotals(invoice({ returned_total: undefined })).returned).toBe(0);
-    render(<ReadOnlyInvoiceModal open onClose={vi.fn()} invoice={invoice()} />);
-    expect(screen.getByTestId("totals-returned").textContent).toContain("− Rs. 970");
+    renderBill(<ReadOnlyInvoiceModal open onClose={vi.fn()} invoice={invoice()} />);
+    expect(screen.getByTestId("totals-returned").textContent).toContain("−970");
   });
 
   it("writes the SALE_RETURN event in words", () => {
-    render(<ReadOnlyInvoiceModal open onClose={vi.fn()} invoice={invoice()} />);
+    renderBill(<ReadOnlyInvoiceModal open onClose={vi.fn()} invoice={invoice()} />);
     expect(screen.getByText(/Returned 2 items · Rs 1,180 refunded in cash/)).toBeTruthy();
   });
 
   it("closes the read-only modal before the return overlay opens", () => {
     const onClose = vi.fn();
-    render(<ReadOnlyInvoiceModal open onClose={onClose} invoice={invoice()} />);
+    renderBill(<ReadOnlyInvoiceModal open onClose={onClose} invoice={invoice()} />);
     fireEvent.click(screen.getByTestId("return-items-btn"));
     expect(onClose).toHaveBeenCalled();
   });

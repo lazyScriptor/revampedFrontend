@@ -26,7 +26,7 @@ interface Props {
   onBeforeReturn?: () => void;
 }
 
-/** Displays sold hardware / unlisted / sundry items on Manage view and ReadOnlyInvoiceModal. */
+/** Displays sold hardware / unlisted / sundry items on the Manage view. */
 export function ItemsSoldSection({ invoice, hideHeading = false, onBeforeReturn }: Props) {
   const { t } = useTranslation();
   const overlay = useOverlay();
