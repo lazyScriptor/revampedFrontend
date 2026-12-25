@@ -27,7 +27,7 @@ function formatOrdinal(n: number): string {
 }
 
 export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCallCard }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { format } = useDates();
   const day = (value: string, options?: Intl.DateTimeFormatOptions) => format(dayjs(value).format("YYYY-MM-DD"), options);
   const relative = (iso?: string | null) => {
@@ -154,7 +154,7 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
   if (lastCall.outcome === "no_answer" || lastCall.outcome === "unreachable") {
     const triesText =
       lastCall.tries_today && lastCall.tries_today > 1
-        ? ` · ${t("collections.callLine.tryToday", { nth: formatOrdinal(lastCall.tries_today), count: lastCall.tries_today })}`
+        ? ` · ${t("collections.callLine.tryToday", { nth: i18n.language?.startsWith("si") ? lastCall.tries_today : formatOrdinal(lastCall.tries_today) })}`
         : "";
     const label =
       lastCall.outcome === "unreachable"

@@ -5716,7 +5716,7 @@
             "justNow": "දැන්ම",
             "minAgo": "මිනිත්තු {{count}}කට පෙර",
             "hoursAgo": "පැය {{count}}කට පෙර",
-            "tryToday": "අද {{count}} වැනි උත්සාහය",
+            "tryToday": "අද {{nth}} වැනි උත්සාහය",
             "todayAt": "අද {{time}}"
         },
         "filters": {
