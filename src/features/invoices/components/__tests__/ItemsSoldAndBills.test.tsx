@@ -134,12 +134,12 @@ describe("Bills: Items sold, Sale chip, bill_kind filter, and safe receipt", () 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     renderWithQuery(qc, <ManageLedgerPanel invoice={saleInvoice} onOpenReturn={vi.fn()} />);
     expect(screen.getByTestId("items-sold-section")).toBeTruthy();
-    expect(screen.getByText("Items sold")).toBeTruthy();
+    expect(screen.getByText("Goods")).toBeTruthy();
     expect(screen.getByText("SALI Steel Drill Bit 6mm")).toBeTruthy();
     expect(screen.getByText("Black tape")).toBeTruthy();
     expect(screen.getByTestId("sold-unlisted-badge").textContent).toBe("?");
     expect(screen.getByText(/Maharagama Site/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Process Handover/i })).toBeNull();
+    expect(screen.queryByTestId("take-back-btn")).toBeNull();
   });
 
   it("ReadOnlyInvoiceModal shows Sale chip and Items sold section", () => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Box, Typography } from "@mui/material";
+import { Box, ButtonBase, IconButton, Tooltip, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon, METHOD_ICONS, type IconName } from "@/components/ui/pictures";
 import { useActivitySettings } from "@/features/activity/hooks/useActivityHooks";
@@ -87,8 +87,16 @@ export const useKindName = () => {
 
 export const signed = (amount: number) => `${amount < 0 ? "−" : "+"}${rs(Math.abs(amount))}`;
 
-export function Payments({ invoice }: { invoice: any }) {
+export interface PaymentActions {
+  /** Cancel a valid payment. */
+  onCancel?: (row: PaymentRow) => void;
+  /** Bring a cancelled payment back. */
+  onUndo?: (row: PaymentRow) => void;
+}
+
+export function Payments({ invoice, onCancel, onUndo }: { invoice: any } & PaymentActions) {
   const { t, i18n } = useTranslation();
+  const si = i18n.language?.startsWith("si");
   const methodName = useMethodName();
   const kindName = useKindName();
   const when = (v: unknown) => formatWhen(v, i18n.language);
@@ -108,8 +116,25 @@ export function Payments({ invoice }: { invoice: any }) {
             </Box>
             <Meta parts={[when(p.at), p.by && `${p.refund ? t("invoices.billWindow.givenBy") : t("invoices.billWindow.receivedBy")}: ${p.by}`]} />
             {p.enteredAt && <Meta parts={[`${t("invoices.billWindow.entered")} ${when(p.enteredAt)}`]} />}
-            {p.voided && <Meta parts={[<b key="c">{t("invoices.billWindow.cancelled")}</b>, when(p.voidedAt)]} />}
+            {p.voided && (
+              <Meta parts={[<b key="c">{t("invoices.billWindow.cancelled")}</b>, when(p.voidedAt), p.cancelledBy, (si && p.reason.si) || p.reason.en, p.reason.note]} />
+            )}
+            {p.restoredAt && (
+              <Meta parts={[<b key="r">{t("invoices.pay.restored")}</b>, when(p.restoredAt), p.restoredBy && `${t("invoices.pay.approvedBy")}: ${p.restoredBy}`]} />
+            )}
           </Box>
+          {onCancel && !p.voided && p.paymentId && (
+            <Tooltip title={t("invoices.pay.cancelThis")}>
+              <IconButton aria-label={`${t("invoices.pay.cancelThis")} ${signed(p.amount)}`} onClick={() => onCancel(p)} sx={{ width: 44, height: 44, flexShrink: 0 }}>
+                <Icon name="x" size={18} />
+              </IconButton>
+            </Tooltip>
+          )}
+          {onUndo && p.voided && p.paymentId && p.cancelledByPerson && (
+            <ButtonBase focusRipple aria-label={`${t("invoices.pay.undo")} ${signed(p.amount)}`} onClick={() => onUndo(p)} sx={{ minWidth: 44, height: 44, px: "10px", borderRadius: "8px", bgcolor: "surface.muted", color: "text.primary", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+              {t("invoices.pay.undo")}
+            </ButtonBase>
+          )}
         </Box>
       ))}
     </Section>

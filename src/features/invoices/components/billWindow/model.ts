@@ -6,7 +6,11 @@ import { returnTracesOf } from "@/features/invoices/lib/lineTimes";
 import { formatLocalDate, todayLocalStr } from "@/lib/dates";
 
 export const linesOf = (inv: any): any[] => inv?.InvoiceLines || inv?.invoice_lines || inv?.lines || [];
-export const paymentsOf = (inv: any): any[] => inv?.Payments || inv?.payments || [];
+/** Every payment of the bill; cancelled ones (sent beside the valid ones) are marked. */
+export const paymentsOf = (inv: any): any[] => [
+  ...(inv?.Payments || inv?.payments || []),
+  ...(inv?.CancelledPayments || []).map((p: any) => ({ ...p, is_voided: true })),
+];
 export const tracesOf = (inv: any): any[] => inv?.InvoiceTraces || inv?.invoice_traces || inv?.traces || [];
 
 export const personName = (user: any): string =>
@@ -191,7 +195,22 @@ export interface PaymentRow {
   by: string;
   voided: boolean;
   voidedAt: string;
+  paymentId: number | null;
+  /** Cancelled by a person (only these can be brought back). */
+  cancelledByPerson: boolean;
+  /** From the history: why and by whom it was cancelled; who approved bringing it back. */
+  reason: { en: string; si: string; note: string };
+  cancelledBy: string;
+  restoredAt: string;
+  restoredBy: string;
 }
+
+/** The latest cancel / bring-back record of one payment. */
+const paymentTrace = (inv: any, action: string, paymentId: unknown) =>
+  tracesOf(inv)
+    .filter((tr) => actionOf(tr) === action && Number(payloadOf(tr).payment_id) === Number(paymentId))
+    .sort((a, b) => stampOf(traceTime(a)) - stampOf(traceTime(b)))
+    .pop();
 
 export function paymentRows(inv: any): PaymentRow[] {
   return paymentsOf(inv)
@@ -199,6 +218,10 @@ export function paymentRows(inv: any): PaymentRow[] {
       const amount = Number(p.payment_amount) || 0;
       const at = String(p.payment_date || p.createdAt || "");
       const recordedAt = String(p.entered_at || p.createdAt || at);
+      const voided = Boolean(p.is_voided);
+      const cancel = voided ? paymentTrace(inv, "PAYMENT_CANCELLED", p.payment_id) : undefined;
+      const restore = voided ? undefined : paymentTrace(inv, "PAYMENT_RESTORED", p.payment_id);
+      const why = payloadOf(cancel);
       return {
         id: String(p.payment_id ?? `p${i}`),
         amount,
@@ -209,8 +232,14 @@ export function paymentRows(inv: any): PaymentRow[] {
         enteredAt: at && recordedAt && dayOf(at) !== dayOf(recordedAt) ? recordedAt : undefined,
         recordedAt,
         by: personName(p.User) || p.staff_name || "",
-        voided: Boolean(p.is_voided),
+        voided,
         voidedAt: String(p.voided_at || ""),
+        paymentId: Number(p.payment_id) || null,
+        cancelledByPerson: voided && Boolean(p.voided_by_user_id),
+        reason: { en: String(why.reason_label_en || ""), si: String(why.reason_label_si || ""), note: String(why.reason_note || "") },
+        cancelledBy: personName(cancel?.User),
+        restoredAt: restore ? traceTime(restore) : "",
+        restoredBy: String(payloadOf(restore).approved_by_name || ""),
       };
     })
     .sort((a, b) => stampOf(a.at) - stampOf(b.at));
@@ -243,7 +272,8 @@ export function documentFacts(inv: any): DocumentFacts {
 
 // ── History ─────────────────────────────────────────────────────────────────
 
-export type HistoryKind = "given" | "back" | "payment" | "cancelled" | "docBack" | "docKept" | "done" | "reopened" | "fees" | "method" | "printed" | "saleReturn" | "deleted" | "restored" | "other" | "activity";
+export type HistoryKind =
+  | "payRestored" | "given" | "back" | "payment" | "cancelled" | "docBack" | "docKept" | "done" | "reopened" | "fees" | "method" | "printed" | "saleReturn" | "deleted" | "restored" | "other" | "activity";
 
 export interface HistoryRow {
   key: string;
@@ -271,9 +301,10 @@ const TRACE_KINDS: Record<string, HistoryKind> = {
   INVOICE_RESTORED: "restored",
   ID_RELEASED: "docBack",
   ID_RETAINED: "docKept",
+  PAYMENT_RESTORED: "payRestored",
 };
 /** Already told by the machines and payments themselves. */
-const COVERED = ["INVOICE_CREATED", "CREATED", "RETURN_PROCESSED", "PAYMENT_RECEIVED", "REFUND_ISSUED"];
+const COVERED = ["INVOICE_CREATED", "CREATED", "RETURN_PROCESSED", "PAYMENT_RECEIVED", "REFUND_ISSUED", "PAYMENT_CANCELLED"];
 
 const EVENT_KINDS: Record<string, HistoryKind> = {
   invoice_created: "given",
@@ -285,6 +316,7 @@ const EVENT_KINDS: Record<string, HistoryKind> = {
   backdated_payment: "payment",
   refund: "payment",
   payment_voided: "cancelled",
+  payment_restored: "payRestored",
   discount: "fees",
   invoice_reopened: "reopened",
 };

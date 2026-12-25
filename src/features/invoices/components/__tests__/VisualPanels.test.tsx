@@ -96,21 +96,20 @@ describe("Before/After Totals Proof on real MySQL bills", () => {
       />,
     );
 
-    const fmt = (n: number) => `Rs. ${Number(n).toLocaleString()}`;
-    expect(screen.getByTestId("money-hero")).toHaveTextContent(fmt(expectedMoney.amount));
-
-    const paper = screen.getByTestId("bill-paper-summary");
-    expect(within(paper).getByText("Grand Total").parentElement).toHaveTextContent(fmt(expectedTotals.total));
-    expect(within(paper).getByText("Total Paid").parentElement).toHaveTextContent(fmt(activePaid));
+    const fmt = (n: number) => Number(n).toLocaleString("en-LK");
+    const row = (id: string) => screen.getByTestId(id);
+    const state = expectedMoney.state;
+    expect(row("totals-balance")).toHaveAttribute("data-state", state);
+    if (state !== "settled") expect(row("totals-balance")).toHaveTextContent(fmt(expectedMoney.amount));
+    expect(row("totals-total")).toHaveTextContent(fmt(expectedTotals.total));
+    expect(row("totals-paid")).toHaveTextContent(fmt(activePaid));
     if (expectedTotals.mixed) {
-      expect(within(paper).getByText("Rent").parentElement).toHaveTextContent(fmt(expectedTotals.rent));
-      expect(within(paper).getByText("Items").parentElement).toHaveTextContent(fmt(expectedTotals.items));
+      expect(row("totals-rent")).toHaveTextContent(fmt(expectedTotals.rent));
+      expect(row("totals-items")).toHaveTextContent(fmt(expectedTotals.items));
     } else {
-      expect(within(paper).getByText("Subtotal").parentElement).toHaveTextContent(fmt(expectedTotals.subTotal));
+      expect(row("totals-rent")).toHaveTextContent(fmt(expectedTotals.subTotal));
     }
-    if (expectedTotals.lateFees > 0) {
-      expect(within(paper).getByText(/Late Fees/i).parentElement).toHaveTextContent(fmt(expectedTotals.lateFees));
-    }
+    if (expectedTotals.lateFees > 0) expect(row("totals-late")).toHaveTextContent(fmt(expectedTotals.lateFees));
   });
 });
 
@@ -155,29 +154,16 @@ describe("Kept document: picker, payload, 3D flip, and give back", () => {
     expect(mixedPayload.held_document_type).toBe("passport");
   });
 
-  it("ManageFinancialPanel card flips front/back, shows legacy note, and confirms Give back", () => {
-    wrap(
-      <ManageFinancialPanel
-        invoice={realBills.rentalOwingNic}
-        showToast={showToast}
-        isCollapsed={false}
-        onToggleCollapse={vi.fn()}
-      />,
-    );
+  const panel = (bill: any) => <ManageFinancialPanel invoice={bill} showToast={showToast} isCollapsed={false} onToggleCollapse={vi.fn()} />;
 
+  it("the kept document asks before it is given back", () => {
+    wrap(panel(realBills.rentalOwingNic));
     const card = screen.getByTestId("held-document-card");
     expect(card).toHaveAttribute("data-state", "kept");
-    expect(card).toHaveAttribute("data-flipped", "false");
     expect(within(card).getByText("National ID card")).toBeInTheDocument();
-    expect(within(card).getByText("S.A. Jayantha")).toBeInTheDocument();
 
-    // Tap to flip to back face
-    fireEvent.click(screen.getByTestId("held-document-flip-trigger"));
-    expect(card).toHaveAttribute("data-flipped", "true");
-    expect(within(card).getByText("Kept by the shop")).toBeInTheDocument();
-
-    // Tap Give back -> confirmation dialog with document & customer name
-    fireEvent.click(screen.getByTestId("doc-give-back-btn"));
+    fireEvent.click(within(card).getByRole("switch", { name: "Give back" }));
+    expect(vault).not.toHaveBeenCalled();
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Give the National ID card back to S.A. Jayantha?")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "Yes, give back" }));
@@ -185,67 +171,43 @@ describe("Kept document: picker, payload, 3D flip, and give back", () => {
   });
 
   it("shows 'Type not recorded' on legacy bills (held_document_type null, id_card_status 1)", () => {
-    wrap(
-      <ManageFinancialPanel
-        invoice={realBills.readyToCompleteLegacyId}
-        showToast={showToast}
-        isCollapsed={false}
-        onToggleCollapse={vi.fn()}
-      />,
-    );
+    wrap(panel(realBills.readyToCompleteLegacyId));
     const card = screen.getByTestId("held-document-card");
     expect(within(card).getByText("National ID card")).toBeInTheDocument();
-    expect(within(card).getByText("Type not recorded")).toBeInTheDocument();
+    expect(card).toHaveTextContent("Type not recorded");
   });
 });
 
-describe("Collect vs Refund modes, checklist, inline ledger, print count, and activity popup", () => {
-  it("switches cleanly between Collect (green) and Refund (red) with explicit labels", () => {
-    wrap(
-      <ManageFinancialPanel
-        invoice={realBills.rentalOwingNic}
-        showToast={showToast}
-        isCollapsed={false}
-        onToggleCollapse={vi.fn()}
-      />,
-    );
+describe("Collect vs Refund modes, finishing, payments, print count, and activity popup", () => {
+  const panel = (bill: any) => <ManageFinancialPanel invoice={bill} showToast={showToast} isCollapsed={false} onToggleCollapse={vi.fn()} />;
+
+  it("switches cleanly between Take (green) and Give back (red) with explicit labels", () => {
+    wrap(panel(realBills.rentalOwingNic));
 
     const card = screen.getByTestId("collect-refund-card");
     expect(card).toHaveAttribute("data-mode", "collect");
     expect(screen.getByTestId("payment-confirm-btn")).toHaveTextContent("Take Rs. 0");
 
-    // Method tiles are icon+label radios
-    expect(screen.getByTestId("payment-method-Cash")).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByTestId("payment-method-Card"));
-    expect(screen.getByTestId("payment-method-Card")).toHaveAttribute("aria-checked", "true");
+    // the ways of paying appear once there is an amount
+    fireEvent.click(screen.getByRole("button", { name: "+500" }));
+    expect(screen.getByRole("button", { name: "Cash" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Card" }));
+    expect(screen.getByRole("button", { name: "Card" })).toHaveAttribute("aria-pressed", "true");
 
-    // Switch to refund mode
     fireEvent.click(screen.getByTestId("mode-btn-refund"));
     expect(card).toHaveAttribute("data-mode", "refund");
     expect(screen.getByTestId("payment-confirm-btn")).toHaveTextContent("Give back Rs. 0");
   });
 
-  it("Close the invoice checklist includes document handover checkbox and passes release_id_card", () => {
-    wrap(
-      <ManageFinancialPanel
-        invoice={realBills.readyToCompleteLegacyId}
-        showToast={showToast}
-        isCollapsed={false}
-        onToggleCollapse={vi.fn()}
-      />,
-    );
+  it("finishing asks about the kept document and passes release_id_card", () => {
+    wrap(panel(realBills.readyToCompleteLegacyId));
 
-    expect(screen.getByTestId("close-check-machines")).toHaveAttribute("data-ok", "true");
-    expect(screen.getByTestId("close-check-money")).toHaveAttribute("data-ok", "true");
-    const docCheck = screen.getByTestId("close-check-doc");
-    const handedOver = within(docCheck).getByRole("checkbox", { name: "Handed over" });
-    expect(handedOver).toBeChecked();
-
-    // Uncheck Handed over -> confirm sends release_id_card: false
-    fireEvent.click(handedOver);
-    expect(handedOver).not.toBeChecked();
-    fireEvent.click(screen.getByRole("button", { name: "Complete invoice" }));
+    expect(screen.queryByTestId("finish-blocker")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("finish-btn"));
     const dialog = screen.getByRole("dialog");
+    const back = within(dialog).getByRole("checkbox");
+    expect(back).toBeChecked();
+    fireEvent.click(back);
     fireEvent.click(within(dialog).getByRole("button", { name: "Complete invoice" }));
     expect(complete).toHaveBeenCalledWith(
       { id: realBills.readyToCompleteLegacyId.invoice_id, release_id_card: false },
@@ -253,7 +215,7 @@ describe("Collect vs Refund modes, checklist, inline ledger, print count, and ac
     );
   });
 
-  it("renders inline transaction ledger inside the money card with latest 3 + Show all expansion", () => {
+  it("lists every payment", () => {
     const manyPaymentsBill = {
       ...realBills.rentalOwingNic,
       Payments: [
@@ -264,22 +226,8 @@ describe("Collect vs Refund modes, checklist, inline ledger, print count, and ac
         { payment_id: 5, payment_amount: -200, method: "Cash", payment_date: "2026-12-19T09:00:00Z" },
       ],
     };
-
-    wrap(
-      <ManageFinancialPanel
-        invoice={manyPaymentsBill}
-        showToast={showToast}
-        isCollapsed={false}
-        onToggleCollapse={vi.fn()}
-      />,
-    );
-
-    const paper = screen.getByTestId("bill-paper-summary");
-    const ledger = within(paper).getByTestId("inline-money-ledger");
-    expect(within(ledger).getAllByTestId(/^ledger-entry-/)).toHaveLength(3);
-
-    fireEvent.click(within(ledger).getByTestId("ledger-toggle-all"));
-    expect(within(ledger).getAllByTestId(/^ledger-entry-/)).toHaveLength(5);
+    wrap(panel(manyPaymentsBill));
+    expect(screen.getAllByTestId("bill-payment")).toHaveLength(5);
   });
 
   it("shows visible Print bill button with Printed 2x badge and Bill Activity popup button beside WhatsApp", () => {
@@ -317,33 +265,6 @@ describe("Collect vs Refund modes, checklist, inline ledger, print count, and ac
     expect(within(dialog).getByText("Discount Rs 200 given by Kasun")).toBeInTheDocument();
   });
 
-  it("shows Paid vs Total progress bar label and ratio in EN and SI, with composition bar below", async () => {
-    const { unmount } = wrap(
-      <ManageFinancialPanel
-        invoice={realBills.rentalOwingNic}
-        showToast={showToast}
-        isCollapsed={false}
-        onToggleCollapse={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByTestId("paid-progress-label")).toHaveTextContent("Paid Rs. 2,000 of Rs. 6,500");
-    expect(screen.getByTestId("paid-progress-bar")).toHaveAttribute("aria-valuenow", "31");
-    expect(screen.getByTestId("bill-composition-bar")).toBeInTheDocument();
-    unmount();
-
-    await i18n.changeLanguage("si");
-    wrap(
-      <ManageFinancialPanel
-        invoice={realBills.rentalOwingNic}
-        showToast={showToast}
-        isCollapsed={false}
-        onToggleCollapse={vi.fn()}
-      />,
-    );
-    expect(screen.getByTestId("paid-progress-label")).toHaveTextContent("ගෙවා ඇත Rs. 2,000 / Rs. 6,500");
-  });
-
   it("renders human-readable discount reason labels in EN and SI instead of raw keys", async () => {
     // Bill 5 has discount_reason_key = "regular_customer"
     const { unmount } = wrap(
@@ -367,7 +288,7 @@ describe("Collect vs Refund modes, checklist, inline ledger, print count, and ac
         onToggleCollapse={vi.fn()}
       />,
     );
-    expect(within(screen.getByTestId("bill-paper-summary")).getByText(/Returned early/)).toBeInTheDocument();
+    expect(within(screen.getByTestId("bill-money")).getByText(/Returned early/)).toBeInTheDocument();
     expect(screen.queryByText(/early_return/)).not.toBeInTheDocument();
     r2.unmount();
 

@@ -76,7 +76,7 @@ function QtyField({
           size="small"
           onClick={() => set(value - 1)}
           disabled={value <= 0}
-          sx={{ border: "1px solid #cbd5e1", width: 40, height: 40 }}
+          sx={{ border: "1px solid #cbd5e1", width: 44, height: 44 }}
         >
           <RemoveIcon fontSize="small" />
         </IconButton>
@@ -96,14 +96,14 @@ function QtyField({
           size="small"
           onClick={() => set(value + 1)}
           disabled={value >= max}
-          sx={{ border: "1px solid #cbd5e1", width: 40, height: 40 }}
+          sx={{ border: "1px solid #cbd5e1", width: 44, height: 44 }}
         >
           <AddIcon fontSize="small" />
         </IconButton>
         {trailing}
       </Box>
       {hint && (
-        <Typography sx={{ fontSize: "0.72rem", color: "#475569", mt: 0.5, fontWeight: 600 }}>{hint}</Typography>
+        <Typography sx={{ fontSize: 13, color: "#475569", mt: 0.5, fontWeight: 600 }}>{hint}</Typography>
       )}
     </Box>
   );
@@ -135,7 +135,7 @@ export function HandoverLineCard({ line, daysLate, lateFee, onChange }: Props) {
         bgcolor: "white",
         border: "1px solid",
         borderColor: isLate && !line.open_ended ? "#fca5a5" : "#e2e8f0",
-        borderRadius: 2.5,
+        borderRadius: "14px",
         p: 2,
         display: "flex",
         flexDirection: "column",
@@ -206,16 +206,16 @@ export function HandoverLineCard({ line, daysLate, lateFee, onChange }: Props) {
             variant="text"
             startIcon={isWaived ? <RestoreIcon sx={{ fontSize: 15 }} /> : <MoneyOffIcon sx={{ fontSize: 15 }} />}
             onClick={() => onChange({ track_overdue: isWaived })}
-            sx={{ textTransform: "none", fontWeight: 800, fontSize: "0.74rem", color: isWaived ? "primary.main" : "#92400e" }}
+            sx={{ textTransform: "none", fontWeight: 800, fontSize: 13, color: isWaived ? "primary.main" : "#92400e" }}
           >
             {isWaived ? t("invoices.ReturnSettlementDialog.restoreLateFees") : t("invoices.ReturnSettlementDialog.waiveLateFees")}
           </Button>
         )}
         {line.open_ended && (
-          <Typography sx={{ fontSize: "0.74rem", color: "#475569", fontWeight: 600 }}>{t("orders.ledger.noDueDate")}</Typography>
+          <Typography sx={{ fontSize: 13, color: "#475569", fontWeight: 600 }}>{t("orders.ledger.noDueDate")}</Typography>
         )}
         {tracked && line.expected_return && !isLate && (
-          <Typography sx={{ fontSize: "0.74rem", color: "#475569", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+          <Typography sx={{ fontSize: 13, color: "#475569", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
             {t("orders.ledger.dueOn", { date: formatDisplayDate(line.expected_return) })}
           </Typography>
         )}

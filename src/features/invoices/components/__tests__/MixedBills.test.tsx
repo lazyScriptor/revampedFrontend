@@ -178,24 +178,23 @@ describe("Manage: bill list", () => {
 describe("Manage: a mixed bill", () => {
   it("shows the rental tracking board and the Items sold section together, with the handover button", () => {
     wrap(<ManageLedgerPanel invoice={mixedInvoice} onOpenReturn={vi.fn()} />);
-    expect(screen.getByText("Asset Tracking Board")).toBeTruthy();
+    expect(screen.getByTestId("bill-status")).toBeTruthy();
     expect(screen.getByText("Hammer Drill")).toBeTruthy();
     expect(screen.getByTestId("items-sold-section")).toBeTruthy();
     expect(screen.getByText("SALI Steel Drill Bit 6mm")).toBeTruthy();
-    expect(screen.getByText("Mixed")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Process Handover/i })).toBeTruthy();
+    expect(screen.getByTestId("take-back-btn")).toBeTruthy();
   });
 
   it("the totals panel reads Rent · Items · Discount · Total · Paid · Balance", () => {
     wrap(<ManageFinancialPanel invoice={mixedInvoice} showToast={vi.fn()} isCollapsed={false} onToggleCollapse={vi.fn()} />);
-    const row = (label: string) => screen.getByText(label).parentElement as HTMLElement;
-    expect(row("Rent").textContent).toContain("Rs. 1,500");
-    expect(row("Items").textContent).toContain("Rs. 500");
-    expect(row("Discount").textContent).toContain("Rs. 100");
-    expect(row("Grand Total").textContent).toContain("Rs. 1,900");
-    expect(screen.queryByText(/Late Fees/i)).toBeNull();
-    expect(row("Total Paid").textContent).toContain("Rs. 500");
-    expect(screen.getByTestId("money-hero").textContent).toContain("Rs. 1,400");
+    const row = (id: string) => screen.getByTestId(id).textContent;
+    expect(row("totals-rent")).toContain("1,500");
+    expect(row("totals-items")).toContain("500");
+    expect(row("totals-discount")).toContain("100");
+    expect(row("totals-total")).toContain("1,900");
+    expect(screen.queryByTestId("totals-late")).toBeNull();
+    expect(row("totals-paid")).toContain("500");
+    expect(row("totals-balance")).toContain("1,400");
   });
 
   it("a discount the server refuses on a mixed bill shows the server's 409 message", () => {

@@ -36,7 +36,8 @@ const invoice = (over: Record<string, unknown> = {}) => ({
 });
 const showToast = vi.fn();
 const renderPanel = (inv = invoice()) => render(<ManageFinancialPanel invoice={inv} showToast={showToast} isCollapsed={false} onToggleCollapse={vi.fn()} />);
-const completeBtn = () => screen.getByRole("button", { name: "Complete invoice" });
+const completeBtn = () => screen.getByTestId("finish-btn");
+const balance = () => screen.getByTestId("totals-balance");
 
 beforeEach(() => {
   [pay, fees, complete, reopen, vault, showToast].forEach((f) => f.mockReset());
@@ -58,21 +59,21 @@ describe("ManageFinancialPanel", () => {
         Payments: [],
       }),
     );
-    expect(screen.getByText("Subtotal").parentElement).toHaveTextContent("Rs. 600");
-    expect(screen.queryByText(/Late Fees/i)).not.toBeInTheDocument();
-    expect(screen.getAllByText("Rs. 600").length).toBeGreaterThan(1);
+    expect(screen.getByTestId("totals-rent")).toHaveTextContent("600");
+    expect(screen.queryByTestId("totals-late")).not.toBeInTheDocument();
+    expect(screen.getByTestId("totals-total")).toHaveTextContent("600");
   });
 
   it("days past a set due date show as a late fee", () => {
     renderPanel(invoice({ status: "Active", sub_total: 1000, total_amount: 1500, billed_total_amount: 1000, accrued_charges: 500, accrued_rental: 0, Payments: [] }));
-    expect(screen.getByText(/Late Fees/i).parentElement).toHaveTextContent("Rs. 500");
+    expect(screen.getByTestId("totals-late")).toHaveTextContent("500");
   });
 
   it("returned and settled → can be completed (with the ID card released)", () => {
     renderPanel();
-    expect(screen.getByText("Returned · open")).toBeInTheDocument();
-    expect(screen.getByText("All items returned")).toBeInTheDocument();
-    expect(screen.getByText("Money settled")).toBeInTheDocument();
+    expect(screen.queryByTestId("finish-blocker")).not.toBeInTheDocument();
+    expect(balance()).toHaveAttribute("data-state", "settled");
+    expect(completeBtn()).toBeEnabled();
     fireEvent.click(completeBtn());
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByRole("checkbox", { name: "Give the customer's ID card back" })).toBeChecked();
@@ -82,12 +83,12 @@ describe("ManageFinancialPanel", () => {
 
   it("an advance still owed back blocks completion and pre-fills the refund", () => {
     renderPanel(invoice({ Payments: [{ payment_id: 1, payment_amount: "12000", method: "Cash" }] }));
-    expect(screen.getByTestId("money-hero")).toHaveTextContent("Rs. 2,000");
-    expect(screen.getAllByText("Refund due to customer").length).toBeGreaterThan(0);
+    expect(balance()).toHaveAttribute("data-state", "refund");
+    expect(balance()).toHaveTextContent("2,000");
     expect(screen.getByText("Refund Rs. 2,000 to the customer first")).toBeInTheDocument();
     expect(completeBtn()).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Refund" })).toHaveAttribute("aria-pressed", "true"); // preselected
-    fireEvent.click(screen.getByText("Fill Rs. 2,000"));
+    expect(screen.getByTestId("mode-btn-refund")).toHaveAttribute("aria-pressed", "true"); // preselected
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
     fireEvent.click(screen.getByText("Deposit refund"));
     fireEvent.click(screen.getByRole("button", { name: "Give back Rs. 2,000" }));
     expect(pay).toHaveBeenCalledWith(
@@ -101,7 +102,7 @@ describe("ManageFinancialPanel", () => {
     expect(screen.getByText("Collect Rs. 6,000 or give a discount first")).toBeInTheDocument();
     expect(completeBtn()).toBeDisabled();
     fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), { target: { value: "6000" } });
-    fireEvent.click(screen.getByText("Bank transfer"));
+    fireEvent.click(screen.getByRole("button", { name: "Bank" }));
     fireEvent.click(screen.getByRole("button", { name: "Take Rs. 6,000" }));
     expect(pay).toHaveBeenCalledWith({ id: 42, data: { amount: 6000, method: "Transfer", is_refund: false } }, expect.any(Object));
   });
@@ -131,17 +132,17 @@ describe("ManageFinancialPanel", () => {
     expect(screen.getByText("Invoice completed")).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Amount" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit Discount" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open again" }));
     expect(reopen).toHaveBeenCalledWith(42, expect.any(Object));
   });
 
   it("refund is unavailable when nothing was paid", () => {
     renderPanel(invoice({ Payments: [] }));
-    expect(screen.getByRole("button", { name: "Refund" })).toBeDisabled();
+    expect(screen.getByTestId("mode-btn-refund")).toBeDisabled();
   });
 
   it("ignores voided payments", () => {
     renderPanel(invoice({ Payments: [{ payment_id: 1, payment_amount: "10000", method: "Cash" }, { payment_id: 2, payment_amount: "5000", method: "Cash", is_voided: true }] }));
-    expect(screen.getByText("Money settled")).toBeInTheDocument();
+    expect(balance()).toHaveAttribute("data-state", "settled");
   });
 });

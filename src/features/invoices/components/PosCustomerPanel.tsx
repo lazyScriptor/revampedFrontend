@@ -1,3 +1,4 @@
+import { BillStatusBoxes } from "./BillStatusBoxes";
 import { useState, useEffect, useId, useMemo, useRef, type KeyboardEvent } from "react";
 import { formatDateTime } from "@/lib/dates";
 import {
@@ -34,7 +35,7 @@ import { isContactSearch, MIN_CONTACT_SEARCH_DIGITS } from "@/lib/phoneSearch";
 import { CustomerPriceLevelChip, PosWalkInButton } from "@/features/retail/pos/PosWalkInControl";
 import { usePosCartStore } from "../store/posCartStore";
 import { Icon, LetterFace } from "@/components/ui/pictures";
-import { focusRing, GREEN, LinkButton, money, NUM, PickTile, RED, WARN, AMBER } from "./newBill/shared";
+import { focusRing, LinkButton, money, NUM, PickTile, RED, WARN, AMBER } from "./newBill/shared";
 
 const contactPhone = (contact: PhoneContactMatch) =>
   contact.raw_phone ||
@@ -486,11 +487,7 @@ export function PosCustomerPanel({
             )}
             {!loadingInvoices &&
               pastInvoices.map((inv: any) => {
-                const isActive = inv.status === "Active";
                 const invLines = inv.InvoiceLines || inv.lines || [];
-                const invPayments = inv.Payments || inv.payments || [];
-                const paid = invPayments.reduce((sum: number, p: any) => sum + Number(p.payment_amount || 0), 0);
-                const bal = Math.max(0, Number(inv.total_amount || 0) - paid);
                 const equipSummary = invLines
                   .map((l: any) => l.Equipment?.equipment_name || t("invoices.PosCustomerPanel.asset"))
                   .filter(Boolean)
@@ -502,27 +499,19 @@ export function PosCustomerPanel({
                     key={inv.invoice_id}
                     data-testid="old-bill"
                     onClick={() => setSelectedPreviewInvoice(inv)}
-                    sx={{ ...ROW, borderRadius: "4px 12px 12px 4px", borderLeft: `5px solid ${isActive ? AMBER : GREEN}`, "&:hover": { bgcolor: "surface.muted" }, ...focusRing }}
+                    sx={{ ...ROW, flexDirection: "column", alignItems: "stretch", gap: "6px", "&:hover": { bgcolor: "surface.muted" }, ...focusRing }}
                   >
-                    <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
-                      <Box component="span" sx={{ display: "block", fontWeight: 700, fontSize: 15, ...NUM }}>INV-{inv.invoice_id}</Box>
+                    <Box component="span" sx={{ display: "block", minWidth: 0 }}>
+                      <Box component="span" sx={{ display: "flex", justifyContent: "space-between", gap: "6px", fontWeight: 700, fontSize: 15, ...NUM }}>
+                        <span>INV-{inv.invoice_id}</span>
+                        <span>{money(Number(inv.total_amount || 0))}</span>
+                      </Box>
                       <Box component="span" sx={{ display: "block", fontSize: 13, color: "text.secondary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...NUM }}>
                         {relDate(inv.issued_date || inv.createdAt)}
                         {equipSummary ? ` · ${equipSummary}${moreEquipCount > 0 ? t("invoices.PosCustomerPanel.more", { moreEquipCount }) : ""}` : ""}
                       </Box>
                     </Box>
-                    <Box component="span" sx={{ textAlign: "right", ...NUM }}>
-                      {bal > 0 ? (
-                        <Box component="span" aria-label={t("invoices.PosCustomerPanel.dueRs", { bal: bal.toLocaleString() })} sx={{ display: "block", fontWeight: 800, color: RED }}>
-                          {money(bal)}
-                        </Box>
-                      ) : (
-                        <Box component="span" role="img" aria-label={t("orders.settled")} sx={{ display: "flex", justifyContent: "flex-end", color: GREEN }}>
-                          <Icon name="ok" size={22} />
-                        </Box>
-                      )}
-                      <Box component="span" sx={{ display: "block", fontSize: 13, color: "text.secondary" }}>{money(Number(inv.total_amount || 0))}</Box>
-                    </Box>
+                    <BillStatusBoxes invoice={inv} size="small" />
                   </ButtonBase>
                 );
               })}

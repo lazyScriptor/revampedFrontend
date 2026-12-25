@@ -15,11 +15,12 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import AssignmentReturnedOutlinedIcon from "@mui/icons-material/AssignmentReturnedOutlined";
 import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import { LetterFace } from "@/components/ui/pictures";
+import { formatCustomerDisplayName } from "./visual/heldDocument";
 import { useProcessReturn } from "../hooks/useInvoiceHooks";
 import { HandoverLine, HandoverLineCard } from "./HandoverLineCard";
 import { PaymentMethodChips } from "./PaymentMethodChips";
@@ -186,6 +187,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
   };
 
   if (!invoice) return null;
+  const faceName = formatCustomerDisplayName(invoice.Customer) || String(invoice.invoice_id);
 
   return (
     <Dialog
@@ -194,22 +196,13 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
       maxWidth="sm"
       fullWidth
       fullScreen={isMobile}
-      slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 }, bgcolor: "#f8fafc", maxHeight: { xs: "100vh", sm: "92dvh" } } } }}
+      slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: "18px" }, boxShadow: "none", maxHeight: { xs: "100vh", sm: "92dvh" } } } }}
     >
-      <DialogTitle sx={{ bgcolor: "white", borderBottom: "1px solid #e2e8f0", p: { xs: 2, sm: 2.5 } }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: "50%", bgcolor: "#eff6ff", color: "primary.main", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <AssignmentReturnedOutlinedIcon />
-          </Box>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
-              {t("invoices.ReturnSettlementDialog.equipmentHandoverInv", { invoice_id: invoice.invoice_id })}
-            </Typography>
-            <Typography variant="caption" sx={{ color: "#475569", fontWeight: 600 }}>
-              {t("invoices.handover.subtitle")}
-            </Typography>
-          </Box>
-        </Box>
+      <DialogTitle sx={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid", borderColor: "divider", p: { xs: 2, sm: 2.5 } }}>
+        <LetterFace name={faceName} seed={invoice.Customer?.customer_id} size={46} />
+        <Typography component="span" sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
+          {t("invoices.ReturnSettlementDialog.equipmentHandoverInv", { invoice_id: invoice.invoice_id })}
+        </Typography>
       </DialogTitle>
 
       <DialogContent dividers sx={{ p: { xs: 1.5, sm: 2 } }}>
@@ -217,7 +210,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           {/* when + shortcut */}
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", justifyContent: "space-between" }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <EventOutlinedIcon sx={{ color: "#7c3aed" }} />
+              <EventOutlinedIcon sx={{ color: "text.secondary" }} />
               <Typography sx={{ fontWeight: 800, fontSize: "0.85rem", color: "#0f172a" }}>{t("invoices.handover.handoverDate")}</Typography>
               <TextField
                 type="date"
@@ -238,7 +231,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           </Box>
 
           {isBackdated && (
-            <Box sx={{ bgcolor: "white", border: "1px solid #e2e8f0", borderRadius: 2.5, p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
+            <Box sx={{ bgcolor: "white", border: "1px solid #e2e8f0", borderRadius: "14px", p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
               {returnPreview && returnPreview.difference > 0 && (
                 <Typography
                   data-testid="return-late-fee-diff"
@@ -273,7 +266,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           )}
 
           {totalLateFees > 0 && (
-            <Alert severity="warning" icon={<WarningAmberIcon />} sx={{ borderRadius: 2 }}>
+            <Alert severity="warning" icon={<WarningAmberIcon />} sx={{ borderRadius: "12px" }}>
               <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
                 {t("invoices.ReturnSettlementDialog.estimatedLateFeesRs", { totalLateFees: totalLateFees.toLocaleString() })}
               </Typography>
@@ -281,7 +274,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           )}
 
           {totalExtraDays > 0 && (
-            <Alert severity="info" sx={{ borderRadius: 2 }}>
+            <Alert severity="info" sx={{ borderRadius: "12px" }}>
               <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
                 {t("invoices.ReturnSettlementDialog.estimatedExtraDaysRs", { total: totalExtraDays.toLocaleString() })}
               </Typography>
@@ -299,15 +292,15 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           ))}
 
           {/* payment */}
-          <Box sx={{ bgcolor: "white", border: "1px solid #e2e8f0", borderRadius: 2.5, p: 2, display: "flex", flexDirection: "column", gap: 1.25 }}>
+          <Box sx={{ bgcolor: "white", border: "1px solid #e2e8f0", borderRadius: "14px", p: 2, display: "flex", flexDirection: "column", gap: 1.25 }}>
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <PaymentsOutlinedIcon sx={{ color: "#0f766e" }} />
+                <PaymentsOutlinedIcon sx={{ color: "text.secondary" }} />
                 <Typography sx={{ fontWeight: 800, color: "#0f172a" }}>{t("invoices.handover.paymentTitle")}</Typography>
               </Box>
               <Box sx={{ textAlign: "right" }}>
                 <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, color: "#475569" }}>{t("invoices.handover.balanceAfter")}</Typography>
-                <Typography sx={{ fontWeight: 900, fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums", color: balanceAfter > 0 ? "#b91c1c" : "#15803d" }}>
+                <Typography sx={{ fontWeight: 900, fontVariantNumeric: "tabular-nums", color: balanceAfter > 0 ? "#b91c1c" : "#15803d" }}>
                   Rs. {money(balanceAfter)}
                 </Typography>
                 {totalLateFees > 0 && (
@@ -347,7 +340,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
 
           {/* ID in the vault */}
           {invoice.Customer?.is_id_retained_currently && (
-            <Box sx={{ bgcolor: "#fffbeb", border: "1px solid #fde68a", borderRadius: 2.5, p: 2, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
+            <Box sx={{ bgcolor: "#fffbeb", border: "1px solid #fde68a", borderRadius: "14px", p: 2, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
                 <VerifiedUserOutlinedIcon sx={{ color: "#b45309" }} />
                 <Box>
@@ -372,16 +365,16 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
         </Box>
       </DialogContent>
 
-      <DialogActions sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: "white", borderTop: "1px solid #e2e8f0", gap: 1, flexWrap: "wrap" }}>
+      <DialogActions sx={{ p: { xs: 1.5, sm: 2 }, borderTop: "1px solid", borderColor: "divider", gap: 1, flexWrap: "wrap" }}>
         {!canConfirm && !returnMutation.isPending && (
           <Typography variant="caption" sx={{ color: "#92400e", fontWeight: 700, mr: "auto" }}>
             {t("invoices.handover.nothingToConfirm")}
           </Typography>
         )}
-        <Button onClick={onClose} disabled={returnMutation.isPending} color="inherit" sx={{ fontWeight: 700 }}>
+        <Button onClick={onClose} disabled={returnMutation.isPending} color="inherit" sx={{ fontWeight: 700, minHeight: 44 }}>
           {t("common.cancel")}
         </Button>
-        <Button variant="contained" onClick={handleSubmit} disabled={!canConfirm} disableElevation sx={{ fontWeight: 800, px: 3 }}>
+        <Button variant="contained" onClick={handleSubmit} disabled={!canConfirm} disableElevation sx={{ fontWeight: 800, px: 3, minHeight: 52, borderRadius: "12px", fontSize: 17 }}>
           {returnMutation.isPending ? <CircularProgress size={20} /> : t("invoices.ReturnSettlementDialog.confirmReturn")}
         </Button>
       </DialogActions>

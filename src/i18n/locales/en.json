@@ -1508,6 +1508,59 @@
             "inShop": "How many are in the shop",
             "given": "Given",
             "showOrder": "Show the order"
+        },
+        "status3": {
+            "paid": "Paid",
+            "toPay": "To pay",
+            "giveBack": "Give back",
+            "nothingPaid": "Nothing paid yet",
+            "outside": "Outside",
+            "ofOut": "{{out}} of {{total}}",
+            "late": "Late",
+            "days_one": "{{count}} day",
+            "days_other": "{{count}} days",
+            "allBack": "All back",
+            "given": "Given",
+            "due": "Due",
+            "goodsGiven": "Goods given",
+            "weHave": "We have it",
+            "givenBack": "Given back",
+            "noneKept": "None kept"
+        },
+        "pay": {
+            "take": "Take",
+            "giveBack": "Give back",
+            "amount": "Amount",
+            "paidBy": "Paid by",
+            "changeDate": "Change the payment date",
+            "date": "Payment date",
+            "time": "Time",
+            "editTransport": "Edit Transport",
+            "editDiscount": "Edit Discount",
+            "finish": "Finish",
+            "openAgain": "Open again",
+            "takeBack": "Take back",
+            "cancelThis": "Cancel this payment",
+            "undo": "Undo",
+            "undoTitle": "Bring the payment back",
+            "adminPassword": "Admin password",
+            "showPassword": "Show password",
+            "hidePassword": "Hide password",
+            "restored": "Brought back",
+            "restoredToast": "Payment brought back",
+            "approvedBy": "Approved by"
+        },
+        "payErr": {
+            "passwordRequired": "Type an admin password",
+            "passwordWrong": "Wrong password",
+            "passwordLocked": "Too many wrong tries. Wait 10 minutes",
+            "alreadyCancelled": "This payment is already cancelled",
+            "notCancelled": "This payment is not cancelled",
+            "refundDepends": "Money was given back from this payment. Cancel that refund first",
+            "refundExceeds": "This refund is more than the customer has paid now",
+            "walletLow": "Not enough money in the wallet",
+            "completed": "This bill is finished. Open it again first",
+            "inSettlement": "This payment is part of a settlement. Cancel the settlement"
         }
     },
     "orders": {
@@ -5726,7 +5779,8 @@
             "review": "Review",
             "customer_payment": "Customer settlement",
             "call_promise_missed": "Promise missed",
-            "system": "System"
+            "system": "System",
+            "payment_restored": "Payment brought back"
         },
         "groups": {
             "payments": "Payments",

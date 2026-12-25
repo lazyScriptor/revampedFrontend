@@ -1508,6 +1508,59 @@
             "inShop": "කඩේ තියෙන ගණන",
             "given": "දුන්නා",
             "showOrder": "ලැයිස්තුව පෙන්වන්න"
+        },
+        "status3": {
+            "paid": "ගෙව්වා",
+            "toPay": "තව දිය යුතුයි",
+            "giveBack": "ආපසු දිය යුතුයි",
+            "nothingPaid": "තාම ගෙවලා නැහැ",
+            "outside": "එළියේ",
+            "ofOut": "{{total}} න් {{out}}",
+            "late": "පරක්කුයි",
+            "days_one": "දවස් {{count}}",
+            "days_other": "දවස් {{count}}",
+            "allBack": "ඔක්කොම ආවා",
+            "given": "දුන්නා",
+            "due": "ගේන්න ඕන දවස",
+            "goodsGiven": "බඩු දුන්නා",
+            "weHave": "අපි ළඟ",
+            "givenBack": "ආපහු දුන්නා",
+            "noneKept": "තියාගත්තේ නැහැ"
+        },
+        "pay": {
+            "take": "ගන්න",
+            "giveBack": "දෙන්න",
+            "amount": "ගාන",
+            "paidBy": "ගෙවන විදිහ",
+            "changeDate": "ගෙවපු දවස වෙනස් කරන්න",
+            "date": "ගෙවපු දවස",
+            "time": "වෙලාව",
+            "editTransport": "ප්‍රවාහන ගාන වෙනස් කරන්න",
+            "editDiscount": "වට්ටම වෙනස් කරන්න",
+            "finish": "බිල ඉවරයි",
+            "openAgain": "ආයෙත් අරින්න",
+            "takeBack": "ආපසු ගන්න",
+            "cancelThis": "මේ ගෙවීම අවලංගු කරන්න",
+            "undo": "ආපහු ගන්න",
+            "undoTitle": "ගෙවීම ආපහු ගන්න",
+            "adminPassword": "ඇඩ්මින් මුරපදය",
+            "showPassword": "මුරපදය පෙන්වන්න",
+            "hidePassword": "මුරපදය හංගන්න",
+            "restored": "ආපහු ගත්තා",
+            "restoredToast": "ගෙවීම ආපහු ගත්තා",
+            "approvedBy": "අනුමත කළේ"
+        },
+        "payErr": {
+            "passwordRequired": "ඇඩ්මින් මුරපදය ගහන්න",
+            "passwordWrong": "මුරපදය වැරදියි",
+            "passwordLocked": "වැරදි වාර වැඩියි. මිනිත්තු 10ක් ඉන්න",
+            "alreadyCancelled": "මේ ගෙවීම දැනටමත් අවලංගුයි",
+            "notCancelled": "මේ ගෙවීම අවලංගු කරලා නැහැ",
+            "refundDepends": "මේ ගෙවීමෙන් සල්ලි ආපහු දීලා. මුලින් ඒක අවලංගු කරන්න",
+            "refundExceeds": "මේ ආපසු දීම දැන් ගෙවලා තියෙන ගානට වඩා වැඩියි",
+            "walletLow": "ඉතුරු සල්ලි මදි",
+            "completed": "මේ බිල ඉවරයි. මුලින් ආයෙත් අරින්න",
+            "inSettlement": "මේ ගෙවීම ගණන් බේරීමක කොටසක්. ඒ බේරීම අවලංගු කරන්න"
         }
     },
     "orders": {
@@ -5726,7 +5779,8 @@
             "review": "සමාලෝචනය",
             "customer_payment": "පාරිභෝගික පියවීම",
             "call_promise_missed": "පොරොන්දුව මගහැරුණා",
-            "system": "පද්ධතිය"
+            "system": "පද්ධතිය",
+            "payment_restored": "ගෙවීම ආපහු ගත්තා"
         },
         "groups": {
             "payments": "ගෙවීම්",

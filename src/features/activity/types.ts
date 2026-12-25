@@ -8,6 +8,7 @@ export type ActivityEventType =
   | "backdated_return"
   | "return"
   | "payment_voided"
+  | "payment_restored"
   | "invoice_deleted"
   | "invoice_restored"
   | "invoice_reopened"

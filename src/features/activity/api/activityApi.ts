@@ -240,6 +240,12 @@ export const fetchReturnDatePreview = async (
   };
 };
 
+/** Bring a cancelled payment back. Any administrator's login password approves it. */
+export const restoreInvoicePayment = async (invoiceId: number, paymentId: number, adminPassword: string) => {
+  const res = await api.post(`/invoices/${invoiceId}/payments/${paymentId}/restore`, { admin_password: adminPassword });
+  return unwrap<any>(res);
+};
+
 export const voidInvoicePayment = async (
   invoiceId: number,
   paymentId: number,

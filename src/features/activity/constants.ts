@@ -88,6 +88,14 @@ export const ACTIVITY_TYPE_META: Record<ActivityEventType, ActivityTypeMeta> = {
     darkBg: "rgba(220, 38, 38, 0.18)",
     hasAmount: true,
   },
+  payment_restored: {
+    type: "payment_restored",
+    labelKey: tk("activity.types.payment_restored"),
+    color: "#047857",
+    bg: "#dcfce7",
+    darkBg: "rgba(4, 120, 87, 0.18)",
+    hasAmount: true,
+  },
   invoice_deleted: {
     type: "invoice_deleted",
     labelKey: tk("activity.types.invoice_deleted"),
@@ -176,7 +184,7 @@ export const ACTIVITY_FILTER_GROUPS: ActivityTypeGroup[] = [
   {
     key: "voids_deletes",
     labelKey: tk("activity.groups.voids_deletes"),
-    types: ["payment_voided", "invoice_deleted", "invoice_restored"],
+    types: ["payment_voided", "payment_restored", "invoice_deleted", "invoice_restored"],
     color: "#dc2626",
   },
   { key: "reopened", labelKey: tk("activity.groups.reopened"), types: ["invoice_reopened"], color: "#4f46e5" },
