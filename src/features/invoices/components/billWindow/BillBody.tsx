@@ -1,5 +1,4 @@
 import { Box } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
 import { formatCustomerDisplayName } from "@/features/invoices/components/visual/heldDocument";
@@ -16,7 +15,6 @@ export const customerNameOf = (customer: any): string =>
 /** The scrolling middle of the bill window. */
 export function BillBody({ invoice, narrow, onClose }: { invoice: any; narrow: boolean; onClose: () => void }) {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
   const customer = invoice.Customer || invoice.customer || {};
   const onBehalf = invoice.OnBehalfOfCustomer || invoice.on_behalf_of_customer;
   const lines = linesOf(invoice);
@@ -41,7 +39,6 @@ export function BillBody({ invoice, narrow, onClose }: { invoice: any; narrow: b
   return (
     <Box
       data-testid="bill-body"
-      style={{ ["--bill-accent" as string]: theme.palette.primary.main }}
       sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: 2, display: "flex", flexDirection: "column", gap: "22px", "& > *": { flexShrink: 0 } }}
     >
       {facts.length > 0 && (

@@ -35,7 +35,7 @@ export function Money({ invoice }: { invoice: any }) {
   const reasonText = [reason, totals.discount > 0 ? invoice.discount_reason_note : ""].filter(Boolean).join(" — ");
   const share = totals.total > 0 ? Math.max(0, Math.min(100, (paid / totals.total) * 100)) : 100;
   const status = state === "owes" ? t("invoices.billWindow.owes") : state === "refund" ? t("invoices.billWindow.refund") : t("invoices.billWindow.allPaid");
-  const colour = state === "owes" ? RED : GREEN;
+  const colour = state === "settled" ? GREEN : RED;
 
   return (
     <Section icon="cash" title={t("invoices.billWindow.money")}>

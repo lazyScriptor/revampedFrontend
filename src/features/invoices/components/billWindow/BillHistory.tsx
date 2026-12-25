@@ -9,7 +9,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { saleReturnSentence } from "@/features/retail/returns/traceText";
 import { normalizeSaleLines } from "@/features/retail/api/pos.api";
 import { heldDocumentLabelKey, resolveHeldDocument } from "@/features/invoices/components/visual/heldDocument";
-import { historyRows, linesOf, payloadOf, type HistoryRow } from "./model";
+import { bareSentence, historyRows, linesOf, payloadOf, type HistoryRow } from "./model";
 import { formatWhen } from "./formatWhen";
 import { GREEN, Meta, RED, rs, Section, WARN } from "./parts";
 import { DOC_ICONS, methodIcon, signed, useKindName } from "./BillMoney";
@@ -37,6 +37,20 @@ function useBillActivity(invoice: any): any[] {
     };
   }, [id, canView]);
   return fetched.length > 0 ? fetched : invoice?.activity_events || [];
+}
+
+/** Whether someone has checked this happening: one quiet line, however many events it has. */
+function CheckState({ events }: { events: any[] }) {
+  const { t } = useTranslation();
+  if (events.length === 0) return null;
+  if (!events.every((ev) => ev.checked_at)) return <Meta parts={[t("activity.notChecked")]} />;
+  const names = [...new Set(events.map((ev) => ev.checked_by_name || t("activity.checked")))].join(", ");
+  return (
+    <Box data-testid="history-checked" sx={{ display: "flex", alignItems: "center", gap: "4px", fontSize: 13, color: GREEN }}>
+      <Icon name="ok" size={14} />
+      {names}
+    </Box>
+  );
 }
 
 export function History({ invoice, order }: { invoice: any; order?: number }) {
@@ -98,7 +112,7 @@ export function History({ invoice, order }: { invoice: any; order?: number }) {
       case "restored":
         return { icon: "ok", words: t("invoices.billWindow.restored") };
       case "activity":
-        return { icon: "list", words: eventSentence(row.events[0]) };
+        return { icon: "list", words: bareSentence(eventSentence(row.events[0]), row.events[0]) };
       default:
         return { icon: "list", words: row.trace?.comments || t("invoices.ReadOnlyInvoiceModal.activityLogged") };
     }
@@ -115,17 +129,14 @@ export function History({ invoice, order }: { invoice: any; order?: number }) {
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography sx={{ fontSize: 14, fontWeight: 700, overflowWrap: "anywhere", fontVariantNumeric: "tabular-nums" }}>{words}</Typography>
-              <Meta parts={[formatWhen(row.at, i18n.language), row.by]} />
-              {row.events.map((ev) => (
-                <Meta
-                  key={ev.event_id}
-                  parts={[
-                    // A back-dated entry says more than the row does (which day, and why).
-                    row.kind !== "activity" && String(ev.type).startsWith("backdated") && eventSentence(ev),
-                    ev.checked_at ? `✓ ${ev.checked_by_name || t("activity.checked")}` : t("activity.notChecked"),
-                  ]}
-                />
-              ))}
+              <Meta
+                parts={[
+                  formatWhen(row.at, i18n.language),
+                  row.handover?.enteredAt && `${t("invoices.billWindow.entered")} ${formatWhen(row.handover.enteredAt, i18n.language)}`,
+                  row.by,
+                ]}
+              />
+              <CheckState events={row.events} />
             </Box>
           </Box>
         );

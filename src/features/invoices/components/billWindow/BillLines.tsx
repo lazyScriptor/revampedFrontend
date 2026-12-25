@@ -10,7 +10,7 @@ import { isFullyReturned, returnableLines, returnedOfLabel } from "@/features/re
 import { lineValueSoFar } from "@/features/invoices/lib/invoiceTotals";
 import { handoversFor, outAtOf, outstandingFor, personName, priceParts, type PriceParts } from "./model";
 import { formatWhen } from "./formatWhen";
-import { CARD, GREEN, Meta, RED, rs, Section, WARN } from "./parts";
+import { AMBER, CARD, GREEN, Meta, RED, rs, Section, WARN } from "./parts";
 
 function Calculation({ parts }: { parts: PriceParts }) {
   const { t } = useTranslation();
@@ -81,8 +81,8 @@ export function Machines({ invoice, lines }: { invoice: any; lines: any[] }) {
 
             <Box component="ol" sx={{ listStyle: "none", m: 0, mt: "14px", p: 0 }}>
               <Box component="li" sx={STEP}>
-                <Dot colour="var(--bill-accent)" />
-                <Typography sx={{ fontSize: 14, fontWeight: 800 }}>{t("invoices.billWindow.given")} · {qty}</Typography>
+                <Dot colour={AMBER} />
+                <Typography sx={{ fontSize: 14, fontWeight: 800, color: WARN }}>{t("invoices.billWindow.given")} · {qty}</Typography>
                 <Meta parts={[when(outAtOf(invoice, line)), givenBy && `${t("invoices.billWindow.givenBy")}: ${givenBy}`]} />
               </Box>
               {handoversFor(invoice, line).map((h, j) => (
@@ -110,7 +110,7 @@ export function Machines({ invoice, lines }: { invoice: any; lines: any[] }) {
               ))}
               {out && (
                 <Box component="li" data-testid="still-out" sx={STEP}>
-                  <Dot colour={late ? RED : "var(--bill-accent)"} hollow />
+                  <Dot colour={late ? RED : AMBER} hollow />
                   <Typography sx={{ fontSize: 14, fontWeight: 800, color: late ? RED : WARN }}>
                     {t("invoices.billWindow.outside")} · {out.qty}
                     {late ? ` · ${t("invoices.billWindow.daysLate", { count: out.daysLate })}` : ""}

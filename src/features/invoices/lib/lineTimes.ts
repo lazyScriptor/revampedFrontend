@@ -21,12 +21,14 @@ export const iterationsFor = (lineId: number, returnTraces: any[]): Iteration[] 
       }
       const rl = (payload.lines_returned || []).find((l: any) => l.line_id === lineId);
       if (rl && (Number(rl.good_qty) > 0 || Number(rl.defective_qty) > 0)) {
-        return { date: trace.occurred_at || trace.createdAt, good: Number(rl.good_qty) || 0, defective: Number(rl.defective_qty) || 0 };
+        return { date: trace.occurred_at || trace.createdAt, order: Number(trace.trace_id) || 0, good: Number(rl.good_qty) || 0, defective: Number(rl.defective_qty) || 0 };
       }
       return null;
     })
     .filter(Boolean)
-    .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime()) as Iteration[];
+    // Handovers saved within the same second share a time; the record number says which was later.
+    .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime() || a.order - b.order)
+    .map(({ order: _order, ...rest }: any) => rest) as Iteration[];
 
 /** The latest handover moment for a line (date and time), else its stored return date, else null. */
 export const lastBackAt = (line: any, iterations: Iteration[]): string | null => {

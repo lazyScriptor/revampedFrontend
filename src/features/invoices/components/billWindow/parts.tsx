@@ -5,6 +5,8 @@ import { Icon, type IconName } from "@/components/ui/pictures";
 export const GREEN = "#047857";
 export const RED = "#B91C1C";
 export const WARN = "#B45309";
+/** Dot colour for machines that are outside (not the shop's brand colour). */
+export const AMBER = "#F59E0B";
 export const rs = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-LK");
 
 export const Section = ({ icon, title, children, order }: { icon: IconName; title: string; children: ReactNode; order?: number }) => (

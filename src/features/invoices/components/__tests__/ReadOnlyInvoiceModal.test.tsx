@@ -151,6 +151,70 @@ describe("the bill window", () => {
     expect(last).toContain("Entered on 23 Oct 2026");
   });
 
+  it("orders same-second handovers by record number and never calls the typing moment the handover day", () => {
+    const typed = moment("2026-12-25", "10:00");
+    const two = { ...line, borrow_quantity: 2, borrow_date: "2026-12-01", expected_return_date: "2026-12-05", actual_return_date: "2026-12-08" };
+    const back = (trace_id: number, good: number, broken: number) => ({
+      trace_id,
+      event_action: "RETURN_PROCESSED",
+      occurred_at: typed,
+      state_payload: { lines_returned: [{ line_id: 1, good_qty: good, defective_qty: broken }] },
+    });
+    // the server sends newest first
+    open({ ...bill, InvoiceLines: [two], InvoiceTraces: [back(12, 0, 1), back(11, 1, 0)] });
+    const [first, last] = screen.getAllByTestId("handover").map((e) => e.textContent!);
+    expect(first).toMatch(/^Back · 1Entered on 25 Dec 2026/);
+    expect(last).toContain("Broken 1");
+    expect(last).toContain("8 Dec 2026 · Entered on 25 Dec 2026");
+    const history = screen.getAllByTestId("history-back").map((e) => e.textContent!);
+    expect(history[0]).toMatch(/Hammer Drill · 1Entered on 25 Dec 2026/);
+    expect(history[1]).toContain("Broken 1");
+  });
+
+  it("keeps the time of an earlier handover typed the day the machines went out", () => {
+    const same = bill.InvoiceTraces.map((tr) => (tr.trace_id === 2 ? { ...tr, occurred_at: moment("2026-10-20", "16:10") } : tr));
+    open({ ...bill, InvoiceTraces: same });
+    expect(screen.getAllByTestId("handover")[0].textContent).toMatch(/20 Oct 2026, 4:10 pm/);
+    expect(screen.getAllByTestId("handover")[0].textContent).not.toContain("Entered on");
+  });
+
+  it("attaches an activity event only to the row it surely means, else gives it its own bare row", async () => {
+    useAuthStore.setState((s: any) => ({ user: { ...s.user, permissions: ["activity:view"] } }));
+    const at = moment("2026-10-20", "08:34");
+    const twin = { payment_id: 9, payment_amount: 2000, method: "Card", payment_date: at, entered_at: at };
+    state.activity.mockResolvedValue({
+      events: [
+        { event_id: 1, type: "payment", occurred_at: at, amount: 2000, data: { method: "Card" } },
+        {
+          event_id: 2,
+          type: "backdated_bill",
+          occurred_at: moment("2026-11-30", "09:00"),
+          sentence: { en: "Bill dated 20 day(s) back · Rs 3,300 · INV-99 · Kasun Perera · Admin User" },
+          customer_name: "Kasun Perera",
+          actor_name: "Admin User",
+        },
+        { event_id: 3, type: "payment", occurred_at: moment("2026-10-20", "09:00"), amount: 77, sentence: { en: "Payment Rs 77 · INV-99 · Cash" } },
+      ],
+    });
+    open({ ...bill, Payments: [bill.Payments[0], twin] });
+    await screen.findByText("Payment Rs 77 · Cash");
+    const [advance, card] = screen.getAllByTestId("history-payment");
+    expect(advance.textContent).not.toContain("Not checked");
+    expect(card.textContent).toContain("+2,000");
+    expect(card.textContent).toContain("Not checked");
+    expect(card.textContent).not.toContain("Payment Rs");
+    // the backdated bill belongs to the "given" row, so its sentence is dropped
+    expect(screen.queryByText(/Bill dated/)).toBeNull();
+    expect(screen.getByTestId("history-given").textContent).toContain("Not checked");
+  });
+
+  it("shows money the shop owes back in red and timeline dots in the outside amber", () => {
+    open({ ...bill, total_amount: 1000 });
+    const balance = screen.getByTestId("totals-balance");
+    expect(balance.textContent).toBe("Give back4,500");
+    expect(getComputedStyle(balance).color).toBe("rgb(185, 28, 28)");
+  });
+
   it("lists every payment, strikes the cancelled one and does not count it", () => {
     open(bill);
     const rows = screen.getAllByTestId("bill-payment");
@@ -167,10 +231,10 @@ describe("the bill window", () => {
   it("keeps each happening once in the history, with the activity check state", async () => {
     useAuthStore.setState((s: any) => ({ user: { ...s.user, permissions: ["activity:view"] } }));
     state.activity.mockResolvedValue({
-      events: [{ event_id: 7, type: "return", occurred_at: moment("2026-10-21", "16:10"), sentence: { en: "Return by Saman" }, checked_at: "x", checked_by_name: "Boss" }],
+      events: [{ event_id: 7, type: "return", occurred_at: moment("2026-10-21", "16:10"), data: { returned_qty: 1, damaged_qty: 0 }, sentence: { en: "Return by Saman" }, checked_at: "x", checked_by_name: "Boss" }],
     });
     open(bill);
-    expect(await screen.findByText("✓ Boss")).toBeTruthy();
+    expect((await screen.findByTestId("history-checked")).textContent).toBe("Boss");
     expect(screen.getAllByTestId("history-back")).toHaveLength(2);
     expect(screen.queryByTestId("history-activity")).toBeNull();
     expect(screen.queryByText("Return by Saman")).toBeNull();

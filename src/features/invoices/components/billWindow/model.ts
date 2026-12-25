@@ -51,19 +51,24 @@ export const outAtOf = (inv: any, line: any): string => {
 // ── Handovers ───────────────────────────────────────────────────────────────
 
 export interface Handover {
-  /** ISO moment, or a bare date when only the day is known, or "". */
+  /** ISO moment, or a bare date when only the day is known, or "" when the day is not stored. */
   at: string;
   /** When it was typed in, if that was a different day. */
   enteredAt?: string;
   /** The moment the server recorded it (for matching activity events). */
   recordedAt?: string;
+  /** The history record it came from: one handover can cover several lines. */
+  traceId?: number;
   good: number;
   broken: number;
   by: string;
 }
 
 export function handoversFor(inv: any, line: any): Handover[] {
-  const traces = [...returnTracesOf(inv)].sort((a, b) => stampOf(traceTime(a)) - stampOf(traceTime(b)));
+  // Handovers saved within the same second share a time; the record number says which was later.
+  const traces = [...returnTracesOf(inv)].sort(
+    (a, b) => stampOf(traceTime(a)) - stampOf(traceTime(b)) || (Number(a.trace_id) || 0) - (Number(b.trace_id) || 0),
+  );
   const found: { h: Handover; own: boolean }[] = [];
   for (const trace of traces) {
     const hit = (payloadOf(trace).lines_returned || []).find((l: any) => Number(l.line_id) === Number(line.line_id));
@@ -73,16 +78,22 @@ export function handoversFor(inv: any, line: any): Handover[] {
     const given = hit.actual_return_at || hit.actual_return_date;
     found.push({
       own: Boolean(given),
-      h: { at: String(given || traceTime(trace)), recordedAt: traceTime(trace), good, broken, by: personName(trace.User) },
+      h: { at: String(given || traceTime(trace)), recordedAt: traceTime(trace), traceId: trace.trace_id, good, broken, by: personName(trace.User) },
     });
   }
 
-  // The line stores the day of its last handover. If it was typed in later, show that day instead.
-  const last = found[found.length - 1];
   const storedDay = toYmd(line.actual_return_date);
-  if (last && !last.own && storedDay && dayOf(last.h.recordedAt) !== storedDay) {
-    last.h = { ...last.h, at: storedDay, enteredAt: last.h.recordedAt };
-  }
+  const outDay = toYmd(line.borrow_date);
+  found.forEach(({ h, own }, i) => {
+    if (own) return;
+    const typedDay = dayOf(h.recordedAt);
+    // The line stores the day of its last handover only. For an earlier one the typing moment is
+    // the handover moment only when no other day is possible: typed the day the machines went out.
+    const known = i === found.length - 1 && storedDay ? typedDay === storedDay : i === found.length - 1 || typedDay === outDay;
+    if (known) return;
+    h.at = i === found.length - 1 ? storedDay : "";
+    h.enteredAt = h.recordedAt;
+  });
 
   const list = found.map((f) => f.h);
   // Units the line says are back that no handover record explains (old bills).
@@ -238,6 +249,8 @@ export interface HistoryRow {
   key: string;
   kind: HistoryKind;
   at: string;
+  /** Where it sits when its own day is unknown. */
+  sortAt?: number;
   by: string;
   line?: any;
   handover?: Handover;
@@ -276,6 +289,71 @@ const EVENT_KINDS: Record<string, HistoryKind> = {
   invoice_reopened: "reopened",
 };
 
+const known = (v: unknown) => v !== undefined && v !== null && v !== "";
+const sameMoney = (a: unknown, b: unknown) => Math.abs(Math.abs(Number(a)) - Math.abs(Number(b))) < 0.005;
+const RECORDED_WITHIN = 60_000;
+
+/** Could this row be what the activity event is about? Every fact the two share must agree. */
+const fits = (row: HistoryRow, ev: any): boolean => {
+  const at = ev.occurred_at;
+  switch (row.kind) {
+    case "given":
+      return true;
+    case "payment": {
+      const p = row.payment!;
+      return (
+        p.refund === (ev.type === "refund") &&
+        near(at, p.recordedAt, RECORDED_WITHIN) &&
+        (!known(ev.amount) || sameMoney(ev.amount, p.amount)) &&
+        (!known(ev.data?.method) || ev.data.method === p.method)
+      );
+    }
+    case "cancelled":
+      return near(at, row.at, RECORDED_WITHIN) && (!known(ev.amount) || sameMoney(ev.amount, row.payment!.amount));
+    case "fees": {
+      const next = ev.data?.new_amount;
+      return near(at, row.at, RECORDED_WITHIN) && (!known(next) || sameMoney(next, payloadOf(row.trace).discount_amount));
+    }
+    case "back": {
+      const h = row.handover!;
+      const day = ev.data?.actual_return_date;
+      return near(at, h.recordedAt, RECORDED_WITHIN) && (!day || !h.at || dayOf(h.at) === toYmd(day));
+    }
+    default:
+      return near(at, row.at, RECORDED_WITHIN);
+  }
+};
+
+/** The one row an event is surely about, else undefined. */
+const rowFor = (rows: HistoryRow[], ev: any): HistoryRow | undefined => {
+  const kind = EVENT_KINDS[String(ev.type)];
+  if (!kind) return undefined;
+  const found = rows.filter((r) => r.kind === kind && fits(r, ev));
+  if (kind !== "back") return found.length === 1 ? found[0] : undefined;
+  // One handover can cover several lines: judge the whole handover, and it must be the only one.
+  const handovers = new Map<number, HistoryRow[]>();
+  found.forEach((r) => {
+    const id = Number(r.handover!.traceId);
+    if (id) handovers.set(id, [...(handovers.get(id) || []), r]);
+  });
+  const matching = [...handovers.values()].filter((group) => {
+    const units = group.reduce((s, r) => s + r.handover!.good + r.handover!.broken, 0);
+    const broken = group.reduce((s, r) => s + r.handover!.broken, 0);
+    return (!known(ev.data?.returned_qty) || Number(ev.data.returned_qty) === units) && (!known(ev.data?.damaged_qty) || Number(ev.data.damaged_qty) === broken);
+  });
+  return matching.length === 1 ? matching[0][0] : undefined;
+};
+
+/** An event's sentence without the bill number, customer and person the window already shows. */
+export const bareSentence = (sentence: string, ev: any): string => {
+  const drop = [ev.customer_name, ev.data?.customer_name, ev.actor_name, ev.data?.staff_name].filter(Boolean);
+  return sentence
+    .split(" · ")
+    .map((part) => part.replace(/\s*\bINV-\d+\b/g, "").trim())
+    .filter((part) => part && !drop.includes(part))
+    .join(" · ");
+};
+
 /** Everything that happened on the bill, oldest first, each happening once. */
 export function historyRows(inv: any, activity: any[] = []): HistoryRow[] {
   const rows: HistoryRow[] = [];
@@ -283,9 +361,17 @@ export function historyRows(inv: any, activity: any[] = []): HistoryRow[] {
   const lines = linesOf(inv);
 
   push({ key: "given", kind: "given", at: lines[0] ? outAtOf(inv, lines[0]) : String(inv?.issued_date || inv?.createdAt || ""), by: personName(inv?.issued_by) });
-  lines.forEach((line) =>
-    handoversFor(inv, line).forEach((h, i) => push({ key: `back-${line.line_id}-${i}`, kind: "back", at: h.at, by: h.by, line, handover: h })),
-  );
+  lines.forEach((line) => {
+    // An undated handover goes where it was typed in, but never after the next one of its line.
+    let next = Infinity;
+    const list = handoversFor(inv, line);
+    const sortAt = list.map(() => Infinity);
+    for (let i = list.length - 1; i >= 0; i--) {
+      next = stampOf(list[i].at) || Math.min(stampOf(list[i].recordedAt) || Infinity, next);
+      sortAt[i] = next;
+    }
+    list.forEach((h, i) => push({ key: `back-${line.line_id}-${i}`, kind: "back", at: h.at, sortAt: sortAt[i], by: h.by, line, handover: h }));
+  });
   paymentRows(inv).forEach((p) => {
     push({ key: `pay-${p.id}`, kind: "payment", at: p.at, by: p.by, payment: p });
     if (p.voided) push({ key: `void-${p.id}`, kind: "cancelled", at: p.voidedAt, by: "", payment: p });
@@ -304,20 +390,12 @@ export function historyRows(inv: any, activity: any[] = []): HistoryRow[] {
   }
 
   activity.forEach((ev) => {
-    const kind = EVENT_KINDS[String(ev.type)];
-    const row = kind
-      ? rows.find(
-          (r) =>
-            r.kind === kind &&
-            !r.events.some((e) => e.type === ev.type) &&
-            (kind === "given" ||
-              near(ev.occurred_at, kind === "payment" ? r.payment?.recordedAt : kind === "back" ? r.handover?.recordedAt : r.at, 60_000)),
-        )
-      : undefined;
+    const row = rowFor(rows, ev);
     if (row) row.events.push(ev);
-    else rows.push({ key: `activity-${ev.event_id}`, kind: "activity", at: String(ev.occurred_at || ""), by: "", events: [ev] });
+    else rows.push({ key: `activity-${ev.event_id}`, kind: "activity", at: String(ev.occurred_at || ""), by: String(ev.actor_name || ev.data?.staff_name || ""), events: [ev] });
   });
 
   // Undated rows go last rather than pretending to be first.
-  return rows.sort((a, b) => (stampOf(a.at) || Infinity) - (stampOf(b.at) || Infinity) || 0);
+  const place = (r: HistoryRow) => r.sortAt ?? (stampOf(r.at) || Infinity);
+  return rows.sort((a, b) => place(a) - place(b) || 0);
 }
