@@ -53,6 +53,16 @@ describe("data:changed -> cache refresh", () => {
     expect(stale(qc, ["dashboard", "config"])).toBe(false);
   });
 
+  it("a stock notice refreshes the levels and serials, not the goods list", () => {
+    qc.setQueryData(["retail", "stock", "levels"], 1);
+    qc.setQueryData(["retail", "serials", "in_stock", 3], 1);
+    qc.setQueryData(["retail", "catalog"], 1);
+    applyDataChanges(qc, [{ topics: ["stock"] }]);
+    expect(stale(qc, ["retail", "stock", "levels"])).toBe(true);
+    expect(stale(qc, ["retail", "serials", "in_stock", 3])).toBe(true);
+    expect(stale(qc, ["retail", "catalog"])).toBe(false);
+  });
+
   it("batches a burst of notices into one refresh", async () => {
     vi.useFakeTimers();
     const spy = vi.spyOn(qc, "invalidateQueries");

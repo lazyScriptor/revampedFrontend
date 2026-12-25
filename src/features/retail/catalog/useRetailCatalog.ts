@@ -4,13 +4,13 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { fetchAliases, fetchBrands, fetchCatalogPayload, fetchCategories, flattenCategories } from "../api/catalog.api";
 import type { CatalogProduct, LocalCatalog, RetailAlias, RetailBrand, RetailCategory } from "../api/catalog.types";
 import { useRetailEnabled } from "../useRetailEnabled";
+import { KEPT, LIST_STALE_MS } from "../cachePolicy";
 import { EMPTY_CATALOG, buildIndex, mergeCatalog, patchCatalogProducts, type CatalogIndex } from "./catalogModel";
 
 export const CATALOG_KEY = ["retail", "catalog"] as const;
 export const CATEGORIES_KEY = ["retail", "categories"] as const;
 export const BRANDS_KEY = ["retail", "brands"] as const;
 export const ALIASES_KEY = ["retail", "aliases"] as const;
-export const CATALOG_REFRESH_MS = 60_000;
 
 /** What the signed-in user may do in the catalogue (the server checks again on every call). */
 export function useRetailPermissions() {
@@ -41,7 +41,7 @@ export function useRetailPermissions() {
 /**
  * The catalogue on this device (plan §7.11): the first load is everything, later loads ask only for
  * what changed since the last answer. It is persisted (meta.persist) so a cold start is instant, and
- * refreshed every 60 s, on window focus and after any catalogue save.
+ * refreshed when the server says it changed or after a catalogue save.
  */
 export function useCatalogQuery() {
   const qc = useQueryClient();
@@ -49,10 +49,8 @@ export function useCatalogQuery() {
   return useQuery<LocalCatalog>({
     queryKey: CATALOG_KEY,
     enabled: canView,
-    meta: { persist: true },
-    staleTime: 30_000,
-    refetchInterval: CATALOG_REFRESH_MS,
-    refetchOnWindowFocus: true,
+    ...KEPT,
+    staleTime: LIST_STALE_MS,
     queryFn: async () => {
       const prev = qc.getQueryData<LocalCatalog>(CATALOG_KEY);
       const since = prev && Array.isArray(prev.products) ? prev.serverTime : null;
@@ -67,18 +65,18 @@ export const useCategoriesQuery = (enabled = true) => {
   return useQuery<RetailCategory[]>({
     queryKey: CATEGORIES_KEY,
     enabled: canView && enabled,
-    meta: { persist: true },
-    staleTime: 5 * 60_000,
+    ...KEPT,
+    staleTime: LIST_STALE_MS,
     queryFn: fetchCategories,
   });
 };
 export const useBrandsQuery = (enabled = true) => {
   const { canView } = useRetailPermissions();
-  return useQuery<RetailBrand[]>({ queryKey: BRANDS_KEY, enabled: canView && enabled, meta: { persist: true }, staleTime: 5 * 60_000, queryFn: fetchBrands });
+  return useQuery<RetailBrand[]>({ queryKey: BRANDS_KEY, enabled: canView && enabled, ...KEPT, staleTime: LIST_STALE_MS, queryFn: fetchBrands });
 };
 export const useAliasesQuery = (enabled = true) => {
   const { canView } = useRetailPermissions();
-  return useQuery<RetailAlias[]>({ queryKey: ALIASES_KEY, enabled: canView && enabled, staleTime: 5 * 60_000, queryFn: fetchAliases });
+  return useQuery<RetailAlias[]>({ queryKey: ALIASES_KEY, enabled: canView && enabled, ...KEPT, staleTime: LIST_STALE_MS, queryFn: fetchAliases });
 };
 
 export interface RetailCatalogState {

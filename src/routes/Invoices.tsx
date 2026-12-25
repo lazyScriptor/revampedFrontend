@@ -32,12 +32,13 @@ import {
   selectRentalLines,
   selectRentalSubtotal,
   selectSaleLines,
+  type SaleCartLine,
   selectSaleSubtotal,
   toRentalPayload,
 } from "@/features/invoices/store/posCartStore";
 import { POS_CATALOG_KEY } from "@/features/invoices/hooks/usePosEquipmentCatalog";
 import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
-import { invalidateStock } from "@/features/retail/stock/useStockLevels";
+import { lowerStockLevels } from "@/features/retail/stock/useStockLevels";
 import { invalidateCatalog } from "@/features/retail/catalog/useRetailCatalog";
 import {
   parseSaleCheckoutError,
@@ -192,6 +193,16 @@ export default function InvoicesRoute() {
     if (isMobile) setActiveMobilePane(column);
     setNudge({ column });
     showToast(message, "warning");
+  };
+
+  // Lower the sold quantities here at once; the server's notice confirms them. The goods list
+  // is only asked again when the sale may have added something to it.
+  const afterOwnSale = (sold: SaleCartLine[]) => {
+    lowerStockLevels(queryClient, sold);
+    void queryClient.invalidateQueries({ queryKey: ["retail", "serials"] });
+    void queryClient.invalidateQueries({ queryKey: ["retail", "product"] });
+    void queryClient.invalidateQueries({ queryKey: ["retail", "finder", "supplier-items"] });
+    if (sold.some((l) => l.line_kind === "unlisted")) invalidateCatalog(queryClient);
   };
 
   // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -396,8 +407,7 @@ export default function InvoicesRoute() {
       };
 
       refreshInvoiceData();
-      invalidateStock(queryClient);
-      invalidateCatalog(queryClient);
+      afterOwnSale(selectSaleLines(st.lines));
       queryClient.invalidateQueries({ queryKey: ["approvals", "desk"] });
 
       setPriceChanges(null);
@@ -544,8 +554,7 @@ export default function InvoicesRoute() {
       };
 
       refreshInvoiceData();
-      invalidateStock(queryClient);
-      invalidateCatalog(queryClient);
+      afterOwnSale(curSaleLines);
       queryClient.invalidateQueries({ queryKey: ["approvals", "desk"] });
 
       setPriceChanges(null);

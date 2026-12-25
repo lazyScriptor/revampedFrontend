@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { cacheScopeFor, startQueryPersistence } from "@/lib/queryPersist";
-import { startRealtimeInvalidation } from "@/app/realtimeInvalidation";
+import { refreshRestored, startRealtimeInvalidation } from "@/app/realtimeInvalidation";
 
 /**
  * Restores and saves the persisted queries for the signed-in user and shop. Renders nothing.
@@ -18,8 +18,17 @@ export function QueryPersistence() {
 
   useEffect(() => {
     if (!tenant || !userId) return;
-    const { stop } = startQueryPersistence(client, { tenant, userId });
-    return stop;
+    const startedAt = Date.now();
+    const { stop, restored } = startQueryPersistence(client, { tenant, userId });
+    let alive = true;
+    // What came from this device is shown at once, then brought up to date in the background.
+    void restored.then(() => {
+      if (alive) refreshRestored(client, startedAt);
+    });
+    return () => {
+      alive = false;
+      stop();
+    };
   }, [client, tenant, userId]);
 
   // While signed in, refresh exactly the cached data the server says changed (data:changed).

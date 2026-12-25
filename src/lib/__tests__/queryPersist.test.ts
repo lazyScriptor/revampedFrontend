@@ -59,6 +59,14 @@ describe("queryPersist", () => {
     expect(qc.getQueryData(["unmarked"])).toBe(2);
   });
 
+  it("drops every cached item and machine on logout, kept or not", async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(["equipment", "pos-catalog", { search: "drill" }], 1);
+    qc.setQueryData(["retail", "finder-search", "nail"], 2);
+    await clearPersistedQueryCache(qc);
+    expect(qc.getQueryCache().getAll()).toEqual([]);
+  });
+
   it("saves and restores a client through the IndexedDB storage", async () => {
     await queryPersister.persistClient({ timestamp: Date.now(), buster: "b", clientState: { mutations: [], queries: [] } });
     await new Promise((r) => setTimeout(r, 1200)); // throttled write

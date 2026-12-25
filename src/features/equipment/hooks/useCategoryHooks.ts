@@ -13,7 +13,10 @@ export const useCreateCategory = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: createCategory,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['category-options'] });
+            return queryClient.invalidateQueries({ queryKey: ['categories'] });
+        },
     });
 };
 
@@ -21,7 +24,10 @@ export const useUpdateCategory = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: updateCategory,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['category-options'] });
+            return queryClient.invalidateQueries({ queryKey: ['categories'] });
+        },
     });
 };
 
@@ -29,7 +35,10 @@ export const useDeleteCategory = () => {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: deleteCategory,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['category-options'] });
+            return queryClient.invalidateQueries({ queryKey: ['categories'] });
+        },
     });
 };
 export const useCategoryOptions = () => {
@@ -42,7 +51,10 @@ export const useCategoryOptions = () => {
                 .map((c) => ({ ...c, category_name: c.parent_name ? `${c.parent_name} › ${c.category_name}` : c.category_name }))
                 .sort((a, b) => a.category_name.localeCompare(b.category_name));
         },
-        staleTime: 1000 * 60 * 5,
+        // saving a category here refreshes it at once; the till keeps it between visits
+        staleTime: 1000 * 60 * 30,
+        gcTime: 24 * 60 * 60 * 1000,
+        meta: { persist: true },
     });
 };
 
@@ -54,6 +66,7 @@ export const useApplyOrganize = () => {
     return useMutation({
         mutationFn: applyOrganize,
         onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['category-options'] });
             queryClient.invalidateQueries({ queryKey: ['categories'] });
             queryClient.invalidateQueries({ queryKey: ['category-options'] });
             queryClient.invalidateQueries({ queryKey: ['equipment'] });

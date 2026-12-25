@@ -14,7 +14,10 @@ export const useWarehouseOptions = () => {
             // Safely extract the array based on your backend structure
             return response.data?.warehouses || response.data?.data || response.data || [];
         },
-        staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+        // the shop's locations rarely change, and saving one refreshes this
+        staleTime: 1000 * 60 * 30,
+        gcTime: 24 * 60 * 60 * 1000,
+        meta: { persist: true },
     });
 };
 

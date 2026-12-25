@@ -4,6 +4,7 @@ import { queryClient as appQueryClient } from "@/app/queryClient";
 import { fetchRetailSettings, normalizeReceiptSettings, saveReceiptSettings } from "../api/retail.api";
 import { DEFAULT_RECEIPT_SETTINGS, DEFAULT_RETAIL_SETTINGS, type RetailReceiptSettings, type RetailSettings } from "../api/types";
 import { RETAIL_SETTINGS_KEY } from "../hooks/useRetailSettings";
+import { KEPT, LIST_STALE_MS } from "../cachePolicy";
 import { useRetailEnabled } from "../useRetailEnabled";
 
 /**
@@ -15,7 +16,7 @@ export const useReceiptSettings = (): RetailReceiptSettings => {
   const enabled = useRetailEnabled();
   const ctx = useContext(QueryClientContext);
   const q = useQuery(
-    { queryKey: RETAIL_SETTINGS_KEY, queryFn: fetchRetailSettings, enabled, staleTime: 5 * 60 * 1000 },
+    { queryKey: RETAIL_SETTINGS_KEY, queryFn: fetchRetailSettings, enabled, ...KEPT, staleTime: LIST_STALE_MS },
     ctx ?? appQueryClient,
   );
   return q.data?.receipt ? normalizeReceiptSettings(q.data.receipt) : DEFAULT_RECEIPT_SETTINGS;

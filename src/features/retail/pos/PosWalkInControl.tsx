@@ -7,6 +7,7 @@ import { useRetailEnabled } from "../useRetailEnabled";
 import { useRetailPermissions } from "../catalog/useRetailCatalog";
 import { useRetailSettings } from "../hooks/useRetailSettings";
 import { fetchWalkInCustomer } from "../api/pos.api";
+import { KEPT } from "../cachePolicy";
 import { selectRentalLines, usePosCartStore } from "@/features/invoices/store/posCartStore";
 
 export const WALK_IN_KEY = ["retail", "walk-in"] as const;
@@ -23,6 +24,7 @@ function PosWalkInButtonInner({ onSelectCustomer, selectedCustomerId }: WalkInBu
     queryKey: WALK_IN_KEY,
     queryFn: fetchWalkInCustomer,
     enabled: canSell,
+    ...KEPT,
     staleTime: Infinity,
   });
 

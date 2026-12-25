@@ -87,7 +87,9 @@ export const buildBuster = (scope: CacheScope, version: string = appVersion()) =
 /** Wipes the stored copy and the in-memory copies of persisted queries (logout, shop change). */
 export const clearPersistedQueryCache = async (client: QueryClient = appQueryClient) => {
   try {
-    client.removeQueries({ predicate: (q) => q.meta?.persist === true });
+    // Goods and machines go whether or not this particular copy was one to keep (a typed search
+    // is not), so one shop's items are never shown to another.
+    client.removeQueries({ predicate: (q) => q.meta?.persist === true || q.queryKey[0] === "retail" || q.queryKey[0] === "equipment" });
   } catch {
     /* ignore */
   }
@@ -105,6 +107,8 @@ export const startQueryPersistence = (client: QueryClient, scope: CacheScope, pe
     maxAge: PERSIST_MAX_AGE,
     buster: buildBuster(scope),
     dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+    // Restored copies stay until a screen wants them, not the usual five minutes.
+    hydrateOptions: { defaultOptions: { queries: { gcTime: PERSIST_MAX_AGE } } },
   });
   return { stop: unsubscribe, restored };
 };

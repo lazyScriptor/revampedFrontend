@@ -6,11 +6,11 @@ import type { CatalogProduct } from "../api/catalog.types";
 import type { LocalStockLevels, StockLevel, StockStatus, StockSummary } from "../api/stock.types";
 import { useRetailPermissions } from "../catalog/useRetailCatalog";
 import { useRetailSettings } from "../hooks/useRetailSettings";
+import { KEPT, LEVELS_STALE_MS } from "../cachePolicy";
 import { EMPTY_LEVELS, levelKey, mergeStockLevels, statusForProduct } from "./levelsModel";
 
 export const STOCK_LEVELS_KEY = ["retail", "stock", "levels"] as const;
 export const STOCK_SUMMARY_KEY = ["retail", "stock", "summary"] as const;
-export const LEVELS_REFRESH_MS = 60_000;
 
 export interface StockLevelsState {
   levels: StockLevel[];
@@ -27,8 +27,8 @@ export interface StockLevelsState {
 }
 
 /**
- * Persisted, delta-synced stock levels across all shop locations (refreshed every 60 s, on focus,
- * and after every stock mutation).
+ * Persisted, delta-synced stock levels across all shop locations (refreshed when the server says
+ * stock moved, and after every stock mutation).
  */
 export function useStockLevels(warehouseIdOverride?: number | null): StockLevelsState {
   const qc = useQueryClient();
@@ -39,10 +39,8 @@ export function useStockLevels(warehouseIdOverride?: number | null): StockLevels
   const q = useQuery<LocalStockLevels>({
     queryKey: STOCK_LEVELS_KEY,
     enabled: canView,
-    meta: { persist: true },
-    staleTime: 30_000,
-    refetchInterval: LEVELS_REFRESH_MS,
-    refetchOnWindowFocus: true,
+    ...KEPT,
+    staleTime: LEVELS_STALE_MS,
     queryFn: async () => {
       const prev = qc.getQueryData<LocalStockLevels>(STOCK_LEVELS_KEY);
       const since = prev && Array.isArray(prev.levels) ? prev.serverTime : null;
@@ -131,6 +129,37 @@ export function useStockSummary(warehouseId?: number | null) {
     staleTime: 30_000,
     queryFn: () => fetchStockSummary(warehouseId),
   });
+}
+
+/**
+ * Takes what was just sold off the cached levels at once; the server's `stock` notice then
+ * brings the real figures. The age of the copy is left as it was.
+ */
+export function lowerStockLevels(
+  qc: QueryClient,
+  sold: { product_id: number | null; warehouse_id: number | null; base_qty: number; tracking?: string }[],
+) {
+  const updatedAt = qc.getQueryState(STOCK_LEVELS_KEY)?.dataUpdatedAt;
+  qc.setQueryData<LocalStockLevels>(
+    STOCK_LEVELS_KEY,
+    (prev) => {
+      if (!prev) return prev;
+      const gone = new Map<string, number>();
+      for (const l of sold) {
+        if (l.product_id == null || l.warehouse_id == null || l.tracking === "untracked" || l.tracking === "service") continue;
+        const key = levelKey(l.product_id, l.warehouse_id);
+        gone.set(key, (gone.get(key) ?? 0) + l.base_qty);
+      }
+      return {
+        ...prev,
+        levels: prev.levels.map((l) => {
+          const n = gone.get(levelKey(l.product_id, l.warehouse_id));
+          return n ? { ...l, qty_on_hand: l.qty_on_hand - n } : l;
+        }),
+      };
+    },
+    { updatedAt },
+  );
 }
 
 /** Refreshes stock levels, summaries, product details, and supplier item caches after any stock action. */
