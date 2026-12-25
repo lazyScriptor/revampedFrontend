@@ -16,6 +16,7 @@ import ActiveRentalsWidget from "../widgets/ActiveRentalsWidget";
 import RevenueTrendChart from "../widgets/RevenueTrendChart";
 import UtilizationSparkline from "../widgets/UtilizationSparkline";
 import { fillDays, filledOfTen, moneyParts, monthWeeks, niceCeil, trendChange } from "../lib/figures";
+import { addDaysLocal, todayLocalStr } from "@/lib/dates";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useDashboardStore } from "@/stores/useDashboardStore";
 
@@ -88,7 +89,7 @@ describe("figures", () => {
 
 describe("cards 1 to 6", () => {
   it("money in: the period once on the card, the two days compared only in the big view", async () => {
-    useDashboardStore.setState({ globalFilters: { startDate: "2026-01-31", endDate: "2026-03-02", warehouseId: null } });
+    useDashboardStore.setState({ globalFilters: { startDate: addDaysLocal(todayLocalStr(), -30), endDate: todayLocalStr(), warehouseId: null } });
     wrap(<RevenueKPIWidget />);
     expect(await screen.findByText("Rs. 98,000")).toBeTruthy();
     expect(screen.queryByTestId("compare")).toBeNull();
