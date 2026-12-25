@@ -189,7 +189,7 @@ const OpenReturnsWidget: React.FC = () => {
       />
 
       {/* Call Filter Chips */}
-      <CallFilterChips value={callFilter} onChange={setCallFilter} counts={data?.callCounts} />
+      <CallFilterChips value={callFilter} onChange={setCallFilter} counts={data?.callFilterCounts ?? data?.callCounts} />
 
       {/* List Body */}
       <Box

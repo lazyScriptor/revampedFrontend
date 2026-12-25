@@ -162,7 +162,7 @@ const ActionableReturnsTable: React.FC = () => {
       </Box>
 
       {/* Call Filter Chips */}
-      <CallFilterChips value={callFilter} onChange={setCallFilter} counts={data?.callCounts} />
+      <CallFilterChips value={callFilter} onChange={setCallFilter} counts={data?.callFilterCounts ?? data?.callCounts} />
 
       {/* List */}
       <Box

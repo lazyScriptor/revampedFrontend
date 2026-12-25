@@ -187,7 +187,7 @@ describe("Slice 2 Dashboard, Call Tracking & Recording Player", () => {
     });
   }, 15000);
 
-  it("renders every call filter chip with counts and passes callFilter to API", async () => {
+  it("offers every call filter with counts and passes callFilter to API", async () => {
     render(wrap(<OpenMoneyWidget />));
     await screen.findByText("Kasun Perera");
 
@@ -201,7 +201,9 @@ describe("Slice 2 Dashboard, Call Tracking & Recording Player", () => {
     ];
 
     for (const chip of chips) {
-      fireEvent.click(screen.getByText(chip.label));
+      // One button now; its menu lists every choice with its count.
+      fireEvent.click(screen.getByTestId("call-filter"));
+      fireEvent.click(screen.getByRole("menuitemradio", { name: chip.label }));
       await waitFor(() => {
         expect(dashboardApi.fetchOpenInvoices).toHaveBeenCalledWith(
           expect.objectContaining({ callFilter: chip.key }),

@@ -197,7 +197,7 @@ const OpenMoneyWidget: React.FC = () => {
       <AgeFilterChips value={olderThanDays} onChange={setOlderThanDays} />
 
       {/* Call Filter Chips */}
-      <CallFilterChips value={callFilter} onChange={setCallFilter} counts={data?.callCounts} />
+      <CallFilterChips value={callFilter} onChange={setCallFilter} counts={data?.callFilterCounts ?? data?.callCounts} />
 
       {/* Stacked Aging Bar */}
       {data && (

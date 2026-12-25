@@ -1,8 +1,10 @@
-import React from "react";
-import { Box, Chip } from "@mui/material";
+import React, { useState } from "react";
+import { Box, ButtonBase, Menu, MenuItem } from "@mui/material";
+import PhoneIcon from "@mui/icons-material/Phone";
+import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import CheckIcon from "@mui/icons-material/Check";
 import { useTranslation } from "react-i18next";
 import type { CallFilterKey } from "../types";
-import { dashboardTones } from "@/features/dashboard/_tokens";
 
 export type CallFilterCounts = Partial<Record<CallFilterKey, number>>;
 
@@ -12,11 +14,7 @@ interface CallFilterChipsProps {
   counts?: CallFilterCounts;
 }
 
-const CALL_FILTER_OPTIONS: Array<{
-  key: CallFilterKey;
-  i18nKey: string;
-  fallback: string;
-}> = [
+const CALL_FILTER_OPTIONS: Array<{ key: CallFilterKey; i18nKey: string; fallback: string }> = [
   { key: "not_called_today", i18nKey: "collections.filters.notCalledToday", fallback: "Not called today" },
   { key: "no_answer", i18nKey: "collections.filters.noAnswer", fallback: "No answer" },
   { key: "promised", i18nKey: "collections.filters.promised", fallback: "Promised" },
@@ -25,59 +23,64 @@ const CALL_FILTER_OPTIONS: Array<{
   { key: "calls_to_note", i18nKey: "collections.filters.callsToNote", fallback: "Calls to note" },
 ];
 
-export const CallFilterChips: React.FC<CallFilterChipsProps> = ({
-  value,
-  onChange,
-  counts,
-}) => {
+/** One button with the call filter in use; pressing it lists every choice with its count. */
+export const CallFilterChips: React.FC<CallFilterChipsProps> = ({ value, onChange, counts }) => {
   const { t } = useTranslation();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+
+  const text = (key: CallFilterKey | null) => {
+    const option = CALL_FILTER_OPTIONS.find((o) => o.key === key);
+    if (!option) return t("dashboard.simple.allCalls");
+    const count = counts?.[option.key];
+    const label = t(option.i18nKey, option.fallback);
+    return typeof count === "number" ? `${label} (${count})` : label;
+  };
+
+  const pick = (key: CallFilterKey | null) => {
+    setAnchor(null);
+    onChange(key === value ? null : key);
+  };
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 0.6,
-        px: { xs: 1.5, sm: 2 },
-        py: 0.65,
-        borderBottom: "1px solid",
-        borderColor: "divider",
-        flexShrink: 0,
-        overflowX: "auto",
-        flexWrap: { xs: "nowrap", sm: "wrap" },
-        "&::-webkit-scrollbar": { display: "none" },
-        scrollbarWidth: "none",
-      }}
-    >
-      {CALL_FILTER_OPTIONS.map((opt) => {
-        const active = value === opt.key;
-        const count = counts?.[opt.key];
-        const label =
-          typeof count === "number"
-            ? `${t(opt.i18nKey, opt.fallback)} (${count})`
-            : t(opt.i18nKey, opt.fallback);
-        return (
-          <Chip
-            key={opt.key}
-            size="small"
-            clickable
-            label={label}
-            aria-pressed={active}
-            onClick={() => onChange(active ? null : opt.key)}
-            sx={{
-              flexShrink: 0,
-              height: 23,
-              fontSize: "0.68rem",
-              fontWeight: active ? 800 : 600,
-              fontVariantNumeric: "tabular-nums",
-              bgcolor: active ? dashboardTones.primary.soft : "action.hover",
-              color: active ? dashboardTones.primary.on : "text.secondary",
-              border: "1px solid",
-              borderColor: active ? `${dashboardTones.primary.strong}66` : "divider",
-            }}
-          />
-        );
-      })}
+    <Box sx={{ flexShrink: 0, minWidth: 0 }}>
+      <ButtonBase
+        onClick={(e) => setAnchor(e.currentTarget)}
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchor)}
+        data-testid="call-filter"
+        sx={{
+          minHeight: 44,
+          maxWidth: "100%",
+          gap: "6px",
+          px: "10px",
+          borderRadius: "10px",
+          border: "1px solid",
+          borderColor: value ? "text.primary" : "divider",
+          fontSize: 13,
+          fontWeight: 700,
+          fontVariantNumeric: "tabular-nums",
+          "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary" },
+        }}
+      >
+        <PhoneIcon sx={{ fontSize: 16 }} />
+        <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text(value)}</Box>
+        <ArrowDropDownIcon sx={{ fontSize: 18 }} />
+      </ButtonBase>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+        {[null, ...CALL_FILTER_OPTIONS.map((o) => o.key)].map((key) => (
+          <MenuItem
+            key={key ?? "all"}
+            role="menuitemradio"
+            aria-checked={value === key}
+            selected={value === key}
+            onClick={() => (key === null ? (setAnchor(null), onChange(null)) : pick(key))}
+            sx={{ minHeight: 44, gap: "10px", fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
+          >
+            <CheckIcon sx={{ fontSize: 16, visibility: value === key ? "visible" : "hidden" }} />
+            {text(key)}
+          </MenuItem>
+        ))}
+      </Menu>
     </Box>
   );
 };

@@ -48,6 +48,10 @@ export interface KPIData {
   outstandingDebt: number;
   activeRentalsCount: number;
   revenueTrend: { date: string; revenue: number }[];
+  grossRevenue?: number;
+  totalRefunds?: number;
+  capitalPurchases?: number;
+  depreciation?: number;
 }
 
 export interface SparklinePoint {
@@ -172,6 +176,8 @@ export interface OpenInvoicesData {
   rows: OpenInvoiceRow[];
   totalCount: number;
   callCounts?: Partial<Record<CallFilterKey, number>>;
+  /** What the server actually calls the call counts. */
+  callFilterCounts?: Partial<Record<CallFilterKey, number>>;
 }
 
 // ============================================================================

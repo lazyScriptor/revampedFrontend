@@ -1,10 +1,12 @@
 import { useFeature } from "@/features/plan/usePlan";
 import React from "react";
-import { Box, Typography, Switch, Divider, IconButton, Drawer, Button, Tooltip } from "@mui/material";
+import { Box, Typography, Switch, IconButton, Drawer, Button, Tooltip } from "@mui/material";
 import { Close, Check } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 import { useDashboardStore } from "@/stores/useDashboardStore";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { WIDGET_META } from "./components/widgetMeta";
+import { WidthBlocks } from "./components/WidthBlocks";
 
 const EditModePanel: React.FC = () => {
   const { t } = useTranslation();
@@ -40,62 +42,23 @@ const EditModePanel: React.FC = () => {
             borderColor: "border.subtle",
             bgcolor: "background.paper",
             p: { xs: 2, sm: 2.5 },
-            boxShadow: "-8px 0 24px rgba(0,0,0,0.12)",
+            boxShadow: "-4px 0 12px rgba(15,23,42,0.08)",
           },
         },
       }}
     >
-      {/* Header with clear Title and Close Icon */}
-      <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", mb: 2 }}>
-        <Box sx={{ pr: 1 }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "text.primary", lineHeight: 1.3 }}>
-            {t("dashboard.customizeDashboard", "Customize Dashboard")}
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary" }}>
-            {t("dashboard.toggleModules", "Toggle and arrange modules")}
-          </Typography>
-        </Box>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", pb: "8px", borderBottom: "1px solid", borderColor: "divider" }}>
+        <Typography component="h2" sx={{ fontWeight: 800, fontSize: 17 }}>
+          {t("dashboard.customize")}
+        </Typography>
         <Tooltip title={t("common.close", "Close")}>
-          <IconButton
-            size="small"
-            onClick={closePanel}
-            aria-label={t("dashboard.EditModePanel.closeCustomizer")}
-            sx={{
-              color: "text.secondary",
-              bgcolor: "action.hover",
-              borderRadius: 1.5,
-              mt: -0.5,
-              "&:hover": { color: "text.primary", bgcolor: "action.selected" },
-            }}
-          >
+          <IconButton onClick={closePanel} aria-label={t("dashboard.EditModePanel.closeCustomizer")} sx={{ width: 44, height: 44 }}>
             <Close fontSize="small" />
           </IconButton>
         </Tooltip>
       </Box>
 
-      <Divider sx={{ mb: 2 }} />
-
-      <Typography
-        variant="overline"
-        sx={{ color: "text.secondary", letterSpacing: 1.2, fontSize: "0.68rem", fontWeight: 700 }}
-      >
-        {t("dashboard.availableModules", "AVAILABLE MODULES")}
-      </Typography>
-
-      {/* Scrollable list of modules */}
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 1.25,
-          mt: 1.5,
-          flexGrow: 1,
-          overflowY: "auto",
-          pr: 0.5,
-          "&::-webkit-scrollbar": { width: 5 },
-          "&::-webkit-scrollbar-thumb": { bgcolor: "#cbd5e1", borderRadius: 4 },
-        }}
-      >
+      <Box sx={{ display: "flex", flexDirection: "column", gap: "8px", py: "12px", flexGrow: 1, minHeight: 0, overflowY: "auto" }}>
         {widgetCatalog
           .filter(
             (widget) =>
@@ -103,54 +66,32 @@ const EditModePanel: React.FC = () => {
               (!widget.required_permission || hasPermission(widget.required_permission)),
           )
           .map((widget) => {
-          const isEnabled = layout.some((item) => item.i === widget.widget_key);
-
-          return (
-            <Box
-              key={widget.widget_key}
-              onClick={() => toggleWidget(widget)}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                px: 1.75,
-                py: 1.25,
-                borderRadius: 2,
-                border: "1px solid",
-                borderColor: isEnabled ? "primary.main" : "border.subtle",
-                bgcolor: isEnabled ? "rgba(37, 99, 235, 0.05)" : "transparent",
-                cursor: "pointer",
-                transition: "all 0.15s ease",
-                "&:hover": {
-                  borderColor: "primary.main",
-                  bgcolor: isEnabled ? "rgba(37, 99, 235, 0.09)" : "action.hover",
-                },
-              }}
-            >
-              <Box sx={{ minWidth: 0, pr: 1 }}>
-                <Typography
-                  variant="body2"
-                  sx={{ fontWeight: 700, color: isEnabled ? "primary.dark" : "text.primary", fontSize: "0.82rem" }}
-                >
-                  {t(widget.display_name)}
-                </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{ color: isEnabled ? "primary.main" : "text.secondary", display: "block", fontSize: "0.7rem", fontWeight: 500 }}
-                >
-                  {widget.default_w >= 2 ? t("dashboard.halfWidth", "Half Width") : t("dashboard.quarterWidth", "Quarter Width")}
-                </Typography>
+            const placed = layout.find((item) => item.i === widget.widget_key);
+            const meta = WIDGET_META[widget.widget_key];
+            const name = meta ? t(meta.title) : t(widget.display_name);
+            return (
+              <Box
+                key={widget.widget_key}
+                data-testid={`panel-${widget.widget_key}`}
+                onClick={() => toggleWidget(widget)}
+                sx={{ display: "flex", alignItems: "center", gap: "10px", minHeight: 56, flexShrink: 0, px: "12px", borderRadius: "12px", border: "2px solid", borderColor: placed ? "primary.main" : "divider", cursor: "pointer", "&:hover": { bgcolor: "action.hover" } }}
+              >
+                <Box component="span" aria-hidden="true" sx={{ display: "flex", "& svg": { fontSize: 22 } }}>{meta?.icon}</Box>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography noWrap sx={{ fontWeight: 700, fontSize: 14 }}>{name}</Typography>
+                  <Box sx={{ color: "text.secondary", display: "flex" }}>
+                    <WidthBlocks w={Math.min(4, placed?.w ?? (widget.default_w >= 2 ? 2 : 1))} />
+                  </Box>
+                </Box>
+                <Switch
+                  checked={Boolean(placed)}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => toggleWidget(widget)}
+                  slotProps={{ input: { "aria-label": name } }}
+                />
               </Box>
-              <Switch
-                checked={isEnabled}
-                onClick={(e) => e.stopPropagation()}
-                onChange={() => toggleWidget(widget)}
-                color="primary"
-                size="small"
-              />
-            </Box>
-          );
-        })}
+            );
+          })}
       </Box>
 
       {/* Sticky Bottom Done / Close Button */}
@@ -172,17 +113,7 @@ const EditModePanel: React.FC = () => {
           startIcon={<Check />}
           onClick={closePanel}
           disableElevation
-          sx={{
-            fontWeight: 800,
-            borderRadius: 2,
-            py: 1.25,
-            textTransform: "none",
-            fontSize: "0.88rem",
-            boxShadow: "0 2px 8px rgba(37, 99, 235, 0.25)",
-            "&:hover": {
-              boxShadow: "0 4px 12px rgba(37, 99, 235, 0.35)",
-            },
-          }}
+          sx={{ fontWeight: 800, borderRadius: "12px", minHeight: 48, textTransform: "none" }}
         >
           {t("dashboard.doneEditing", "Done Customizing")}
         </Button>

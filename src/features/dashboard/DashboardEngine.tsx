@@ -4,13 +4,18 @@ import {
   Box,
   Skeleton,
   Button,
+  ButtonBase,
+  IconButton,
   Typography,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
 import { DragIndicator, Settings, Close } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
-import { dashboardTokens as dt } from "./_tokens";
+import { WIDGET_META } from "./components/widgetMeta";
+import { useDates } from "./components/useDates";
+import { WidthBlocks } from "./components/WidthBlocks";
+import { todayLocalStr } from "@/lib/dates";
 import {
   ResponsiveGridLayout,
   Layout,
@@ -34,24 +39,12 @@ import type {
 } from "@/features/dashboard/types";
 
 const WidgetSkeleton: React.FC = () => (
-  <Skeleton
-    variant="rectangular"
-    width="100%"
-    height="100%"
-    sx={{ borderRadius: dt.radius.lg, bgcolor: dt.color.surfaceMuted }}
-  />
+  <Skeleton variant="rectangular" width="100%" height="100%" sx={{ borderRadius: "16px" }} />
 );
-
-const today = () =>
-  new Date().toLocaleDateString(undefined, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
 
 const DashboardEngine: React.FC = () => {
   const { t } = useTranslation();
+  const { format } = useDates();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { isLoading: configLoading } = useDashboardConfig();
@@ -158,8 +151,7 @@ const DashboardEngine: React.FC = () => {
             variant="rectangular"
             height={span === 1 ? 130 : 310}
             sx={{
-              borderRadius: dt.radius.lg,
-              bgcolor: dt.color.surfaceMuted,
+              borderRadius: "16px",
               gridColumn: `span ${span}`,
             }}
           />
@@ -172,9 +164,11 @@ const DashboardEngine: React.FC = () => {
     const WidgetComponent = WIDGET_COMPONENTS[item.i];
     if (!WidgetComponent) return null;
 
+    const meta = WIDGET_META[item.i];
     return (
       <Box
         key={item.i}
+        data-testid={`card-${item.i}`}
         sx={{
           position: "relative",
           display: "flex",
@@ -182,116 +176,50 @@ const DashboardEngine: React.FC = () => {
           height: "100%",
           width: "100%",
           overflow: "hidden",
-          borderRadius: dt.radius.lg,
-          bgcolor: dt.color.surface,
-          border: `1px solid ${isEditMode ? dt.color.primary : dt.color.border}`,
+          borderRadius: "16px",
+          bgcolor: "background.paper",
+          border: "1px solid",
+          borderColor: isEditMode ? "text.primary" : "divider",
           borderStyle: isEditMode ? "dashed" : "solid",
-          boxShadow: isEditMode ? dt.shadow.none : dt.shadow.card,
-          transition: `box-shadow ${dt.motion.base}, transform ${dt.motion.base}, border-color ${dt.motion.fast}`,
-          "&:hover": isEditMode
-            ? {}
-            : {
-                boxShadow: dt.shadow.cardHover,
-                borderColor: dt.color.borderStrong,
-              },
         }}
       >
-        {/* Edit mode toolbar — only rendered when isEditMode is true */}
         {isEditMode && (
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              height: 32,
-              borderBottom: `1px dashed ${dt.color.primary}55`,
-              bgcolor: `${dt.color.primary}0A`,
-              flexShrink: 0,
-              gap: 0.5,
-              px: 0.75,
-            }}
-          >
+          <Box sx={{ display: "flex", alignItems: "center", minHeight: 44, borderBottom: "1px dashed", borderColor: "divider", bgcolor: "surface.muted", flexShrink: 0, px: "4px", gap: "2px", overflowX: "auto", scrollbarWidth: "none" }}>
             {!isMobile && (
-              <Box
-                className="drag-handle"
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  cursor: "grab",
-                  height: "100%",
-                  color: dt.color.primary,
-                  flexShrink: 0,
-                  "&:active": { cursor: "grabbing" },
-                }}
-              >
-                <DragIndicator sx={{ fontSize: 15 }} />
+              <Box className="drag-handle" title={t("dashboard.simple.move")} aria-label={t("dashboard.simple.move")} sx={{ display: "flex", alignItems: "center", justifyContent: "center", width: 36, height: 44, cursor: "grab", flexShrink: 0, "&:active": { cursor: "grabbing" } }}>
+                <DragIndicator sx={{ fontSize: 20 }} />
               </Box>
             )}
-
             <Box sx={{ flex: 1 }} />
-
-            {/* Column Width Presets */}
             {(!isMobile ? [1, 2, 3, 4] : [1, 2]).map((size) => {
               const active = item.w === size;
               return (
-                <Box
+                <ButtonBase
                   key={size}
                   onClick={(e) => {
                     e.stopPropagation();
                     setWidgetWidth(item.i, size);
                   }}
-                  title={t("dashboard.DashboardEngine.colSize", { size })}
-                  sx={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: "6px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "0.62rem",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                    userSelect: "none",
-                    bgcolor: active ? dt.color.primary : "transparent",
-                    color: active ? "#fff" : dt.color.foregroundFaint,
-                    border: `1px solid ${active ? dt.color.primary : dt.color.border}`,
-                    transition: dt.motion.fast,
-                    "&:hover": {
-                      bgcolor: active ? dt.color.primaryStrong : `${dt.color.primary}18`,
-                      borderColor: dt.color.primary,
-                      color: active ? "#fff" : dt.color.primary,
-                    },
-                  }}
+                  aria-label={t("dashboard.simple.width", { count: size })}
+                  aria-pressed={active}
+                  title={t("dashboard.simple.width", { count: size })}
+                  sx={{ width: 38, height: 40, flexShrink: 0, borderRadius: "8px", bgcolor: active ? "secondary.main" : "transparent", color: active ? "secondary.contrastText" : "text.secondary", "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary" } }}
                 >
-                  {size}
-                </Box>
+                  <WidthBlocks w={size} />
+                </ButtonBase>
               );
             })}
-
-            {/* Remove Card in Edit Mode */}
-            <Box
+            <IconButton
               onClick={(e) => {
                 e.stopPropagation();
                 handleRemoveWidget(item.i);
               }}
+              aria-label={`${t("dashboard.DashboardEngine.removeWidget")}: ${meta ? t(meta.title) : item.i}`}
               title={t("dashboard.DashboardEngine.removeWidget")}
-              sx={{
-                width: 24,
-                height: 24,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                borderRadius: "6px",
-                color: dt.color.foregroundFaint,
-                transition: dt.motion.fast,
-                "&:hover": {
-                  color: dt.color.danger,
-                  bgcolor: `${dt.color.danger}14`,
-                },
-              }}
+              sx={{ width: 44, height: 44, flexShrink: 0, color: "#B91C1C" }}
             >
-              <Close sx={{ fontSize: 14 }} />
-            </Box>
+              <Close sx={{ fontSize: 20 }} />
+            </IconButton>
           </Box>
         )}
 
@@ -314,135 +242,51 @@ const DashboardEngine: React.FC = () => {
         width: "100%",
         maxWidth: "100%",
         overflowX: "hidden",
-        bgcolor: dt.color.background,
+        bgcolor: "background.default",
       }}
     >
-      {/* Executive Header Bar */}
+      {/* Name and date, then the filters in one row */}
       <Box
         sx={{
           display: "flex",
-          alignItems: { xs: "stretch", md: "center" },
-          flexDirection: { xs: "column", md: "row" },
+          alignItems: { xs: "stretch", lg: "center" },
+          flexDirection: { xs: "column", lg: "row" },
           justifyContent: "space-between",
-          gap: { xs: 1.25, md: 2 },
-          px: { xs: 2, md: 3 },
-          py: { xs: 1.25, md: 1.75 },
-          bgcolor: dt.color.surface,
-          borderBottom: `1px solid ${dt.color.border}`,
+          gap: "8px",
+          px: { xs: "12px", md: "24px" },
+          py: "8px",
+          bgcolor: "background.paper",
+          borderBottom: "1px solid",
+          borderColor: "divider",
           flexShrink: 0,
-          width: "100%",
-          maxWidth: "100%",
-          boxSizing: "border-box",
+          minWidth: 0,
         }}
       >
-        {/* Top row on mobile: Title + Customize Button */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: { xs: "100%", md: "auto" },
-          }}
-        >
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              sx={{
-                fontSize: { xs: "1.1rem", md: "1.15rem" },
-                fontWeight: 800,
-                color: dt.color.foreground,
-                lineHeight: 1.2,
-                letterSpacing: "-0.02em",
-              }}
-            >
-              {userDisplayName
-                ? t("dashboard.welcomeBackName", { name: userDisplayName })
-                : t("dashboard.title")}
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                color: dt.color.foregroundFaint,
-                fontSize: "0.72rem",
-                fontWeight: 500,
-                display: "block",
-              }}
-            >
-              {today()}
-            </Typography>
-          </Box>
+        <Box sx={{ minWidth: 0, flexShrink: 0 }}>
+          <Typography noWrap component="h1" sx={{ fontSize: 16, fontWeight: 800, lineHeight: 1.3 }}>
+            {userDisplayName ? t("dashboard.welcomeBackName", { name: userDisplayName }) : t("dashboard.title")}
+          </Typography>
+          <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
+            {format(todayLocalStr(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          </Typography>
+        </Box>
 
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px", minWidth: 0 }}>
+          <MasterFilterBar />
           <Button
             variant={isEditMode ? "contained" : "outlined"}
-            size="small"
-            startIcon={<Settings sx={{ fontSize: "15px !important" }} />}
+            color={isEditMode ? "primary" : "secondary"}
+            startIcon={<Settings />}
             onClick={toggleEditMode}
             disableElevation
-            sx={{
-              display: { xs: "inline-flex", md: "none" },
-              whiteSpace: "nowrap",
-              borderRadius: dt.radius.md,
-              textTransform: "none",
-              fontWeight: 700,
-              fontSize: "0.75rem",
-              px: 1.5,
-              py: 0.5,
-              borderColor: isEditMode ? "transparent" : dt.color.border,
-              color: isEditMode ? "#fff" : dt.color.foreground,
-              bgcolor: isEditMode ? dt.color.primary : "transparent",
-              "&:hover": {
-                bgcolor: isEditMode ? dt.color.primaryStrong : dt.color.surfaceMuted,
-                borderColor: isEditMode ? "transparent" : dt.color.borderStrong,
-              },
-            }}
+            sx={{ minHeight: 44, flexShrink: 0, borderRadius: "10px", textTransform: "none", fontWeight: 700, whiteSpace: "nowrap", ml: "auto", "& .MuiButton-startIcon": { mr: { xs: 0, sm: "8px" } } }}
+            aria-label={isEditMode ? t("dashboard.doneEditing") : t("dashboard.customize")}
           >
-            {isEditMode ? t("dashboard.doneEditing") : t("dashboard.customize")}
+            <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+              {isEditMode ? t("dashboard.doneEditing") : t("dashboard.customize")}
+            </Box>
           </Button>
         </Box>
-
-        {/* Center / Right: Filter Bar with smooth horizontal scroll */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: { xs: "flex-start", md: "flex-end" },
-            flex: 1,
-            minWidth: 0,
-            maxWidth: "100%",
-            width: "100%",
-          }}
-        >
-          <MasterFilterBar />
-        </Box>
-
-        {/* Desktop Customize CTA */}
-        <Button
-          variant={isEditMode ? "contained" : "outlined"}
-          size="small"
-          startIcon={<Settings sx={{ fontSize: "16px !important" }} />}
-          onClick={toggleEditMode}
-          disableElevation
-          sx={{
-            display: { xs: "none", md: "inline-flex" },
-            whiteSpace: "nowrap",
-            flexShrink: 0,
-            borderRadius: dt.radius.md,
-            textTransform: "none",
-            fontWeight: 700,
-            fontSize: "0.8rem",
-            px: 2,
-            py: 0.75,
-            borderColor: isEditMode ? "transparent" : dt.color.border,
-            color: isEditMode ? "#fff" : dt.color.foreground,
-            bgcolor: isEditMode ? dt.color.primary : "transparent",
-            "&:hover": {
-              bgcolor: isEditMode ? dt.color.primaryStrong : dt.color.surfaceMuted,
-              borderColor: isEditMode ? "transparent" : dt.color.borderStrong,
-            },
-            transition: dt.motion.base,
-          }}
-        >
-          {isEditMode ? t("dashboard.doneEditing") : t("dashboard.customize")}
-        </Button>
       </Box>
 
       {/* Main Content Area */}
@@ -487,9 +331,10 @@ const DashboardEngine: React.FC = () => {
               {sortedVisibleLayout.map((item) => {
                 const isKpi = item.h <= 1 && item.w <= 1;
                 const desktopSpan = Math.min(4, Math.max(1, item.w));
-                const mobileSpan = isKpi ? (item.w > 1 ? 2 : 1) : 2;
+                const wide = item.w > 1 || item.i === "net_profit_kpi"; // the sum needs the full width on a phone
+                const mobileSpan = isKpi ? (wide ? 2 : 1) : 2;
                 const desktopHeight = item.h * 140 + Math.max(0, item.h - 1) * 16;
-                const mobileHeight = isKpi ? 130 : Math.max(290, Math.min(560, item.h * 100));
+                const mobileHeight = isKpi ? 160 : Math.max(290, Math.min(560, item.h * 100));
 
                 return (
                   <Box
@@ -524,8 +369,8 @@ const DashboardEngine: React.FC = () => {
             >
               {visibleLayout.map((item) => {
                 const isKpi = item.h <= 1 && item.w <= 1;
-                const colSpan = isKpi ? (item.w > 1 ? 2 : 1) : 2;
-                const cardHeight = isKpi ? 130 : item.h >= 3 ? 340 : 285;
+                const colSpan = isKpi ? (item.w > 1 || item.i === "net_profit_kpi" ? 2 : 1) : 2;
+                const cardHeight = isKpi ? 200 : item.h >= 3 ? 380 : 325;
 
                 return (
                   <Box
