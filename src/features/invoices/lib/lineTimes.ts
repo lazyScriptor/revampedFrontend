@@ -1,6 +1,8 @@
 // When a rented line went out and came back, with the time of day. The line itself only stores
 // dates; the exact moments live on the invoice (`issued_date`) and the RETURN_PROCESSED traces.
 
+import { formatLocalDate } from "@/lib/dates";
+
 export interface Iteration {
   date: string;
   good: number;
@@ -30,11 +32,16 @@ export const iterationsFor = (lineId: number, returnTraces: any[]): Iteration[] 
     .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime() || a.order - b.order)
     .map(({ order: _order, ...rest }: any) => rest) as Iteration[];
 
-/** The latest handover moment for a line (date and time), else its stored return date, else null. */
+/**
+ * When a line came back. The trace has the time of day, but it is the moment of typing: when staff
+ * chose another day, the day they chose (stored on the line) wins and no time is shown.
+ */
 export const lastBackAt = (line: any, iterations: Iteration[]): string | null => {
-  if (iterations.length) return iterations[iterations.length - 1].date;
-  const back = line.actual_return_date;
-  return back ? String(back) : null;
+  const back = line.actual_return_date ? String(line.actual_return_date) : null;
+  if (!iterations.length) return back;
+  const typedAt = iterations[iterations.length - 1].date;
+  if (!back || !/^\d{4}-\d{2}-\d{2}$/.test(back)) return typedAt;
+  return formatLocalDate(new Date(typedAt)) === back ? typedAt : back;
 };
 
 /** The returned traces of an invoice. */

@@ -1009,9 +1009,9 @@
             "walkIn": "පැමිණි"
         },
         "ManageInvoiceViews": {
-            "selectAnInvoiceFromThe": "උපකරණ පුවරුව බැලීමට ලැයිස්තුවෙන් ඉන්වොයිසයක් තෝරන්න.",
+            "selectAnInvoiceFromThe": "බිලක් තෝරන්න",
             "processHandover": "භාරදීම සකසන්න",
-            "selectAnInvoiceToOpen": "මූල්‍ය පර්යන්තය විවෘත කිරීමට ඉන්වොයිසයක් තෝරන්න.",
+            "selectAnInvoiceToOpen": "බිලක් තෝරන්න",
             "expandTerminal": "පර්යන්තය විශාල කරන්න",
             "fullySettled": "✓ සම්පූර්ණයෙන් පියවා ඇත",
             "refund": "ආපසු ගෙවීම",

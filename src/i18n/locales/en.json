@@ -1009,9 +1009,9 @@
             "walkIn": "Walk-in"
         },
         "ManageInvoiceViews": {
-            "selectAnInvoiceFromThe": "Select an invoice from the list to view its asset board.",
+            "selectAnInvoiceFromThe": "Pick a bill",
             "processHandover": "Process Handover",
-            "selectAnInvoiceToOpen": "Select an invoice to open the Financial Terminal.",
+            "selectAnInvoiceToOpen": "Pick a bill",
             "expandTerminal": "Expand Terminal",
             "fullySettled": "✓ Fully Settled",
             "refund": "Refund",

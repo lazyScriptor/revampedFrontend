@@ -16,4 +16,13 @@ describe("handover order", () => {
     ]);
     expect(lastBackAt({}, list)).toBe(at);
   });
+
+  it("shows the return day staff chose, not the day it was typed in", () => {
+    const typed = "2026-12-25T11:41:00Z";
+    const list = [{ date: typed, good: 1, defective: 0 }];
+    expect(lastBackAt({ actual_return_date: "2026-12-08" }, list)).toBe("2026-12-08");
+    expect(lastBackAt({ actual_return_date: "2026-12-25" }, list)).toBe(typed);
+    expect(lastBackAt({ actual_return_date: null }, list)).toBe(typed);
+    expect(lastBackAt({ actual_return_date: "2026-12-08" }, [])).toBe("2026-12-08");
+  });
 });
