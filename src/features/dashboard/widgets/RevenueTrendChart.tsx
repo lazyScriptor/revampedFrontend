@@ -1,194 +1,107 @@
-import { useDashboardMoney } from "@/features/accounting/utils/currency";
-import React, { useMemo } from "react";
+import { useState } from "react";
+import { Box, ButtonBase } from "@mui/material";
+import BarChartIcon from "@mui/icons-material/BarChart";
 import { useTranslation } from "react-i18next";
-import { Box, Typography, Skeleton, Chip } from "@mui/material";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from "recharts";
-import { useDashboardKPIs } from "@/features/dashboard/hooks/useDashboardHooks";
-import dayjs from "dayjs";
-import { dashboardTokens as dt, dashboardTones } from "../_tokens";
+import { Icon } from "@/components/ui/pictures";
+import { useDashboardMoney } from "@/features/accounting/utils/currency";
+import { tenantToday } from "@/lib/dates";
+import { useDashboardKPIs } from "../hooks/useDashboardHooks";
+import { fillDays, plain, trendChange } from "../lib/figures";
+import { DashCard } from "../components/DashCard";
+import { StatTile } from "../components/StatTile";
+import { Change } from "../components/Change";
+import { DayColumns, DayTable, bestOf } from "../components/MoneyDays";
+import { MonthCalendar } from "../components/MonthCalendar";
+import { WIDGET_META } from "../components/widgetMeta";
+import { useShopTimeZone } from "../components/useShopTimeZone";
+import { useDates } from "../components/useDates";
 
-const RevenueTrendChart: React.FC = () => {
-  const { full: fmtFull, compact: fmt } = useDashboardMoney();
+export default function RevenueTrendChart() {
   const { t } = useTranslation();
-  const { data, isLoading } = useDashboardKPIs();
+  const { format } = useDates();
+  const { full } = useDashboardMoney();
+  const timeZone = useShopTimeZone();
+  const { data, isLoading, isError, isFetching, refetch } = useDashboardKPIs();
+  const [view, setView] = useState<"columns" | "calendar">("columns");
+  const meta = WIDGET_META.revenue_trend_chart;
 
-  const chartData = useMemo(
-    () =>
-      (data?.revenueTrend ?? []).map((d: { date: string; revenue: number }) => ({
-        date: dayjs(d.date).format("MMM D"),
-        revenue: parseFloat(d.revenue as unknown as string) || 0,
-      })),
-    [data],
+  const today = tenantToday(timeZone || undefined);
+  const trend = data?.revenueTrend ?? [];
+  const days = data ? fillDays(trend, timeZone) : [];
+  const total = days.reduce((sum, d) => sum + d.value, 0);
+  const best = bestOf(days);
+
+  const choice = (key: "columns" | "calendar", icon: React.ReactNode) => (
+    <ButtonBase
+      aria-pressed={view === key}
+      onClick={() => setView(key)}
+      sx={{ minHeight: 40, px: "10px", gap: "6px", borderRadius: "8px", fontSize: 13, fontWeight: 700, bgcolor: view === key ? "background.paper" : "transparent", color: view === key ? "text.primary" : "text.secondary", "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary" } }}
+    >
+      {icon}
+      {t(`dashboard.simple.${key}`)}
+    </ButtonBase>
   );
 
-  const { total, peak, deltaPct } = useMemo(() => {
-    if (chartData.length === 0) return { total: 0, peak: 0, deltaPct: null as number | null };
-    const total = chartData.reduce((s: number, x: any) => s + x.revenue, 0);
-    const peak = Math.max(...chartData.map((x: any) => x.revenue));
-    const first = chartData[0]?.revenue || 0;
-    const last = chartData[chartData.length - 1]?.revenue || 0;
-    const deltaPct = first > 0 ? ((last - first) / first) * 100 : null;
-    return { total, peak, deltaPct };
-  }, [chartData]);
+  const tiles = (
+    <>
+      <StatTile icon={<Icon name="cash" size={18} />} value={full(total)} label={t("dashboard.simple.total")} />
+      <StatTile
+        icon={<Icon name="star" size={18} />}
+        value={plain(best?.value ?? 0)}
+        label={best ? `${t("dashboard.simple.bestDay")} · ${format(best.date)}` : t("dashboard.simple.bestDay")}
+      />
+      <StatTile icon={<Icon name="cal" size={18} />} value={plain(days.length ? total / days.length : 0)} label={t("dashboard.simple.average")} />
+    </>
+  );
 
-  return (
-    <Box
-      sx={{
-        height: "100%",
-        width: "100%",
-        display: "flex",
-        flexDirection: "column",
-        px: { xs: 1.75, sm: 2 },
-        py: 1.5,
-      }}
-    >
-      {/* Header */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1 }}>
-        <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, minWidth: 0 }}>
-          <Box
-            sx={{
-              width: 28,
-              height: 28,
-              borderRadius: "8px",
-              bgcolor: `${dashboardTones.primary.strong}15`,
-              color: dashboardTones.primary.strong,
-              border: `1px solid ${dashboardTones.primary.strong}25`,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-              mt: 0.25,
-            }}
-          >
-            <TrendingUpIcon sx={{ fontSize: 16 }} />
-          </Box>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography
-              variant="caption"
-              sx={{
-                color: dt.color.foregroundMuted,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                fontSize: "0.68rem",
-                lineHeight: 1.3,
-                display: "block",
-              }}
-            >
-              {t("dashboard.widgets.revenueTrend", "Revenue Trend")} · {t("dashboard.widgets.lastNDays", { count: 30, defaultValue: "Last 30 Days" })}
-            </Typography>
-            {!isLoading && (
-              <Typography
-                sx={{
-                  fontSize: { xs: "1.2rem", sm: "1.35rem" },
-                  fontWeight: 800,
-                  color: dt.color.foreground,
-                  lineHeight: 1.15,
-                  mt: 0.2,
-                  fontVariantNumeric: "tabular-nums",
-                  letterSpacing: "-0.02em",
-                }}
-              >
-                {fmtFull(total)}
-              </Typography>
-            )}
-          </Box>
+  const picture = (height: number | "auto") => (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: "6px", height: height === "auto" ? "100%" : "auto" }}>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+        <Box sx={{ display: "flex", p: "2px", borderRadius: "10px", bgcolor: "surface.muted" }}>
+          {choice("columns", <BarChartIcon sx={{ fontSize: 18 }} />)}
+          {choice("calendar", <Icon name="cal" size={16} />)}
         </Box>
-
-        {!isLoading && deltaPct != null && (
-          <Chip
-            size="small"
-            label={`${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(1)}%`}
-            sx={{
-              fontWeight: 800,
-              fontSize: "0.68rem",
-              height: 22,
-              bgcolor: deltaPct >= 0 ? dashboardTones.accent.soft : dashboardTones.danger.soft,
-              color: deltaPct >= 0 ? dashboardTones.accent.on : dashboardTones.danger.on,
-              border: 0,
-              flexShrink: 0,
-            }}
-          />
-        )}
+        <Change change={trendChange(trend)} />
       </Box>
-
-      {/* Chart */}
-      {isLoading ? (
-        <Skeleton variant="rectangular" sx={{ flexGrow: 1, borderRadius: dt.radius.md }} />
+      {view === "columns" ? (
+        <>
+          <Box sx={height === "auto" ? { flex: 1, minHeight: 110 } : { height }}>
+            <DayColumns days={days} today={today} />
+          </Box>
+          <Box sx={{ display: "flex", gap: "6px", flexShrink: 0 }}>{tiles}</Box>
+        </>
       ) : (
-        <Box sx={{ flexGrow: 1, minHeight: 0, minWidth: 0, width: "100%", height: "100%" }}>
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={150}>
-            <BarChart
-              data={chartData}
-              margin={{ top: 6, right: 6, left: -10, bottom: 0 }}
-              barCategoryGap="24%"
-            >
-              <defs>
-                <linearGradient id="revBarFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={dashboardTones.primary.strong} stopOpacity={0.95} />
-                  <stop offset="100%" stopColor={dashboardTones.primary.strong} stopOpacity={0.45} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 4" stroke={dt.color.border} vertical={false} />
-              <XAxis
-                dataKey="date"
-                tick={{ fontSize: 10, fill: dt.color.foregroundFaint }}
-                tickLine={false}
-                axisLine={false}
-                interval="preserveStartEnd"
-                minTickGap={25}
-              />
-              <YAxis
-                tickFormatter={fmt}
-                tick={{ fontSize: 10, fill: dt.color.foregroundFaint }}
-                tickLine={false}
-                axisLine={false}
-                width={44}
-              />
-              <Tooltip
-                cursor={{ fill: `${dashboardTones.primary.strong}12` }}
-                formatter={(v) => [fmtFull(Number(v)), "Revenue"]}
-                labelStyle={{ fontSize: 11, color: dt.color.foreground, fontWeight: 700 }}
-                contentStyle={{
-                  fontSize: 11,
-                  border: `1px solid ${dt.color.border}`,
-                  borderRadius: 8,
-                  boxShadow: dt.shadow.md,
-                  padding: "6px 10px",
-                }}
-                itemStyle={{ color: dt.color.foreground, fontWeight: 600 }}
-              />
-              <Bar dataKey="revenue" fill="url(#revBarFill)" radius={[4, 4, 0, 0]} maxBarSize={28} />
-            </BarChart>
-          </ResponsiveContainer>
+        // Side by side when the card is wide enough, so the month and the totals both fit.
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "6px", "@container (min-width: 440px)": { flexDirection: "row", alignItems: "stretch" } }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <MonthCalendar days={days} today={today} />
+          </Box>
+          <Box sx={{ display: "flex", gap: "6px", "@container (min-width: 440px)": { flexDirection: "column", width: 128 } }}>{tiles}</Box>
         </Box>
-      )}
-
-      {/* Footer Micro-Stat */}
-      {!isLoading && peak > 0 && (
-        <Typography
-          variant="caption"
-          sx={{
-            color: dt.color.foregroundFaint,
-            fontSize: "0.68rem",
-            mt: 0.5,
-            fontWeight: 500,
-          }}
-        >
-          {t("dashboard.widgets.peakDay", { value: fmtFull(peak), defaultValue: `Peak day · ${fmtFull(peak)}` })}
-        </Typography>
       )}
     </Box>
   );
-};
 
-export default RevenueTrendChart;
+  return (
+    <DashCard
+      icon={meta.icon}
+      title={t(meta.title)}
+      covers="last30"
+      wholeShop
+      skeleton="chart"
+      loading={isLoading}
+      error={isError && !data}
+      onRetry={() => refetch()}
+      busy={isFetching}
+      empty={data && trend.length === 0 ? { icon: <Icon name="cash" size={36} />, words: t("dashboard.simple.nothingYet") } : null}
+      big={
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {picture(320)}
+          <DayTable days={days} />
+        </Box>
+      }
+    >
+      {picture("auto")}
+    </DashCard>
+  );
+}

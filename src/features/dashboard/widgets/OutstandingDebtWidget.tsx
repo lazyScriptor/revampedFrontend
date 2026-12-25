@@ -1,25 +1,23 @@
-import { useDashboardMoney } from '@/features/accounting/utils/currency';
-import React from 'react';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
-import { useTranslation } from 'react-i18next';
-import { KPICard } from './KPICard';
-import { useDashboardKPIs } from '@/features/dashboard/hooks/useDashboardHooks';
+import { useNavigate } from "@tanstack/react-router";
+import { Icon } from "@/components/ui/pictures";
+import { useDashboardMoney } from "@/features/accounting/utils/currency";
+import { useDashboardKPIs } from "../hooks/useDashboardHooks";
+import { CountCard } from "../components/CountCard";
+import { C } from "../components/look";
 
-const OutstandingDebtWidget: React.FC = () => {
-  const { full: fmt } = useDashboardMoney();
-  const { t } = useTranslation();
-  const { data, isLoading } = useDashboardKPIs();
-
+export default function OutstandingDebtWidget() {
+  const navigate = useNavigate();
+  const { full } = useDashboardMoney();
+  const query = useDashboardKPIs();
   return (
-    <KPICard
-      label={t("dashboard.widgets.outstandingDebt")}
-      value={data ? fmt(data.outstandingDebt) : null}
-      loading={isLoading}
-      icon={<WarningAmberIcon />}
-      tone="warning"
-      subLabel={t("dashboard.widgets.unpaidInvoiceBalances")}
+    <CountCard
+      widgetKey="outstanding_debt_kpi"
+      value={query.data ? full(query.data.outstandingDebt) : undefined}
+      colour={C.out}
+      wholeShop
+      picture={<Icon name="cash" size={28} />}
+      onSeeList={() => navigate({ to: "/reports/customers/collections", search: { owes_money: "1" } as any })}
+      query={query}
     />
   );
-};
-
-export default OutstandingDebtWidget;
+}

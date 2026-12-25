@@ -1,30 +1,62 @@
-import { useDashboardMoney } from '@/features/accounting/utils/currency';
-import React from 'react';
-import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
-import { useTranslation } from 'react-i18next';
-import { KPICard } from './KPICard';
-import { useDashboardKPIs } from '@/features/dashboard/hooks/useDashboardHooks';
+import { Box, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import { useDashboardMoney } from "@/features/accounting/utils/currency";
+import { tenantToday } from "@/lib/dates";
+import { useDashboardKPIs } from "../hooks/useDashboardHooks";
+import { fillDays, trendChange } from "../lib/figures";
+import { DashCard } from "../components/DashCard";
+import { Change } from "../components/Change";
+import { DayColumns, DayTable } from "../components/MoneyDays";
+import { WIDGET_META } from "../components/widgetMeta";
+import { useShopTimeZone } from "../components/useShopTimeZone";
+import { nums } from "../components/look";
 
-const RevenueKPIWidget: React.FC = () => {
-  const { full: fmt } = useDashboardMoney();
+export default function RevenueKPIWidget() {
   const { t } = useTranslation();
-  const { data, isLoading } = useDashboardKPIs();
-  const prev = data?.revenueTrend?.[0]?.revenue ?? 0;
-  const curr = data?.revenueTrend?.slice(-1)[0]?.revenue ?? 0;
-  const pct = prev > 0 ? (((curr - prev) / prev) * 100).toFixed(1) : null;
+  const { full } = useDashboardMoney();
+  const timeZone = useShopTimeZone();
+  const { data, isLoading, isError, isFetching, refetch } = useDashboardKPIs();
+  const meta = WIDGET_META.revenue_kpi;
+
+  const today = tenantToday(timeZone || undefined);
+  const days = data ? fillDays(data.revenueTrend ?? [], timeZone) : [];
+  const change = trendChange(data?.revenueTrend);
+  const amount = data && (
+    <Typography sx={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap", ...nums }}>{full(data.totalRevenue)}</Typography>
+  );
 
   return (
-    <KPICard
-      label={t("dashboard.widgets.totalRevenue")}
-      value={data ? fmt(data.totalRevenue) : null}
+    <DashCard
+      icon={meta.icon}
+      title={t(meta.title)}
+      covers="filter"
+      wholeShop
       loading={isLoading}
-      icon={<AttachMoneyIcon />}
-      tone="primary"
-      trend={pct ? (parseFloat(pct) >= 0 ? "up" : "down") : "neutral"}
-      trendValue={pct ? `${Math.abs(parseFloat(pct))}%` : undefined}
-      subLabel={t("dashboard.widgets.vsPriorDay")}
-    />
+      error={isError && !data}
+      onRetry={() => refetch()}
+      busy={isFetching}
+      big={
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {amount}
+          <Change change={change} />
+          <Typography sx={{ fontWeight: 800, fontSize: 14 }}>{t("dashboard.simple.lastDays", { count: 30 })}</Typography>
+          <Box sx={{ height: 260 }}>
+            <DayColumns days={days} today={today} />
+          </Box>
+          <DayTable days={days} />
+        </Box>
+      }
+    >
+      <Box sx={{ height: "100%", display: "flex", flexDirection: "column", gap: "2px" }}>
+        {amount}
+        <Box sx={{ display: "flex", justifyContent: "space-between", gap: "6px", flexWrap: "wrap", overflow: "hidden", maxHeight: 36 }}>
+          <Change change={change} />
+          <Typography component="span" sx={{ fontSize: 12, color: "text.secondary", ml: "auto" }}>{t("dashboard.simple.lastDays", { count: 30 })}</Typography>
+        </Box>
+        <Box sx={{ flex: 1, minHeight: 24, maxHeight: 160, mt: "auto" }}>
+          <DayColumns days={days} today={today} mini />
+        </Box>
+      </Box>
+    </DashCard>
   );
-};
-
-export default RevenueKPIWidget;
+}
