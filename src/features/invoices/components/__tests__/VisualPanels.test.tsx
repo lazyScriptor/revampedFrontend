@@ -265,6 +265,16 @@ describe("Collect vs Refund modes, finishing, payments, print count, and activit
     expect(within(dialog).getByText("Discount Rs 200 given by Kasun")).toBeInTheDocument();
   });
 
+  it("shows paid against total in EN and SI", async () => {
+    for (const [lang, paidWord, totalWord] of [["en", "Paid", "Total"], ["si", i18n.getFixedT("si")("invoices.billWindow.paid"), i18n.getFixedT("si")("invoices.billWindow.total")]]) {
+      await i18n.changeLanguage(lang);
+      const { unmount } = wrap(panel(realBills.rentalOwingNic));
+      expect(screen.getByTestId("totals-paid")).toHaveTextContent(`${paidWord}2,000`);
+      expect(screen.getByTestId("totals-total")).toHaveTextContent(`${totalWord}6,500`);
+      unmount();
+    }
+  });
+
   it("renders human-readable discount reason labels in EN and SI instead of raw keys", async () => {
     // Bill 5 has discount_reason_key = "regular_customer"
     const { unmount } = wrap(
