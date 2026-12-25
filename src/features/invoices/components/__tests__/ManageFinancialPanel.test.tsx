@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/useAuthStore";
 
 const pay = vi.fn();
@@ -35,7 +36,12 @@ const invoice = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const showToast = vi.fn();
-const renderPanel = (inv = invoice()) => render(<ManageFinancialPanel invoice={inv} showToast={showToast} isCollapsed={false} onToggleCollapse={vi.fn()} />);
+const renderPanel = (inv = invoice()) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ManageFinancialPanel invoice={inv} showToast={showToast} isCollapsed={false} onToggleCollapse={vi.fn()} />
+    </QueryClientProvider>,
+  );
 const completeBtn = () => screen.getByTestId("finish-btn");
 const balance = () => screen.getByTestId("totals-balance");
 

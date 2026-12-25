@@ -114,7 +114,7 @@ export function UnlistedItemDialog({ open, onClose, initialName = "", scannedBar
             size="small"
             icon={<QrCodeScannerIcon sx={{ fontSize: 14 }} />}
             label={scannedBarcode}
-            sx={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}
+            sx={{ fontWeight: 700 }}
           />
         )}
       </DialogTitle>

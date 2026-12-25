@@ -170,8 +170,10 @@ describe("Manage: bill list", () => {
 
   it("shows how many items were sold on sale and mixed rows only", () => {
     wrap(<ManageSearchPanel onSelectInvoice={vi.fn()} />);
-    const counts = screen.getAllByTestId("items-sold-count").map((c) => c.textContent);
-    expect(counts).toEqual(["3 items sold", "1 item sold"]);
+    const marks = screen.getAllByTestId("items-sold-count");
+    expect(marks.map((c) => c.textContent)).toEqual(["3", "1"]);
+    expect(marks[0].getAttribute("aria-label")).toContain("3 items sold");
+    expect(marks[1].getAttribute("aria-label")).toContain("1 item sold");
   });
 });
 

@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import {
   Box,
-  Button,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Rating,
   TextField,
   Typography,
@@ -15,6 +13,7 @@ import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
 import { useCreateReview, useInvoiceReviews } from "@/features/reviews/hooks/useInvoiceReviews";
 import { useTranslation } from "react-i18next";
+import { BigAction, DialogHead, dialogFoot, dialogPaper, Icon, NoButton } from "@/components/ui/pictures";
 import { ReviewTagChips, appendTagLabelToComment } from "./ReviewTagChips";
 
 interface CompletionRatingDialogProps {
@@ -63,7 +62,7 @@ export function CompletionRatingDialog({
       { rating, comment: comment.trim() || null, stage: "return", is_primary: true, ...(selectedTags.length > 0 ? { tags: selectedTags } : {}) },
       {
         onSuccess: () => {
-          showToast(t("invoices.CompletionRating.saved", { defaultValue: "Customer rating saved." }), "success");
+          showToast(t("invoices.CompletionRating.saved"), "success");
           onClose();
         },
         onError: (e: any) =>
@@ -73,10 +72,8 @@ export function CompletionRatingDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ fontWeight: 800 }}>
-        {t("invoices.CompletionRating.title", { defaultValue: "Rate this customer" })}
-      </DialogTitle>
+    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="rate-customer-title" slotProps={{ paper: dialogPaper }}>
+      <DialogHead id="rate-customer-title" picture={<Icon name="star" size={28} />} title={t("invoices.CompletionRating.title")} />
       <DialogContent>
         {loadingReviews ? (
           <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
@@ -84,26 +81,16 @@ export function CompletionRatingDialog({
           </Box>
         ) : alreadyRated ? (
           <Typography variant="body2" color="text.secondary">
-            {t("invoices.CompletionRating.alreadyRated", {
-              defaultValue: "This invoice already has a customer rating.",
-            })}
+            {t("invoices.CompletionRating.alreadyRated")}
           </Typography>
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pt: 0.5 }}>
-            {customerName && (
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#0f172a" }}>
-                {customerName}
-              </Typography>
-            )}
-            <Typography variant="body2" color="text.secondary">
-              {t("invoices.CompletionRating.subtitle", {
-                defaultValue: "How was this rental? Your rating updates the customer's Trust Score.",
-              })}
-            </Typography>
+            {customerName && <Typography sx={{ fontWeight: 800, fontSize: 17, color: "#0f172a", textAlign: "center" }}>{customerName}</Typography>}
             <Rating
               value={rating}
               onChange={(_, v) => setRating(v)}
-              size="large"
+              title={t("invoices.CompletionRating.subtitle")}
+              sx={{ alignSelf: "center", fontSize: 52 }}
               icon={<StarIcon sx={{ color: "#f59e0b" }} fontSize="inherit" />}
               emptyIcon={<StarBorderIcon fontSize="inherit" />}
             />
@@ -127,33 +114,27 @@ export function CompletionRatingDialog({
             />
             {!rating && (
               <Typography variant="caption" color="text.secondary">
-                {t("invoices.CompletionRating.selectRating", {
-                  defaultValue: "Tap a star to rate — the comment is optional.",
-                })}
+                {t("invoices.CompletionRating.selectRating")}
               </Typography>
             )}
           </Box>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions sx={dialogFoot}>
         {alreadyRated ? (
-          <Button onClick={onClose} variant="contained" disableElevation sx={{ textTransform: "none", fontWeight: 800 }}>
-            {t("common.done", { defaultValue: "Done" })}
-          </Button>
+          <BigAction label={t("common.done")} onClick={onClose} />
         ) : (
           <>
-            <Button onClick={onClose} disabled={saving} color="inherit" sx={{ textTransform: "none" }}>
-              {t("common.skip", { defaultValue: "Skip" })}
-            </Button>
-            <Button
-              onClick={save}
-              variant="contained"
-              disableElevation
+            <NoButton onClick={onClose} disabled={saving}>
+              {t("common.skip")}
+            </NoButton>
+            <BigAction
+              icons={[saving ? <CircularProgress key="busy" size={22} color="inherit" /> : <Icon key="ok" name="ok" size={24} />]}
+              label={t("orders.saveReview")}
               disabled={!rating || saving || loadingReviews}
-              sx={{ textTransform: "none", fontWeight: 800 }}
-            >
-              {saving ? <CircularProgress size={18} color="inherit" /> : t("orders.saveReview")}
-            </Button>
+              onClick={save}
+              sx={{ fontSize: 17, whiteSpace: "normal" }}
+            />
           </>
         )}
       </DialogActions>

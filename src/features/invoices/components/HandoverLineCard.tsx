@@ -1,16 +1,8 @@
-import { Box, Button, Chip, IconButton, Typography } from "@mui/material";
-import AssignmentReturnedOutlinedIcon from "@mui/icons-material/AssignmentReturnedOutlined";
-import BuildCircleOutlinedIcon from "@mui/icons-material/BuildCircleOutlined";
-import HourglassTopOutlinedIcon from "@mui/icons-material/HourglassTopOutlined";
-import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import RemoveIcon from "@mui/icons-material/Remove";
-import AddIcon from "@mui/icons-material/Add";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import MoneyOffIcon from "@mui/icons-material/MoneyOff";
-import RestoreIcon from "@mui/icons-material/Restore";
+import { Box, ButtonBase, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useFeature } from "@/features/plan/usePlan";
 import { NumberInput } from "@/components/ui/NumberInput";
+import { Icon, MachinePicture, type IconName } from "@/components/ui/pictures";
 import { formatDisplayDate } from "@/lib/dates";
 
 /** One machine in the handover: how many come back, how many of those are damaged. Both are typeable. */
@@ -42,44 +34,30 @@ interface Props {
   daysLate: number;
   lateFee: number;
   onChange: (updates: Partial<HandoverLine>) => void;
+  /** What the screen calls the machine; the line keeps the name the server is sent. */
+  shownName?: string;
+  imageUrl?: string | null;
+  seed?: number;
 }
 
-function QtyField({
-  label,
-  icon,
-  tone,
-  value,
-  max,
-  onChange,
-  hint,
-  trailing,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  tone: string;
-  value: number;
-  max: number;
-  onChange: (n: number) => void;
-  hint?: string;
-  trailing?: React.ReactNode;
-}) {
+const ring = { "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" } } as const;
+
+/** A big − number + with its picture and word: green "Good", red "Broken". */
+function QtyField({ label, icon, colour, value, max, onChange }: { label: string; icon: IconName; colour: string; value: number; max: number; onChange: (n: number) => void }) {
   const set = (n: number) => onChange(Math.max(0, Math.min(max, n)));
+  const button = (sign: "−" | "+", next: number, blocked: boolean) => (
+    <ButtonBase focusRipple aria-label={`${label} ${sign}1`} disabled={blocked} onClick={() => set(next)} sx={{ width: 44, height: 48, flexShrink: 0, fontSize: 24, fontWeight: 800, borderRadius: "10px", "&.Mui-disabled": { opacity: 0.3 }, ...ring }}>
+      {sign}
+    </ButtonBase>
+  );
   return (
-    <Box sx={{ minWidth: 0 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.75, color: tone, "& svg": { fontSize: 18 } }}>
-        {icon}
-        <Typography sx={{ fontWeight: 800, fontSize: "0.8rem", color: "#0f172a" }}>{label}</Typography>
+    <Box sx={{ minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: "4px", p: "6px", borderRadius: "12px", border: "2px solid", borderColor: value > 0 ? colour : "divider" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: "5px", color: colour, fontWeight: 800, fontSize: 14 }}>
+        <Icon name={icon} size={22} />
+        {label}
       </Box>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-        <IconButton
-          aria-label={`${label} −1`}
-          size="small"
-          onClick={() => set(value - 1)}
-          disabled={value <= 0}
-          sx={{ border: "1px solid #cbd5e1", width: 44, height: 44 }}
-        >
-          <RemoveIcon fontSize="small" />
-        </IconButton>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "surface.muted", borderRadius: "10px", width: "100%" }}>
+        {button("−", value - 1, value <= 0)}
         <NumberInput
           value={value}
           onChange={(n) => set(n === "" ? 0 : n)}
@@ -88,138 +66,76 @@ function QtyField({
           emptyAsZeroOnBlur
           size="small"
           aria-label={label}
-          slotProps={{ htmlInput: { "aria-label": label, style: { textAlign: "center", fontWeight: 800, fontSize: "1.05rem", fontVariantNumeric: "tabular-nums", padding: "8px 4px" } } }}
-          sx={{ width: 76, "& .MuiOutlinedInput-root": { bgcolor: "white" }, "& input": { color: "#0f172a" } }}
+          slotProps={{ htmlInput: { "aria-label": label, style: { textAlign: "center", fontWeight: 800, fontSize: 22, fontVariantNumeric: "tabular-nums", padding: "8px 0" } } }}
+          sx={{ flex: 1, minWidth: 36, maxWidth: 70, "& fieldset": { border: "none" } }}
         />
-        <IconButton
-          aria-label={`${label} +1`}
-          size="small"
-          onClick={() => set(value + 1)}
-          disabled={value >= max}
-          sx={{ border: "1px solid #cbd5e1", width: 44, height: 44 }}
-        >
-          <AddIcon fontSize="small" />
-        </IconButton>
-        {trailing}
+        {button("+", value + 1, value >= max)}
       </Box>
-      {hint && (
-        <Typography sx={{ fontSize: 13, color: "#475569", mt: 0.5, fontWeight: 600 }}>{hint}</Typography>
-      )}
     </Box>
   );
 }
 
-export function HandoverLineCard({ line, daysLate, lateFee, onChange }: Props) {
+export function HandoverLineCard({ line, daysLate, lateFee, onChange, shownName, imageUrl, seed }: Props) {
   const { t } = useTranslation();
   // Damaged machines go to the repair queue, so without Maintenance there's nowhere for them to go.
   const canMarkDamaged = useFeature("maintenance");
-  const returning = line.good_qty + line.defective_qty;
-  const stillOut = Math.max(0, line.remaining_qty - returning);
   const tracked = line.track_overdue !== false;
   const isWaived = line._orig_tracked && !tracked;
   const isLate = daysLate > 0;
+  const name = shownName || line.equipment_name;
 
-  const setReturning = (n: number) => {
-    const r = Math.max(0, Math.min(line.remaining_qty, n));
-    const d = Math.min(line.defective_qty, r); // damaged can never exceed what is coming back
-    onChange({ good_qty: r - d, defective_qty: d });
-  };
-  const setDamaged = (n: number) => {
-    const d = Math.max(0, Math.min(returning, n));
-    onChange({ good_qty: returning - d, defective_qty: d });
-  };
+  // Good and broken together are never more than what is outside: raising one lowers the other.
+  const setGood = (n: number) => onChange({ good_qty: n, defective_qty: Math.min(line.defective_qty, line.remaining_qty - n) });
+  const setBroken = (n: number) => onChange({ defective_qty: n, good_qty: Math.min(line.good_qty, line.remaining_qty - n) });
+
+  const feeWords = isLate
+    ? line.open_ended
+      ? t("invoices.ReturnSettlementDialog.dExtraRs", { days: daysLate, fee: lateFee.toLocaleString() })
+      : t("invoices.ReturnSettlementDialog.dLateRs", { daysLate, lineLF: lateFee.toLocaleString() })
+    : "";
 
   return (
-    <Box
-      sx={{
-        bgcolor: "white",
-        border: "1px solid",
-        borderColor: isLate && !line.open_ended ? "#fca5a5" : "#e2e8f0",
-        borderRadius: "14px",
-        p: 2,
-        display: "flex",
-        flexDirection: "column",
-        gap: 1.75,
-      }}
-    >
-      {/* name + how many are out */}
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
-        <Typography sx={{ fontWeight: 800, color: "#0f172a" }}>{line.equipment_name}</Typography>
-        <Chip
-          size="small"
-          icon={<HourglassTopOutlinedIcon sx={{ fontSize: 15 }} />}
-          label={t("invoices.ReturnSettlementDialog.pendingOf", { remaining: line.remaining_qty, total: line.borrow_qty })}
-          sx={{ fontWeight: 800, bgcolor: "#fef3c7", color: "#92400e", fontVariantNumeric: "tabular-nums", "& .MuiChip-icon": { color: "#92400e" } }}
-        />
-      </Box>
-
-      {/* the two numbers */}
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 2 }}>
-        <QtyField
-          label={t("invoices.handover.returning")}
-          icon={<AssignmentReturnedOutlinedIcon />}
-          tone="#059669"
-          value={returning}
-          max={line.remaining_qty}
-          onChange={setReturning}
-          hint={t("invoices.handover.ofStillOut", { count: line.remaining_qty })}
-          trailing={
-            line.remaining_qty > 1 && returning < line.remaining_qty ? (
-              <Button size="small" onClick={() => setReturning(line.remaining_qty)} sx={{ textTransform: "none", fontWeight: 800, minWidth: 0, px: 1 }}>
-                {t("invoices.handover.all")}
-              </Button>
-            ) : undefined
-          }
-        />
-        {canMarkDamaged && <QtyField
-          label={t("invoices.handover.damaged")}
-          icon={<BuildCircleOutlinedIcon />}
-          tone="#dc2626"
-          value={line.defective_qty}
-          max={returning}
-          onChange={setDamaged}
-          hint={line.defective_qty > 0 ? t("invoices.handover.damagedHint") : undefined}
-        />}
-      </Box>
-
-      {/* live result */}
-      <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", alignItems: "center" }}>
-        <Chip size="small" icon={<CheckCircleOutlinedIcon sx={{ fontSize: 15 }} />} label={t("invoices.handover.summaryGood", { count: line.good_qty })} sx={{ fontWeight: 800, bgcolor: "#dcfce7", color: "#166534", "& .MuiChip-icon": { color: "#166534" }, fontVariantNumeric: "tabular-nums" }} />
-        {line.defective_qty > 0 && (
-          <Chip size="small" icon={<BuildCircleOutlinedIcon sx={{ fontSize: 15 }} />} label={t("invoices.handover.summaryDamaged", { count: line.defective_qty })} sx={{ fontWeight: 800, bgcolor: "#fee2e2", color: "#991b1b", "& .MuiChip-icon": { color: "#991b1b" }, fontVariantNumeric: "tabular-nums" }} />
-        )}
-        {stillOut > 0 && (
-          <Chip size="small" icon={<HourglassTopOutlinedIcon sx={{ fontSize: 15 }} />} label={t("invoices.handover.summaryStillOut", { count: stillOut })} sx={{ fontWeight: 800, bgcolor: "#fef3c7", color: "#92400e", "& .MuiChip-icon": { color: "#92400e" }, fontVariantNumeric: "tabular-nums" }} />
-        )}
-        {isLate && !line.open_ended && (
-          <Chip size="small" icon={<AccessTimeIcon sx={{ fontSize: 15 }} />} color="error" label={t("invoices.ReturnSettlementDialog.dLateRs", { daysLate, lineLF: lateFee.toLocaleString() })} sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }} />
-        )}
-        {isLate && line.open_ended && (
-          <Chip size="small" icon={<AccessTimeIcon sx={{ fontSize: 15 }} />} variant="outlined" label={t("invoices.ReturnSettlementDialog.dExtraRs", { days: daysLate, fee: lateFee.toLocaleString() })} sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }} />
-        )}
-        {isWaived && (
-          <Chip size="small" icon={<MoneyOffIcon sx={{ fontSize: 15 }} />} variant="outlined" label={t("invoices.ReturnSettlementDialog.lateFeesWaived")} sx={{ fontWeight: 800, color: "#92400e", borderColor: "#fde68a", bgcolor: "#fffbeb" }} />
-        )}
-        {((isLate && !line.open_ended) || isWaived) && line._orig_tracked && (
-          <Button
-            size="small"
-            variant="text"
-            startIcon={isWaived ? <RestoreIcon sx={{ fontSize: 15 }} /> : <MoneyOffIcon sx={{ fontSize: 15 }} />}
-            onClick={() => onChange({ track_overdue: isWaived })}
-            sx={{ textTransform: "none", fontWeight: 800, fontSize: 13, color: isWaived ? "primary.main" : "#92400e" }}
-          >
-            {isWaived ? t("invoices.ReturnSettlementDialog.restoreLateFees") : t("invoices.ReturnSettlementDialog.waiveLateFees")}
-          </Button>
-        )}
-        {line.open_ended && (
-          <Typography sx={{ fontSize: 13, color: "#475569", fontWeight: 600 }}>{t("orders.ledger.noDueDate")}</Typography>
-        )}
-        {tracked && line.expected_return && !isLate && (
-          <Typography sx={{ fontSize: 13, color: "#475569", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-            {t("orders.ledger.dueOn", { date: formatDisplayDate(line.expected_return) })}
+    <Box data-testid="handover-line" sx={{ border: "1px solid", borderColor: isLate && !line.open_ended ? "#B91C1C" : "divider", borderRadius: "14px", p: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <MachinePicture name={line.equipment_name} imageUrl={imageUrl} seed={seed} size={56} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography sx={{ fontSize: 17, fontWeight: 800, overflowWrap: "anywhere" }}>{name}</Typography>
+          <Typography sx={{ fontSize: 14, fontWeight: 800, color: "#B45309", fontVariantNumeric: "tabular-nums" }}>
+            {t("invoices.status3.outside")} {line.remaining_qty}
+            {line.borrow_qty > line.remaining_qty ? ` / ${line.borrow_qty}` : ""}
           </Typography>
-        )}
+          {tracked && line.expected_return && !isLate && (
+            <Typography sx={{ fontSize: 13, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
+              {t("orders.ledger.dueOn", { date: formatDisplayDate(line.expected_return) })}
+            </Typography>
+          )}
+          {line.open_ended && <Typography sx={{ fontSize: 13, color: "text.secondary" }}>{t("orders.ledger.noDueDate")}</Typography>}
+        </Box>
       </Box>
+
+      <Box sx={{ display: "grid", gridTemplateColumns: canMarkDamaged ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", gap: "8px" }}>
+        <QtyField label={t("invoices.billWindow.good")} icon="ok" colour="#047857" value={line.good_qty} max={line.remaining_qty} onChange={setGood} />
+        {canMarkDamaged && <QtyField label={t("invoices.billWindow.broken")} icon="broke" colour="#B91C1C" value={line.defective_qty} max={line.remaining_qty} onChange={setBroken} />}
+      </Box>
+
+      {(isLate || isWaived) && (
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
+          {isLate ? (
+            <Box data-testid="line-fee" role="img" aria-label={feeWords} title={feeWords} sx={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 800, fontSize: 17, color: line.open_ended ? "text.primary" : "#B91C1C", fontVariantNumeric: "tabular-nums" }}>
+              <Icon name="clock" size={20} />
+              {lateFee.toLocaleString()}
+            </Box>
+          ) : (
+            <Typography sx={{ fontSize: 14, fontWeight: 700, color: "#B45309" }}>{t("invoices.ReturnSettlementDialog.lateFeesWaived")}</Typography>
+          )}
+          {((isLate && !line.open_ended) || isWaived) && line._orig_tracked && (
+            <ButtonBase focusRipple onClick={() => onChange({ track_overdue: isWaived })} sx={{ minHeight: 44, px: "10px", borderRadius: "8px", bgcolor: "surface.muted", fontWeight: 700, fontSize: 13, gap: "6px", ...ring }}>
+              <Icon name="cut" size={18} />
+              {isWaived ? t("invoices.ReturnSettlementDialog.restoreLateFees") : t("invoices.ReturnSettlementDialog.waiveLateFees")}
+            </ButtonBase>
+          )}
+        </Box>
+      )}
     </Box>
   );
 }

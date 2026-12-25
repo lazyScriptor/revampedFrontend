@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BigAction, Icon } from "@/components/ui/pictures";
 import { restoreInvoicePayment } from "@/features/activity/api/activityApi";
+import { refreshAfterPaymentChange } from "@/features/activity/hooks/useActivityHooks";
 import { paymentErrorText } from "../lib/paymentErrors";
 import { methodIcon, signed, useMethodName } from "./billWindow/BillMoney";
 import type { PaymentRow } from "./billWindow/model";
@@ -39,9 +40,7 @@ function UndoWindow({ invoiceId, payment, onClose, onRestored }: Props & { payme
     setError("");
     try {
       await restoreInvoicePayment(invoiceId, payment.paymentId as number, password);
-      for (const queryKey of [["invoice", invoiceId], ["invoices"], ["invoice-search"], ["customers"], ["customer-invoices"], ["dashboard", "open-invoices"]]) {
-        void queryClient.invalidateQueries({ queryKey });
-      }
+      refreshAfterPaymentChange(queryClient, invoiceId);
       onRestored();
     } catch (e) {
       setPassword("");
@@ -100,7 +99,7 @@ function UndoWindow({ invoiceId, payment, onClose, onRestored }: Props & { payme
             </Typography>
           )}
           <Box sx={{ display: "flex" }}>
-            <BigAction type="submit" label={t("invoices.pay.undo")} disabled={busy || !password} />
+            <BigAction type="submit" icons={[<Icon key="undo" name="undo" size={24} />]} label={t("invoices.pay.undo")} disabled={busy || !password} />
           </Box>
         </Box>
       </DialogContent>

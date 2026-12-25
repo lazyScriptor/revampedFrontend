@@ -13,7 +13,6 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   FormControlLabel,
   IconButton,
   ListItemIcon,
@@ -29,7 +28,7 @@ import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import HistoryIcon from "@mui/icons-material/History";
 
 import { Can } from "@/components/auth/Can";
-import { BigAction, ColumnHeader, Icon, MoneyInput, NoteButtons, PaymentTiles } from "@/components/ui/pictures";
+import { BigAction, ColumnHeader, Icon, MoneyInput, NoteButtons, PaymentTiles, DialogHead, dialogFoot, dialogPaper, NoButton } from "@/components/ui/pictures";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { WhatsAppButton } from "@/features/whatsapp/components/WhatsAppButton";
 import { suggestedTemplate } from "@/features/whatsapp/lib/whatsapp";
@@ -47,7 +46,7 @@ import { InvoicePrintHistoryDialog } from "./InvoicePrintHistoryDialog";
 import { ReceiptPrintDialog } from "./ReceiptPrintDialog";
 import { GiveBackDocDialog } from "./GiveBackDocDialog";
 import { UndoPaymentDialog } from "./UndoPaymentDialog";
-import { DOC_ICONS, Money, Payments } from "./billWindow/BillMoney";
+import { DOC_ICONS, methodIcon, Money, Payments, signed, useMethodName } from "./billWindow/BillMoney";
 import type { PaymentRow } from "./billWindow/model";
 import { CompletionRatingDialog } from "@/features/reviews/components/CompletionRatingDialog";
 import { BillActivityButton } from "./visual/BillActivityButton";
@@ -115,9 +114,10 @@ export function ManageFinancialPanel({
   const [editing, setEditing] = useState<null | "discount" | "transport">(null);
   const [feeDraft, setFeeDraft] = useState("");
   const [discountReason, setDiscountReason] = useState<ReasonValue | null>(null);
-  const [voidTarget, setVoidTarget] = useState<{ id: number; amount: number } | null>(null);
+  const [voidTarget, setVoidTarget] = useState<{ id: number; amount: number; method: string } | null>(null);
   const [voidReason, setVoidReason] = useState<ReasonValue | null>(null);
   const voidMutation = useVoidPayment();
+  const methodName = useMethodName();
   const { data: invoiceActivity } = useInvoiceActivity(invoice?.invoice_id);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [releaseId, setReleaseId] = useState(true);
@@ -550,7 +550,7 @@ export function ManageFinancialPanel({
             !isCompleted && canEdit
               ? (row) => {
                   setVoidReason(null);
-                  setVoidTarget({ id: row.paymentId as number, amount: Math.abs(row.amount) });
+                  setVoidTarget({ id: row.paymentId as number, amount: row.amount, method: row.method });
                 }
               : undefined
           }
@@ -651,34 +651,21 @@ export function ManageFinancialPanel({
       />
 
       {/* Confirm close dialog */}
-      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>{t("invoices.FinancialPanel.confirmTitle", { id: invoiceId })}</DialogTitle>
+      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} maxWidth="xs" fullWidth aria-labelledby="finish-bill-title" slotProps={{ paper: dialogPaper }}>
+        <DialogHead id="finish-bill-title" picture={<Icon name="ok" size={30} />} title={t("invoices.FinancialPanel.confirmTitle", { id: invoiceId })} />
         <DialogContent>
-          <Typography sx={{ fontSize: "14px", color: "text.secondary", lineHeight: 1.45 }}>
-            {t("invoices.FinancialPanel.confirmBody")}
-          </Typography>
+          <Typography sx={{ fontSize: 14, color: "text.secondary", lineHeight: 1.45 }}>{t("invoices.FinancialPanel.confirmBody")}</Typography>
           {idHeld && (
             <FormControlLabel
-              sx={{ mt: 1 }}
+              sx={{ mt: 1.5, mx: 0, width: "100%", minHeight: 52, px: "6px", borderRadius: "12px", bgcolor: "surface.muted", fontWeight: 700 }}
               control={<Checkbox checked={releaseId} onChange={(e) => setReleaseId(e.target.checked)} />}
               label={t("invoices.FinancialPanel.releaseIdToo")}
             />
           )}
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setConfirmOpen(false)} color="inherit" sx={{ minHeight: 44, textTransform: "none", fontWeight: 600 }}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            onClick={complete}
-            variant="contained"
-            color="success"
-            disableElevation
-            disabled={completeMutation.isPending}
-            sx={{ minHeight: 44, textTransform: "none", fontWeight: 700 }}
-          >
-            {t("invoices.FinancialPanel.complete")}
-          </Button>
+        <DialogActions sx={dialogFoot}>
+          <NoButton onClick={() => setConfirmOpen(false)}>{t("invoices.pay.no")}</NoButton>
+          <BigAction tone="in" label={t("invoices.FinancialPanel.complete")} onClick={complete} disabled={completeMutation.isPending} sx={{ fontSize: 17, whiteSpace: "normal" }} />
         </DialogActions>
       </Dialog>
 
@@ -691,30 +678,24 @@ export function ManageFinancialPanel({
       />
       <DeleteInvoiceDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} invoice={invoice} onDeleted={onInvoiceDeleted} />
 
-      {/* Void payment dialog */}
-      <Dialog open={!!voidTarget} onClose={() => setVoidTarget(null)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>
-          {t("reasons.voidPaymentTitle", { amount: rs(voidTarget?.amount || 0) })}
-        </DialogTitle>
-        <DialogContent>
-          <Box sx={{ pt: 1 }}>
-            <ReasonChips
-              list="void"
-              value={voidReason}
-              onChange={setVoidReason}
-              required
-              error={!isReasonValid(voidReason, true)}
-            />
-          </Box>
+      {/* Cancel a payment */}
+      <Dialog open={!!voidTarget} onClose={() => setVoidTarget(null)} maxWidth="xs" fullWidth aria-labelledby="cancel-payment-title" slotProps={{ paper: dialogPaper }}>
+        <DialogHead id="cancel-payment-title" title={t("invoices.pay.cancelPayment")} closeLabel={t("common.close")} onClose={() => setVoidTarget(null)} />
+        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          {voidTarget && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: "10px", fontWeight: 800, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
+              <Icon name={methodIcon(voidTarget.method)} size={28} />
+              <Box component="span" sx={{ flex: 1 }}>{methodName(voidTarget.method)}</Box>
+              <Box component="b" data-testid="cancel-amount" sx={{ fontSize: 24 }}>{signed(voidTarget.amount).replace(/^([+−])/, "$1Rs. ")}</Box>
+            </Box>
+          )}
+          <ReasonChips list="void" value={voidReason} onChange={setVoidReason} required error={!isReasonValid(voidReason, true)} />
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setVoidTarget(null)} color="inherit" sx={{ minHeight: 44, textTransform: "none", fontWeight: 600 }}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            disableElevation
+        <DialogActions sx={dialogFoot}>
+          <NoButton onClick={() => setVoidTarget(null)}>{t("invoices.pay.no")}</NoButton>
+          <BigAction
+            tone="out"
+            label={t("invoices.pay.cancelPayment")}
             disabled={!voidTarget || !isReasonValid(voidReason, true) || voidMutation.isPending}
             onClick={() => {
               if (!voidTarget || !voidReason) return;
@@ -729,10 +710,8 @@ export function ManageFinancialPanel({
                 },
               );
             }}
-            sx={{ minHeight: 44, textTransform: "none", fontWeight: 700 }}
-          >
-            {t("reasons.voidPayment")}
-          </Button>
+            sx={{ fontSize: 17, whiteSpace: "normal" }}
+          />
         </DialogActions>
       </Dialog>
 

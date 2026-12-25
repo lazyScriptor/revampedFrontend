@@ -26,6 +26,7 @@ const ICONS = {
   x: line(<path d="M6 6l12 12M18 6 6 18" />),
   ok: line(<path d="M5 12.5l4.5 4.5L19 7.5" />),
   go: line(<path d="M4 12h16M14 6l6 6-6 6" />),
+  undo: line(<path d="M9 7H4V2M4.5 7A8.5 8.5 0 1 1 4 14" />),
   clock: line(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>),
   more: fill(<><circle cx="5" cy="12" r="2.3" /><circle cx="12" cy="12" r="2.3" /><circle cx="19" cy="12" r="2.3" /></>),
   star: fill(<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" />),

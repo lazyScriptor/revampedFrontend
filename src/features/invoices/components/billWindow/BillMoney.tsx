@@ -131,7 +131,8 @@ export function Payments({ invoice, onCancel, onUndo }: { invoice: any } & Payme
             </Tooltip>
           )}
           {onUndo && p.voided && p.paymentId && p.cancelledByPerson && (
-            <ButtonBase focusRipple aria-label={`${t("invoices.pay.undo")} ${signed(p.amount)}`} onClick={() => onUndo(p)} sx={{ minWidth: 44, height: 44, px: "10px", borderRadius: "8px", bgcolor: "surface.muted", color: "text.primary", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+            <ButtonBase focusRipple aria-label={`${t("invoices.pay.undo")} ${signed(p.amount)}`} onClick={() => onUndo(p)} sx={{ minWidth: 44, height: 44, px: "10px", gap: "5px", borderRadius: "8px", bgcolor: "surface.muted", color: "text.primary", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+              <Icon name="undo" size={18} />
               {t("invoices.pay.undo")}
             </ButtonBase>
           )}

@@ -15,7 +15,7 @@ import { invoiceTotals } from "../lib/invoiceTotals";
 import { billStatus } from "../lib/billStatus";
 import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { normalizeSaleLines } from "@/features/retail/api/pos.api";
-import { BillStatusBoxes } from "./BillStatusBoxes";
+import { BillStatusBoxes, NARROW } from "./BillStatusBoxes";
 import { GiveBackDocDialog } from "./GiveBackDocDialog";
 import { Goods, Machines } from "./billWindow/BillLines";
 import { linesOf } from "./billWindow/model";
@@ -24,6 +24,18 @@ import { PickTile, focusRing } from "./newBill/shared";
 
 const customerName = (inv: any) =>
   inv.Customer?.company_name || `${inv.Customer?.first_name || ""} ${inv.Customer?.last_name || ""}`.trim();
+
+/** Goods on the bill: a basket and how many; the words are in the tooltip. */
+function SoldMark({ kind, count }: { kind: string; count: number }) {
+  const { t } = useTranslation();
+  const words = [t(kind === "sale" ? "invoices.sale.saleChip" : "invoices.sale.mixedChip"), count > 0 ? t("invoices.sale.itemsSoldCount", { count }) : ""].filter(Boolean).join(" · ");
+  return (
+    <Box role="img" aria-label={words} title={words} data-testid="items-sold-count" sx={{ display: "flex", alignItems: "center", gap: "3px", fontSize: 13, fontWeight: 700, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
+      <Icon name="basket" size={15} />
+      {count > 0 && count}
+    </Box>
+  );
+}
 
 // ============================================================================
 // PANE 1: INVOICE ROSTER (search + status filter + live list)
@@ -171,23 +183,19 @@ export function ManageSearchPanel({
               onMouseLeave={clearHover}
               sx={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: "7px", width: "100%", textAlign: "left", p: "9px", borderRadius: "12px", border: "2px solid", borderColor: isSelected ? "text.primary" : "divider", ...focusRing }}
             >
-              <Box sx={{ display: "flex", alignItems: "center", gap: "9px", minWidth: 0 }}>
-                <LetterFace name={name} seed={inv.Customer?.customer_id ?? inv.customer_id} size={38} />
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "6px" }}>
-                    <Typography sx={{ fontWeight: 800, fontSize: 14, minWidth: 0, overflowWrap: "anywhere" }}>{name}</Typography>
-                    <Typography sx={{ fontWeight: 800, fontSize: 15, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{rs(Number(inv.total_amount) || 0)}</Typography>
+              <Box sx={{ containerType: "inline-size", minWidth: 0 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: "9px", minWidth: 0 }}>
+                  <Box sx={{ display: "flex", [NARROW]: { display: "none" } }}>
+                    <LetterFace name={name} seed={inv.Customer?.customer_id ?? inv.customer_id} size={38} />
                   </Box>
-                  <Meta parts={[`INV-${inv.invoice_id}`, formatDateTime(inv.issued_date || inv.createdAt, dayWords)]} />
-                  {sold && (
-                    <Box sx={{ display: "flex", alignItems: "center", gap: "4px", fontSize: 13, color: "text.secondary" }}>
-                      <Icon name="basket" size={14} />
-                      <span>{t(inv.bill_kind === "sale" ? "invoices.sale.saleChip" : "invoices.sale.mixedChip")}</span>
-                      {Number(inv.items_sold_count) > 0 && (
-                        <span data-testid="items-sold-count">{t("invoices.sale.itemsSoldCount", { count: Number(inv.items_sold_count) })}</span>
-                      )}
+                  <Box sx={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gridTemplateAreas: '"name total" "meta meta"', alignItems: "baseline", columnGap: "6px", [NARROW]: { gridTemplateColumns: "auto minmax(0, 1fr)", gridTemplateAreas: '"name name" "total meta"' } }}>
+                    <Typography title={name} sx={{ gridArea: "name", fontWeight: 800, fontSize: 14, minWidth: 0, overflowWrap: "break-word", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{name}</Typography>
+                    <Typography sx={{ gridArea: "total", fontWeight: 800, fontSize: 15, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{rs(Number(inv.total_amount) || 0)}</Typography>
+                    <Box sx={{ gridArea: "meta", display: "flex", alignItems: "center", gap: "6px", minWidth: 0, flexWrap: "wrap" }}>
+                      <Meta parts={[`INV-${inv.invoice_id}`, formatDateTime(inv.issued_date || inv.createdAt, dayWords)]} />
+                      {sold && <SoldMark kind={inv.bill_kind} count={Number(inv.items_sold_count) || 0} />}
                     </Box>
-                  )}
+                  </Box>
                 </Box>
               </Box>
               <BillStatusBoxes invoice={inv} size="small" />
@@ -264,7 +272,7 @@ export function ManageLedgerPanel({
         <Box sx={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
           <LetterFace name={name} seed={invoice.Customer?.customer_id ?? invoice.customer_id} size={50} />
           <Box sx={{ flex: "1 1 120px", minWidth: 0 }}>
-            <Typography sx={{ fontSize: 18, fontWeight: 800, overflowWrap: "anywhere" }}>{name}</Typography>
+            <Typography sx={{ fontSize: 18, fontWeight: 800, overflowWrap: "break-word" }}>{name}</Typography>
             <Meta parts={[invoice.Customer?.phone_number]} />
           </Box>
           <Box sx={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>

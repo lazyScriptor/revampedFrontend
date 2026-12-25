@@ -8,7 +8,6 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
-  Paper,
   TextField,
   Tooltip,
   Typography,
@@ -18,13 +17,13 @@ import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import { useTranslation } from "react-i18next";
-import { resolveAssetUrl } from "@/lib/assetUrl";
+import { money } from "@/features/invoices/components/newBill/shared";
 import { useUiPreference } from "@/features/preferences/useUiPreference";
 import type { CatalogProduct } from "../api/catalog.types";
 import { useRetailCatalog } from "../catalog/useRetailCatalog";
 import { useRetailSettings } from "../hooks/useRetailSettings";
 import { useStockLevels } from "../stock/useStockLevels";
-import { StockDot } from "../components/StockDot";
+import { ProductPicture, StockBadge, tileSx } from "./productTile";
 import { resolveCatalogPrice, type CustomerPriceLevel } from "./posPricing";
 import { TouchNumberPad } from "./TouchNumberPad";
 
@@ -40,7 +39,7 @@ export function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
   const { t } = useTranslation();
   const { catalog, index } = useRetailCatalog();
   const { settings } = useRetailSettings();
-  const { statusFor } = useStockLevels(warehouseId);
+  const { statusFor, qtyFor } = useStockLevels(warehouseId);
   const {
     value: prefIds,
     set: setPrefIds,
@@ -143,60 +142,28 @@ export function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
 
   return (
     <>
-      <Box
-        data-testid="quick-pad"
-        sx={{
-          flexShrink: 0,
-          minWidth: 0,
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.75 }}>
-          <Typography
-            variant="caption"
-            sx={{
-              fontWeight: 800,
-              color: "text.secondary",
-              textTransform: "uppercase",
-              letterSpacing: 0.8,
-              fontSize: "0.66rem",
-            }}
-          >
-            {t("retail.pos.quickPad")}
-          </Typography>
+      <Box data-testid="quick-pad" sx={{ flexShrink: 0, minWidth: 0 }}>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 800 }}>{t("retail.pos.quickPad")}</Typography>
           <Tooltip title={t("retail.pos.customizeQuickPad")}>
-            <IconButton
-              size="small"
-              aria-label={t("retail.pos.customizeQuickPad")}
-              onClick={openCustomize}
-              sx={{ color: "text.secondary", width: 28, height: 28 }}
-            >
-              <TuneOutlinedIcon sx={{ fontSize: 16 }} />
+            <IconButton aria-label={t("retail.pos.customizeQuickPad")} onClick={openCustomize} sx={{ color: "text.secondary", width: 44, height: 44 }}>
+              <TuneOutlinedIcon sx={{ fontSize: 20 }} />
             </IconButton>
           </Tooltip>
         </Box>
 
-        <Box
-          sx={{
-            position: "relative",
-            display: "flex",
-            gap: 0.75,
-            overflowX: "auto",
-            pb: 0.5,
-            scrollbarWidth: "none",
-            "&::-webkit-scrollbar": { display: "none" },
-          }}
-        >
+        <Box sx={{ position: "relative", display: "flex", gap: "8px", overflowX: "auto", p: "3px", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
           {padProducts.map((p) => {
             const { unit_price } = resolveCatalogPrice(p, null, priceLevel, settings.showContractorPrice ?? true);
-            const dotStatus = statusFor(p, warehouseId);
+            const category = p.category_id != null ? index.ctx.categories.get(p.category_id) : undefined;
             return (
-              <Paper
+              <Box
                 key={p.product_id}
                 role="button"
                 tabIndex={0}
-                variant="outlined"
                 data-testid={`quick-pad-btn-${p.product_id}`}
                 data-add
+                title={p.name}
                 onPointerDown={(e) => handlePointerDown(p, e.button)}
                 onPointerUp={clearPressTimer}
                 onPointerLeave={clearPressTimer}
@@ -213,77 +180,19 @@ export function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
                     onAdd(p, 1);
                   }
                 }}
-                sx={{
-                  flexShrink: 0,
-                  width: 96,
-                  p: 0.75,
-                  borderRadius: 2,
-                  cursor: "pointer",
-                  userSelect: "none",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 0.4,
-                  bgcolor: "background.paper",
-                  "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
-                  "&:active": { transform: "scale(0.97)" },
-                }}
+                sx={{ ...tileSx(false), flexShrink: 0, width: 108 }}
               >
-                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 0.5 }}>
-                  {p.image_url ? (
-                    <Box
-                      component="img"
-                      src={resolveAssetUrl(p.image_url) || undefined}
-                      alt=""
-                      sx={{ width: 24, height: 24, objectFit: "contain", borderRadius: 0.75 }}
-                    />
-                  ) : (
-                    <Box
-                      sx={{
-                        width: 24,
-                        height: 24,
-                        borderRadius: 0.75,
-                        bgcolor: "action.selected",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontWeight: 800,
-                        fontSize: "0.7rem",
-                        color: "primary.main",
-                      }}
-                    >
-                      {p.name.charAt(0).toUpperCase()}
-                    </Box>
-                  )}
-                  <StockDot status={dotStatus} size={7} />
+                <Box sx={{ width: "100%", height: 52 }}>
+                  <ProductPicture imageUrl={p.image_url} icon={category?.icon} seed={p.category_id ?? p.product_id} size="fill" />
                 </Box>
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontWeight: 700,
-                    lineHeight: 1.15,
-                    color: "text.primary",
-                    display: "-webkit-box",
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: "vertical",
-                    overflow: "hidden",
-                    minHeight: 26,
-                  }}
-                >
-                  {p.name}
-                </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontWeight: 800,
-                    color: "primary.main",
-                    fontFamily: "'JetBrains Mono', monospace",
-                    fontVariantNumeric: "tabular-nums",
-                    fontSize: "0.7rem",
-                  }}
-                >
-                  Rs {unit_price.toLocaleString()}
-                </Typography>
-              </Paper>
+                <Box sx={{ width: "100%", px: "5px", pt: "5px", pb: "6px", display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
+                  <Box sx={{ fontSize: 13, fontWeight: 700, lineHeight: 1.2, minHeight: 31, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    {p.name}
+                  </Box>
+                  <Box sx={{ fontSize: 13, fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>Rs. {money(unit_price)}</Box>
+                  <StockBadge status={statusFor(p, warehouseId)} qty={qtyFor(p.product_id, warehouseId)} unit={p.base_unit || "pcs"} />
+                </Box>
+              </Box>
             );
           })}
         </Box>

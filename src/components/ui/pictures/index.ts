@@ -8,3 +8,4 @@ export { PaymentTiles, METHOD_ICONS } from "./PaymentTiles";
 export { ColumnHeader } from "./ColumnHeader";
 export { BigAction, type BigActionTone } from "./BigAction";
 export { Stepper } from "./Stepper";
+export { DialogHead, NoButton, dialogPaper, dialogFoot } from "./dialogParts";

@@ -25,12 +25,24 @@ interface Face {
   /** Small box: the figure or word beside the icon, then one short line. */
   short: string;
   shortWhen: string;
+  /** A date under the word, where the second line is not one already. */
+  shortDate?: string;
+  /** In a narrow row: the number alone, or nothing when a tick or the picture says it. */
+  narrow: string;
   word: string;
   value: string;
   lines: string[];
 }
 
 const figure = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-LK");
+
+/** 11,800 → 11.8K, only for a narrow box; rounded down so it never says more than is owed. */
+const compact = (n: number) => (n >= 10000 ? `${(Math.floor(n / 100) / 10).toLocaleString("en-LK")}K` : figure(n));
+
+/** Below this the three small boxes keep only the picture and a number or tick. */
+export const NARROW = "@container (max-width: 179px)";
+/** Below this the three big boxes stand one under the other. */
+const STACKED = "@container (max-width: 329px)";
 
 /** "25 Dec" or "25 Dec, 5:11 pm"; a bare date never gets a time. */
 export const shortWhen = (value: string, language: string | undefined, withTime: boolean): string => {
@@ -61,6 +73,7 @@ function useFaces(status: BillStatus, size: "small" | "big"): Face[] {
     icon: "cash",
     tick: money.state === "paid",
     short: money.state === "paid" ? moneyWord : figure(money.amount),
+    narrow: money.state === "paid" ? "" : compact(money.amount),
     shortWhen: money.state === "paid" ? at(money.lastAt) : moneyWord,
     word: moneyWord,
     value: money.state === "paid" ? "" : figure(money.amount),
@@ -79,6 +92,7 @@ function useFaces(status: BillStatus, size: "small" | "big"): Face[] {
       icon: goods ? "basket" : "what",
       tick: goods,
       short: goods ? t("invoices.status3.given") : "—",
+      narrow: goods ? "" : "—",
       shortWhen: at(machines.givenAt),
       word,
       value: "",
@@ -93,6 +107,7 @@ function useFaces(status: BillStatus, size: "small" | "big"): Face[] {
       icon: "what",
       tick: true,
       short: word,
+      narrow: "",
       shortWhen: at(machines.backAt),
       word,
       value: "",
@@ -108,7 +123,9 @@ function useFaces(status: BillStatus, size: "small" | "big"): Face[] {
       tone: late ? "red" : "amber",
       icon: "what",
       short: late ? value : count,
+      narrow: String(late ? machines.daysLate : machines.out),
       shortWhen: word,
+      shortDate: at(machines.backAt || machines.givenAt),
       word,
       value,
       lines: [
@@ -129,6 +146,7 @@ function useFaces(status: BillStatus, size: "small" | "big"): Face[] {
     icon: idIcon,
     tick: id.state === "back",
     short: idName,
+    narrow: id.state === "none" ? "—" : "",
     shortWhen: id.state === "back" && id.returnedAt ? at(id.returnedAt) : idWord,
     word: idWord,
     value: "",
@@ -138,64 +156,77 @@ function useFaces(status: BillStatus, size: "small" | "big"): Face[] {
   return [moneyFace, machineFace, idFace];
 }
 
-/** Money, machines, ID card: the whole bill in three coloured boxes. Always icon + word. */
+/** Money, machines, ID card: the whole bill in three coloured boxes. Always a picture, and the words where there is room. */
 export function BillStatusBoxes({ invoice, size, onPress }: Props) {
   const faces = useFaces(billStatus(invoice), size);
   const big = size === "big";
+  const oneLine = { display: "block", maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
   return (
-    <Box data-testid="bill-status" data-size={size} sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: big ? "8px" : "5px", width: "100%" }}>
-      {faces.map((f) => {
-        const press = big ? onPress?.[f.key] : undefined;
-        const sx = {
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "flex-start",
-          gap: big ? "3px" : "1px",
-          minWidth: 0,
-          minHeight: big ? 92 : 46,
-          px: big ? "6px" : "3px",
-          py: big ? "10px" : "4px",
-          borderRadius: big ? "12px" : "9px",
-          textAlign: "center",
-          fontVariantNumeric: "tabular-nums",
-          overflowWrap: "anywhere",
-          ...COLOURS[f.tone],
-        } as const;
-        const inside = big ? (
-          <>
-            <Box component="span" sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <Icon name={f.icon} size={28} />
-              {f.tick && <Icon name="ok" size={20} />}
+    <Box sx={{ containerType: "inline-size", width: "100%", minWidth: 0 }}>
+      <Box data-testid="bill-status" data-size={size} sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: big ? "8px" : "5px", ...(big ? { [STACKED]: { gridTemplateColumns: "minmax(0, 1fr)", gap: "6px" } } : {}) }}>
+        {faces.map((f) => {
+          const press = big ? onPress?.[f.key] : undefined;
+          const sx = {
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: big ? "flex-start" : "center",
+            gap: big ? "3px" : "1px",
+            minWidth: 0,
+            minHeight: big ? 92 : 46,
+            px: big ? "6px" : "3px",
+            py: big ? "10px" : "4px",
+            borderRadius: big ? "12px" : "9px",
+            textAlign: "center",
+            fontVariantNumeric: "tabular-nums",
+            ...(big ? { [STACKED]: { flexDirection: "row", alignItems: "center", gap: "12px", minHeight: 52, textAlign: "left", px: "12px", py: "8px" } } : {}),
+            ...COLOURS[f.tone],
+          } as const;
+          const inside = big ? (
+            <>
+              <Box component="span" sx={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0, [STACKED]: { flexDirection: "column", width: 30 } }}>
+                <Icon name={f.icon} size={28} />
+                {f.tick && <Icon name="ok" size={20} />}
+              </Box>
+              <Box component="span" sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "3px", minWidth: 0, maxWidth: "100%", [STACKED]: { alignItems: "flex-start" } }}>
+                <Box component="span" sx={{ fontSize: 14, fontWeight: 800, lineHeight: 1.2 }}>{f.word}</Box>
+                {f.value && <Box component="span" sx={{ fontSize: 20, fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap" }}>{f.value}</Box>}
+                {f.lines.filter(Boolean).map((line) => (
+                  <Box component="span" key={line} sx={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3, color: "text.primary" }}>{line}</Box>
+                ))}
+              </Box>
+            </>
+          ) : (
+            <>
+              <Box component="span" sx={{ display: "flex", alignItems: "center", justifyContent: "center", columnGap: "3px", flexWrap: "wrap", maxWidth: "100%", fontSize: 13, fontWeight: 800, lineHeight: 1.2, [NARROW]: { display: "none" } }}>
+                <Icon name={f.icon} size={16} />
+                {f.tick && <Icon name="ok" size={14} />}
+                <Box component="span" sx={oneLine}>{f.short}</Box>
+              </Box>
+              {[f.shortWhen, f.shortDate].filter(Boolean).map((line) => (
+                <Box component="span" key={line} sx={{ ...oneLine, fontSize: 12, fontWeight: 600, lineHeight: 1.25, [NARROW]: { display: "none" } }}>{line}</Box>
+              ))}
+              {/* narrow row: picture, then the number or a tick */}
+              <Box component="span" aria-hidden="true" data-testid={`narrow-${f.key}`} sx={{ display: "none", flexDirection: "column", alignItems: "center", gap: "2px", [NARROW]: { display: "flex" } }}>
+                <Icon name={f.icon} size={18} />
+                {f.tick && <Icon name="ok" size={15} />}
+                {f.narrow && <Box component="span" sx={{ fontSize: 13, fontWeight: 800, whiteSpace: "nowrap", lineHeight: 1.2 }}>{f.narrow}</Box>}
+              </Box>
+            </>
+          );
+          const label = [f.word, f.value, ...f.lines].filter(Boolean).join(", ");
+          const shared = { "data-testid": `status-${f.key}`, "data-state": f.state, ...(big ? {} : { title: label }) };
+          return press ? (
+            <ButtonBase key={f.key} focusRipple onClick={press} {...shared} sx={{ ...sx, "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" } }}>
+              {inside}
+            </ButtonBase>
+          ) : (
+            <Box key={f.key} role="group" aria-label={label} {...shared} sx={sx}>
+              {inside}
             </Box>
-            <Box component="span" sx={{ fontSize: 14, fontWeight: 800, lineHeight: 1.2 }}>{f.word}</Box>
-            {f.value && <Box component="span" sx={{ fontSize: 20, fontWeight: 800, lineHeight: 1.15 }}>{f.value}</Box>}
-            {f.lines.filter(Boolean).map((line) => (
-              <Box component="span" key={line} sx={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3, color: "text.primary" }}>{line}</Box>
-            ))}
-          </>
-        ) : (
-          <>
-            <Box component="span" sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "3px", flexWrap: "wrap", fontSize: 13, fontWeight: 800, lineHeight: 1.2 }}>
-              <Icon name={f.icon} size={16} />
-              {f.tick && <Icon name="ok" size={14} />}
-              <span>{f.short}</span>
-            </Box>
-            {f.shortWhen && <Box component="span" sx={{ fontSize: 12, fontWeight: 600, lineHeight: 1.25 }}>{f.shortWhen}</Box>}
-          </>
-        );
-        const label = [f.word, f.value, ...f.lines].filter(Boolean).join(", ");
-        const shared = { "data-testid": `status-${f.key}`, "data-state": f.state };
-        return press ? (
-          <ButtonBase key={f.key} focusRipple onClick={press} {...shared} sx={{ ...sx, "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" } }}>
-            {inside}
-          </ButtonBase>
-        ) : (
-          <Box key={f.key} role="group" aria-label={label} {...shared} sx={sx}>
-            {inside}
-          </Box>
-        );
-      })}
+          );
+        })}
+      </Box>
     </Box>
   );
 }

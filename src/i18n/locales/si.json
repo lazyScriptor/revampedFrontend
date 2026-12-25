@@ -126,7 +126,9 @@
         "info": "තොරතුරු",
         "matchesFormatted_one": "ගැලපීම් {{count, number}}ක්",
         "matchesFormatted_other": "ගැලපීම් {{count, number}}ක්",
-        "deactivate": "අක්‍රීය කරන්න"
+        "deactivate": "අක්‍රීය කරන්න",
+        "done": "හරි",
+        "skip": "පසුව"
     },
     "nav": {
         "dashboard": "ප්‍රධාන පුවරුව",
@@ -1222,10 +1224,10 @@
             "rateTheClientSReturn": "මෙම ඇණවුම සඳහා පාරිභෝගිකයා උපකරණ ආපසු දුන් තත්ත්වය සහ වේලාවට පැමිණීම ඇගයීමට ලක් කරන්න.",
             "securityVaultAction": "ආරක්ෂිත ගබඩාව පිළිබඳ ක්‍රියාව",
             "clientSIdIsCurrently": "පාරිභෝගිකයාගේ හැඳුනුම්පත දැනට රඳවා ඇත. ආපසු භාර ගත් පසු එය නිදහස් කරන්නද?",
-            "equipmentHandoverInv": "උපකරණ භාරදීම — INV-{{invoice_id}}",
+            "equipmentHandoverInv": "ආපසු ගන්න — INV-{{invoice_id}}",
             "estimatedLateFeesRs": "ඇස්තමේන්තුගත ප්‍රමාද ගාස්තු: Rs. {{totalLateFees}}",
             "rsInLateFeesWill": "ප්‍රමාද ගාස්තු ලෙස +Rs.{{totalLateFees}} එකතු වේ",
-            "handoverProcessedLedgerUpdated": "භාරදීම සකසන ලදී. ලෙජරය යාවත්කාලීන විය.",
+            "handoverProcessedLedgerUpdated": "ආපසු ගත්තා.",
             "returnFailed": "ආපසු භාර ගැනීම අසාර්ථක විය",
             "dLateRs": "දින {{daysLate}}ක් ප්‍රමාදයි · +Rs.{{lineLF}}",
             "restoreLateFees": "ප්‍රමාද ගාස්තු නැවත යොදන්න",
@@ -1541,14 +1543,16 @@
             "openAgain": "ආයෙත් අරින්න",
             "takeBack": "ආපසු ගන්න",
             "cancelThis": "මේ ගෙවීම අවලංගු කරන්න",
-            "undo": "ආපහු ගන්න",
-            "undoTitle": "ගෙවීම ආපහු ගන්න",
+            "undo": "ආයෙත් දාන්න",
+            "undoTitle": "ගෙවීම ආයෙත් දාන්න",
             "adminPassword": "ඇඩ්මින් මුරපදය",
             "showPassword": "මුරපදය පෙන්වන්න",
             "hidePassword": "මුරපදය හංගන්න",
-            "restored": "ආපහු ගත්තා",
-            "restoredToast": "ගෙවීම ආපහු ගත්තා",
-            "approvedBy": "අනුමත කළේ"
+            "restored": "ආයෙත් දැම්මා",
+            "restoredToast": "ගෙවීම ආයෙත් දැම්මා",
+            "approvedBy": "අනුමත කළේ",
+            "no": "එපා",
+            "cancelPayment": "ගෙවීම අවලංගු කරන්න"
         },
         "payErr": {
             "passwordRequired": "ඇඩ්මින් මුරපදය ගහන්න",
@@ -1561,6 +1565,13 @@
             "walletLow": "ඉතුරු සල්ලි මදි",
             "completed": "මේ බිල ඉවරයි. මුලින් ආයෙත් අරින්න",
             "inSettlement": "මේ ගෙවීම ගණන් බේරීමක කොටසක්. ඒ බේරීම අවලංගු කරන්න"
+        },
+        "CompletionRating": {
+            "title": "පාරිභෝගිකයාට තරු දෙන්න",
+            "subtitle": "මේ කුලිය කොහොමද? ඔබේ තරු පාරිභෝගිකයාගේ විශ්වාස ලකුණු වෙනස් කරයි.",
+            "selectRating": "තරුවක් ඔබන්න",
+            "alreadyRated": "මේ බිලට දැනටමත් තරු දීලා.",
+            "saved": "තරු සුරැකුවා."
         }
     },
     "orders": {
@@ -5780,7 +5791,7 @@
             "customer_payment": "පාරිභෝගික පියවීම",
             "call_promise_missed": "පොරොන්දුව මගහැරුණා",
             "system": "පද්ධතිය",
-            "payment_restored": "ගෙවීම ආපහු ගත්තා"
+            "payment_restored": "ගෙවීම ආයෙත් දැම්මා"
         },
         "groups": {
             "payments": "ගෙවීම්",
@@ -5855,7 +5866,6 @@
         "futureDateBlocked": "අනාගත දින භාවිතා කළ නොහැක",
         "enteredOn": "ඇතුළත් කළේ {{date}}",
         "voidPayment": "ගෙවීම අවලංගු කරන්න",
-        "voidPaymentTitle": "රු. {{amount}} ගෙවීම අවලංගු කරන්න",
         "paymentVoided": "ගෙවීම අවලංගු කරන ලදී",
         "lateFeeLessThanToday": "ප්‍රමාද ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",
         "extraDaysLessThanToday": "අමතර දින ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",

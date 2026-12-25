@@ -110,6 +110,7 @@ describe("till caching: nothing is asked twice", () => {
     }
     first.unmount();
     page(client);
+    fireEvent.click(await screen.findByRole("tab", { name: "Sell" }));
     await screen.findByTestId("quick-pad");
     act(() => {
       focusManager.setFocused(false);

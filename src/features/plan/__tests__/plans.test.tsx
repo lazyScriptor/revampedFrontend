@@ -97,13 +97,13 @@ describe("returns follow the plan", () => {
   it("without Maintenance a machine can't be marked damaged, but can still come back", () => {
     useAuthStore.setState({ user: { plan: { tier: "Basic", features: { maintenance: false }, limits: {} } } } as any);
     card();
-    expect(screen.queryByText("Damaged")).toBeNull();
+    expect(screen.queryByText("Broken")).toBeNull();
     expect(screen.getByText(/Drill - 1/)).toBeTruthy();
   });
   it("with Maintenance the damaged field is there", () => {
     useAuthStore.setState({ user: { plan: { tier: "Pro", features: { maintenance: true }, limits: {} } } } as any);
     card();
-    expect(screen.getByText("Damaged")).toBeTruthy();
+    expect(screen.getByText("Broken")).toBeTruthy();
   });
 });
 

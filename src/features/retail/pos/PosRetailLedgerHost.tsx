@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
 import { LEDGER_SCROLL, PICKER } from "@/features/invoices/components/PosLedgerPanel";
 import { useHoldUnderFinger } from "@/features/invoices/components/newBill/useHoldUnderFinger";
-import { useUiPreference } from "@/features/preferences/useUiPreference";
 import { usePosCartStore, selectSaleLines, selectSaleSubtotal, type SaleCartLine } from "@/features/invoices/store/posCartStore";
 import { lookupProduct } from "../api/catalog.api";
 import type { CatalogProduct, CatalogUnit } from "../api/catalog.types";
@@ -64,9 +63,8 @@ export function PosRetailLedgerHost({
   addMachineByCode,
 }: Props) {
   const { t } = useTranslation();
-  const { value: savedTab, set: setCatalogTab } = useUiPreference<string>("pos.catalogTab", "rent");
-  // "all" was a choice once: it means Rent now.
-  const catalogTab: PosCatalogTab = savedTab === "sell" ? "sell" : "rent";
+  // Rent on every open; the choice is never saved.
+  const [catalogTab, setCatalogTab] = useState<PosCatalogTab>("rent");
   const { index } = useRetailCatalog();
   const { settings } = useRetailSettings();
   const { warehouseId } = useStockLevels();
@@ -219,7 +217,7 @@ export function PosRetailLedgerHost({
     />
   ));
   const mixed = saleLines.length > 0 && rentalCount > 0;
-  const smallButton = { minHeight: 44, borderRadius: "10px", fontWeight: 700 } as const;
+  const smallButton = { minHeight: 44, borderRadius: "10px", fontWeight: 800, fontSize: 14, textTransform: "none" } as const;
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
@@ -271,7 +269,7 @@ export function PosRetailLedgerHost({
             )}
             {catalogTab === "sell" && (
               <Box sx={{ display: "flex", gap: "6px" }}>
-                <Button variant="outlined" color="secondary" onClick={() => setSundryOpen(true)} sx={smallButton}>
+                <Button variant="outlined" color="secondary" startIcon={<Icon name="basket" size={18} />} onClick={() => setSundryOpen(true)} sx={smallButton}>
                   {t("retail.pos.sundryBtn")}
                 </Button>
                 <Button variant="outlined" color="secondary" startIcon={<Icon name="plus" size={16} />} onClick={() => openUnlisted(inputValue.trim(), null)} sx={smallButton}>

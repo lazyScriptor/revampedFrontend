@@ -177,6 +177,7 @@ describe("Slice 1 Reasons, Dates, Reviews, and Settings", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Returned on" }));
     const dateInput = screen.getByLabelText("Returned on", { selector: "input" });
     fireEvent.change(dateInput, { target: { value: "2026-11-23" } });
 

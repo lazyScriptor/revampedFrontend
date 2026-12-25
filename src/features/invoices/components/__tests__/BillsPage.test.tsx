@@ -100,6 +100,16 @@ describe("the three boxes", () => {
   });
 });
 
+describe("a narrow row", () => {
+  it("keeps only the number or a tick beside the picture, shortened from 10,000", () => {
+    wrap(<BillStatusBoxes invoice={invoice({ sub_total: 12850, total_amount: 12850 })} size="small" />);
+    expect(screen.getByTestId("narrow-money").textContent).toBe("12.4K");
+    expect(screen.getByTestId("narrow-machines").textContent).toBe("2");
+    expect(screen.getByTestId("narrow-id").textContent).toBe("");
+    expect(screen.getByTestId("status-money").getAttribute("title")).toContain("12,450");
+  });
+});
+
 describe("cancelled payments", () => {
   it("are shown with why and who, and are not added up", () => {
     wrap(panel());
@@ -145,6 +155,20 @@ describe("cancelled payments", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // the password is not kept in any query or saved change
     expect(JSON.stringify([client.getQueryCache().getAll().map((q) => q.queryKey), client.getMutationCache().getAll().map((m) => m.state.variables)])).not.toContain("good");
+  });
+
+  it("the cancel window shows the amount once, and its two buttons cannot be mixed up", async () => {
+    await i18n.changeLanguage("si");
+    wrap(panel());
+    fireEvent.click(screen.getByRole("button", { name: /මේ ගෙවීම අවලංගු කරන්න/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByTestId("cancel-amount").textContent).toBe("+Rs. 400");
+    expect(dialog.textContent).not.toContain("රු.");
+    expect(within(dialog).getByRole("button", { name: "එපා" })).toBeEnabled();
+    expect(within(dialog).getByRole("button", { name: "ගෙවීම අවලංගු කරන්න" })).toBeDisabled();
+    fireEvent.click(within(dialog).getByTestId("reason-chips-void").querySelector(".MuiChip-root")!);
+    fireEvent.click(within(dialog).getByRole("button", { name: "ගෙවීම අවලංගු කරන්න" }));
+    expect(voidMutate).toHaveBeenCalledWith(expect.objectContaining({ invoiceId: 9, paymentId: 1 }), expect.any(Object));
   });
 
   it("every server code has its own words", async () => {

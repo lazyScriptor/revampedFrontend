@@ -126,7 +126,9 @@
         "info": "Info",
         "matchesFormatted_one": "{{count, number}} match",
         "matchesFormatted_other": "{{count, number}} matches",
-        "deactivate": "Deactivate"
+        "deactivate": "Deactivate",
+        "done": "Done",
+        "skip": "Skip"
     },
     "nav": {
         "dashboard": "Dashboard",
@@ -1222,10 +1224,10 @@
             "rateTheClientSReturn": "Rate the client's return condition and punctuality for this order.",
             "securityVaultAction": "Security Vault Action",
             "clientSIdIsCurrently": "Client's ID is currently retained. Release upon return?",
-            "equipmentHandoverInv": "Equipment Handover — INV-{{invoice_id}}",
+            "equipmentHandoverInv": "Take back — INV-{{invoice_id}}",
             "estimatedLateFeesRs": "Estimated Late Fees: Rs. {{totalLateFees}}",
             "rsInLateFeesWill": "+Rs.{{totalLateFees}} in late fees will be applied",
-            "handoverProcessedLedgerUpdated": "Handover processed. Ledger updated.",
+            "handoverProcessedLedgerUpdated": "Taken back.",
             "returnFailed": "Return failed",
             "dLateRs": "{{daysLate}}d late · +Rs.{{lineLF}}",
             "restoreLateFees": "Restore late fees",
@@ -1542,13 +1544,15 @@
             "takeBack": "Take back",
             "cancelThis": "Cancel this payment",
             "undo": "Undo",
-            "undoTitle": "Bring the payment back",
+            "undoTitle": "Undo the cancel",
             "adminPassword": "Admin password",
             "showPassword": "Show password",
             "hidePassword": "Hide password",
             "restored": "Brought back",
             "restoredToast": "Payment brought back",
-            "approvedBy": "Approved by"
+            "approvedBy": "Approved by",
+            "no": "No",
+            "cancelPayment": "Cancel payment"
         },
         "payErr": {
             "passwordRequired": "Type an admin password",
@@ -1561,6 +1565,13 @@
             "walletLow": "Not enough money in the wallet",
             "completed": "This bill is finished. Open it again first",
             "inSettlement": "This payment is part of a settlement. Cancel the settlement"
+        },
+        "CompletionRating": {
+            "title": "Rate this customer",
+            "subtitle": "How was this rental? Your rating updates the customer's Trust Score.",
+            "selectRating": "Tap a star",
+            "alreadyRated": "This invoice already has a customer rating.",
+            "saved": "Customer rating saved."
         }
     },
     "orders": {
@@ -5854,8 +5865,7 @@
         "paymentDate": "Payment date",
         "futureDateBlocked": "Future dates are not allowed",
         "enteredOn": "entered {{date}}",
-        "voidPayment": "Void payment",
-        "voidPaymentTitle": "Void payment of {{amount}}",
+        "voidPayment": "Cancel payment",
         "paymentVoided": "Payment voided",
         "lateFeeLessThanToday": "Late fee Rs {{amount}} less than today",
         "extraDaysLessThanToday": "Extra days Rs {{amount}} less than today",

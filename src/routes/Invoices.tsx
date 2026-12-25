@@ -764,7 +764,7 @@ export default function InvoicesRoute() {
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: `clamp(180px, 24cqw, 270px) minmax(0, 1fr) ${isTerminalOpen ? "clamp(260px, 32cqw, 328px)" : "70px"}`,
+              gridTemplateColumns: `clamp(210px, 24cqw, 270px) minmax(0, 1fr) ${isTerminalOpen ? "clamp(260px, 32cqw, 328px)" : "70px"}`,
               gridTemplateRows: "minmax(0, 1fr)",
               gap: "12px",
               height: "100%",

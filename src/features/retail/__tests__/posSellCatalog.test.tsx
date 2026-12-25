@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
+import { putUiPreference } from "@/features/retail/api/preferences.api";
 import { payload, product, sali } from "./catalogFixtures";
 import { renderCatalogUi, signIn } from "./catalogTestUtils";
 
@@ -114,11 +115,11 @@ const simulateScan = (code: string) => {
 };
 
 const showToast = vi.fn();
+const toSell = async () => fireEvent.click(await screen.findByRole("tab", { name: "Sell" }));
 
 beforeEach(() => {
   usePosCartStore.getState().resetAll();
   Object.keys(prefs).forEach((k) => delete prefs[k]);
-  prefs["pos.catalogTab"] = "sell";
   showToast.mockClear();
   catalogApi.fetchCatalogPayload.mockReset();
   catalogApi.lookupProduct.mockReset();
@@ -151,11 +152,11 @@ afterEach(() => {
 });
 
 describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
-  it("Rent/Sell switch views: Rent first (also for a saved \"all\"), persisted choice, size chips, contractor prices", async () => {
-    prefs["pos.catalogTab"] = "all";
+  it("Rent/Sell switch views: always opens on Rent, never saves the choice, size buttons, contractor prices", async () => {
+    prefs["pos.catalogTab"] = "sell";
     renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
 
-    // a saved "all" means Rent: machines, and nothing that belongs to Sell
+    // an old saved choice is ignored: machines, and nothing that belongs to Sell
     await waitFor(() => expect(screen.getByText("Concrete Mixer")).toBeTruthy());
     expect(screen.queryByRole("tab", { name: "All" })).toBeNull();
     expect(screen.getByRole("tab", { name: "Rent" }).getAttribute("aria-selected")).toBe("true");
@@ -163,17 +164,18 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
     expect(screen.queryByRole("button", { name: "Sundry" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Unlisted" })).toBeNull();
 
-    // Switch to Sell tab -> persisted via useUiPreference, shows size chips
+    // Switch to Sell tab -> local only, shows the size buttons
     fireEvent.click(screen.getByRole("tab", { name: "Sell" }));
-    await waitFor(() => expect(prefs["pos.catalogTab"]).toBe("sell"));
+    expect(prefs["pos.catalogTab"]).toBe("sell");
+    expect(putUiPreference).not.toHaveBeenCalled();
     await screen.findByTestId("size-chip-1006");
-    expect(screen.getByTestId("size-chip-1006").textContent).toContain("6mm · Rs 160");
+    expect(screen.getByTestId("size-chip-1006").textContent).toContain("6mmRs. 160");
 
     // Selecting contractor customer switches displayed price to Contractor tier
     act(() => {
       usePosCartStore.getState().setSelectedCustomer({ customer_id: 22, price_level: "contractor" });
     });
-    await waitFor(() => expect(screen.getByTestId("size-chip-1006").textContent).toContain("6mm · Rs 140"));
+    await waitFor(() => expect(screen.getByTestId("size-chip-1006").textContent).toContain("6mmRs. 140"));
 
     // Click size chip -> adds item to sale cart with contractor price
     fireEvent.click(screen.getByTestId("size-chip-1006"));
@@ -183,7 +185,6 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
   });
 
   it("offers the matches of the other side with one button that keeps the search", async () => {
-    prefs["pos.catalogTab"] = "rent";
     renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
     await screen.findByText("Concrete Mixer");
     const input = screen.getByRole("textbox") as HTMLInputElement;
@@ -192,12 +193,11 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
     const other = await screen.findByTestId("other-side");
     expect(other.textContent).toMatch(/^Sell · \d+$/);
     fireEvent.click(other);
-    await waitFor(() => expect(prefs["pos.catalogTab"]).toBe("sell"));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Sell" }).getAttribute("aria-selected")).toBe("true"));
     expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("hose");
   });
 
   it("adds goods by their exact barcode typed on the Rent side", async () => {
-    prefs["pos.catalogTab"] = "rent";
     renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
     await screen.findByText("Concrete Mixer");
     const input = screen.getByRole("textbox");
@@ -211,6 +211,7 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
 
   it("scanner adds single item and pack unit immediately", async () => {
     renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
+    await toSell();
     await screen.findByTestId("quick-pad");
 
     act(() => simulateScan("479001"));
@@ -239,6 +240,7 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
   it("unlisted add flow respects permission vs manager approval", async () => {
     // 1. With retail:add_unlisted -> direct add on not-found scan
     const first = renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
+    await toSell();
     await screen.findByTestId("quick-pad");
     act(() => simulateScan("88888888"));
     fireEvent.change(await screen.findByLabelText("Item name"), { target: { value: "PVC Glue" } });
@@ -258,6 +260,7 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
     usePosCartStore.getState().resetAll();
     signIn({ permissions: ["retail:view", "retail:sell"] });
     renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
+    await toSell();
     fireEvent.click(await screen.findByRole("button", { name: /Unlisted/i }));
     fireEvent.change(await screen.findByLabelText("Item name"), { target: { value: "Hacksaw blade" } });
     fireEvent.change(screen.getByLabelText("Price"), { target: { value: "120" } });
@@ -277,7 +280,12 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
 
   it("quick pad tap adds 1, long press asks for quantity, and Sundry button adds sundry line", async () => {
     renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
+    await toSell();
     const btn = await screen.findByTestId("quick-pad-btn-1006");
+
+    // the stock is a number or a word, never only a colour
+    await waitFor(() => expect(screen.getByTestId("quick-pad-btn-1006").textContent).toContain("15"));
+    expect(screen.getByTestId("sell-card-3001").textContent).toContain("4");
 
     // Tap adds 1
     fireEvent.click(btn);

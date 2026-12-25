@@ -1,3 +1,4 @@
+import { equipmentName } from "@/lib/equipmentName";
 import { BillStatusBoxes } from "./BillStatusBoxes";
 import { useState, useEffect, useId, useMemo, useRef, type KeyboardEvent } from "react";
 import { formatDateTime } from "@/lib/dates";
@@ -68,7 +69,7 @@ export function PosCustomerPanel({
   onBehalfOfCustomer,
   onChangeOnBehalfOfCustomer,
 }: PosCustomerPanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const canPlan = usePlanChecker();
   const canSearchPhoneContacts = useCanPerform("phone_contacts:view") && canPlan("phone_assistant");
@@ -489,7 +490,7 @@ export function PosCustomerPanel({
               pastInvoices.map((inv: any) => {
                 const invLines = inv.InvoiceLines || inv.lines || [];
                 const equipSummary = invLines
-                  .map((l: any) => l.Equipment?.equipment_name || t("invoices.PosCustomerPanel.asset"))
+                  .map((l: any) => equipmentName(l.Equipment, i18n.language) || t("invoices.PosCustomerPanel.asset"))
                   .filter(Boolean)
                   .slice(0, 2)
                   .join(", ");
@@ -502,7 +503,7 @@ export function PosCustomerPanel({
                     sx={{ ...ROW, flexDirection: "column", alignItems: "stretch", gap: "6px", "&:hover": { bgcolor: "surface.muted" }, ...focusRing }}
                   >
                     <Box component="span" sx={{ display: "block", minWidth: 0 }}>
-                      <Box component="span" sx={{ display: "flex", justifyContent: "space-between", gap: "6px", fontWeight: 700, fontSize: 15, ...NUM }}>
+                      <Box component="span" sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", columnGap: "6px", fontWeight: 700, fontSize: 15, whiteSpace: "nowrap", ...NUM }}>
                         <span>INV-{inv.invoice_id}</span>
                         <span>{money(Number(inv.total_amount || 0))}</span>
                       </Box>

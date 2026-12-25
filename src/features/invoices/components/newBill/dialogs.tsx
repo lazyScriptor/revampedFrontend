@@ -3,6 +3,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import { useTranslation } from "react-i18next";
 import { BigAction, Icon, LetterFace, MachinePicture } from "@/components/ui/pictures";
 import { formatDateTime } from "@/lib/dates";
+import { equipmentName } from "@/lib/equipmentName";
 import { calculateLineMath, type CartItem } from "../PosLedgerPanel";
 import type { CartFees, SaleCartLine } from "../../store/posCartStore";
 import { formatCustomerDisplayName } from "../visual/heldDocument";
@@ -39,7 +40,7 @@ function Line({ picture, name, qty, tag, amount }: { picture: ReactNode; name: s
 
 /** Who gets what, and the money, before it is saved. */
 export function ConfirmGiveDialog({ open, onClose, onGive, submitting, billDateIso, customer, onBehalfOf, rentals, sales, fees, total, balance }: ConfirmProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const name = formatCustomerDisplayName(customer);
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth slotProps={paper}>
@@ -68,7 +69,7 @@ export function ConfirmGiveDialog({ open, onClose, onGive, submitting, billDateI
             <Line
               key={item.cart_id}
               picture={<MachinePicture name={item.equipment_name} imageUrl={item.image_url} seed={item.equipment_id} size={48} />}
-              name={item.equipment_name}
+              name={equipmentName(item, i18n.language)}
               qty={item.borrow_quantity}
               tag={item.track_overdue ? `${totalDays} ${t(totalDays === 1 ? "invoices.newBill.day" : "invoices.newBill.days")}` : t("invoices.newBill.noReturnDate")}
               amount={lineCost}

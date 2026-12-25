@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@/i18n";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { ItemsSoldSection } from "../ItemsSoldSection";
+import { Goods } from "../billWindow/BillLines";
 import { ReadOnlyInvoiceModal } from "../ReadOnlyInvoiceModal";
 import { invoiceTotals } from "../../lib/invoiceTotals";
 
@@ -59,12 +59,13 @@ beforeEach(() => {
   });
 });
 
+const goods = (inv: any) => <Goods invoice={inv} onBeforeReturn={() => {}} />;
+
 describe("bill views after a return", () => {
   it("shows Returned 1 of 3 on the line, greys a fully returned line, and offers Return only where something is left", () => {
-    render(<ItemsSoldSection invoice={invoice()} />);
-    const chips = screen.getAllByTestId("returned-chip");
-    expect(chips[0].textContent).toContain("Returned 1 of 3");
+    render(goods(invoice()));
     const rows = screen.getAllByTestId("sold-line");
+    expect(rows[0].textContent).toContain("Returned 1 of 3");
     expect(rows[0].hasAttribute("data-returned")).toBe(false);
     expect(rows[1].getAttribute("data-returned")).toBe("true");
     expect(screen.getAllByRole("button", { name: /^Return Steel nail/ })).toHaveLength(1);
@@ -73,11 +74,11 @@ describe("bill views after a return", () => {
   });
 
   it("hides every Return action when the bill is deleted, nothing is returnable, or the user may not return", () => {
-    const { unmount } = render(<ItemsSoldSection invoice={invoice({ is_deleted: true })} />);
+    const { unmount } = render(goods(invoice({ is_deleted: true })));
     expect(screen.queryByTestId("return-items-btn")).toBeNull();
     unmount();
     useAuthStore.setState({ user: { id: 1, roles: [], permissions: [] } as any });
-    render(<ItemsSoldSection invoice={invoice()} />);
+    render(goods(invoice()));
     expect(screen.queryByTestId("return-items-btn")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Return Steel nail/ })).toBeNull();
   });

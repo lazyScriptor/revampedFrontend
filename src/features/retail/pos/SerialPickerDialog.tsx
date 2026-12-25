@@ -95,7 +95,7 @@ export function SerialPickerDialog({ open, productId, productName, neededCount, 
                     secondary={s.location_name || undefined}
                     slotProps={{
                       primary: {
-                        sx: { fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontVariantNumeric: "tabular-nums" },
+                        sx: { fontWeight: 700, fontVariantNumeric: "tabular-nums" },
                       },
                     }}
                   />

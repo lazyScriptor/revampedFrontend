@@ -10,12 +10,13 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/features/retail/api/preferences.api", () => ({
-  // goods live on the Sell side of the till
-  fetchUiPreferences: vi.fn(async () => ({ "pos.catalogTab": "sell" })),
+  fetchUiPreferences: vi.fn(async () => ({})),
   putUiPreference: vi.fn(async () => ({})),
 }));
 
 const customerSearchSpy = vi.fn();
+// goods live on the Sell side of the till, which always opens on Rent
+const toSell = async () => fireEvent.click(await screen.findByRole("tab", { name: "Sell" }));
 vi.mock("@/features/invoices/hooks/usePosSearch", () => ({
   usePosCustomerSearch: (q: string) => {
     customerSearchSpy(q);
@@ -220,6 +221,7 @@ const sellOneWithPayment = async (tendered: string) => {
       <InvoicesRoute />
     </>,
   );
+  await toSell();
   fireEvent.click(await screen.findByTestId("quick-pad-btn-1006"));
   await waitFor(() => expect(selectSaleLines(usePosCartStore.getState().lines)).toHaveLength(1));
   fireEvent.keyDown(window, { key: "F8" });
@@ -258,6 +260,7 @@ describe("Sell & print prints the short sale receipt", () => {
         <InvoicesRoute />
       </>,
     );
+    await toSell();
     fireEvent.click(await screen.findByTestId("quick-pad-btn-1006"));
     await waitFor(() => expect(selectSaleLines(usePosCartStore.getState().lines)).toHaveLength(1));
     fireEvent.keyDown(window, { key: "F8" });

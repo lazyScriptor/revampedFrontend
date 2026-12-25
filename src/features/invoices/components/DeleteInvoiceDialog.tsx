@@ -1,16 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, ButtonBase, Dialog, DialogActions, DialogContent, TextField, Typography } from "@mui/material";
+import { BigAction, DialogHead, dialogFoot, dialogPaper, NoButton } from "@/components/ui/pictures";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import { useTranslation } from "react-i18next";
 import { tk } from "@/i18n/marker";
@@ -77,11 +67,8 @@ export function DeleteInvoiceDialog({ open, onClose, invoice, onDeleted }: Props
   };
 
   return (
-    <Dialog open={open} onClose={mutation.isPending ? undefined : onClose} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ fontWeight: 800, display: "flex", alignItems: "center", gap: 1 }}>
-        <DeleteOutlinedIcon color="error" />
-        {t("invoices.delete.title", { id: invoice?.invoice_id })}
-      </DialogTitle>
+    <Dialog open={open} onClose={mutation.isPending ? undefined : onClose} maxWidth="xs" fullWidth aria-labelledby="delete-bill-title" slotProps={{ paper: dialogPaper }}>
+      <DialogHead id="delete-bill-title" picture={<DeleteOutlinedIcon color="error" />} title={t("invoices.delete.title", { id: invoice?.invoice_id })} />
       <DialogContent dividers>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {blocked ? (
@@ -103,22 +90,21 @@ export function DeleteInvoiceDialog({ open, onClose, invoice, onDeleted }: Props
             </Alert>
           )}
 
-          <TextField
-            select
-            required
-            fullWidth
-            size="small"
-            label={t("invoices.delete.reason")}
-            value={reason}
-            onChange={(e) => setReason(e.target.value as InvoiceDeleteReason)}
-            disabled={blocked}
-          >
+          <Box role="radiogroup" aria-label={t("invoices.delete.reason")} sx={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {INVOICE_DELETE_REASONS.map((r) => (
-              <MenuItem key={r} value={r}>
+              <ButtonBase
+                key={r}
+                focusRipple
+                role="radio"
+                aria-checked={reason === r}
+                disabled={blocked}
+                onClick={() => setReason(r)}
+                sx={{ minHeight: 44, px: "14px", borderRadius: "12px", border: "2px solid", borderColor: reason === r ? "primary.main" : "divider", bgcolor: reason === r ? "surface.muted" : "transparent", fontWeight: 800, fontSize: 14, "&.Mui-disabled": { opacity: 0.4 }, "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary" } }}
+              >
                 {t(REASON_LABEL[r])}
-              </MenuItem>
+              </ButtonBase>
             ))}
-          </TextField>
+          </Box>
 
           <TextField
             fullWidth
@@ -133,20 +119,11 @@ export function DeleteInvoiceDialog({ open, onClose, invoice, onDeleted }: Props
           />
         </Box>
       </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
-        <Button onClick={onClose} color="inherit" disabled={mutation.isPending} sx={{ textTransform: "none", fontWeight: 700 }}>
-          {t("common.cancel")}
-        </Button>
-        <Button
-          onClick={submit}
-          variant="contained"
-          color="error"
-          disableElevation
-          disabled={!canSubmit}
-          sx={{ textTransform: "none", fontWeight: 800 }}
-        >
-          {mutation.isPending ? t("invoices.delete.deleting") : t("invoices.delete.confirm")}
-        </Button>
+      <DialogActions sx={dialogFoot}>
+        <NoButton onClick={onClose} disabled={mutation.isPending}>
+          {t("invoices.pay.no")}
+        </NoButton>
+        <BigAction tone="out" label={mutation.isPending ? t("invoices.delete.deleting") : t("invoices.delete.confirm")} disabled={!canSubmit} onClick={submit} sx={{ fontSize: 17, whiteSpace: "normal" }} />
       </DialogActions>
     </Dialog>
   );
