@@ -50,7 +50,7 @@ export function StartLockerPanel() {
     start.mutate({ counted, at_home_invoice_ids: atHome, sent_home: extra, reason: note.trim() || undefined }, { onSuccess: () => showSuccess(t("locker.start.started")) });
 
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) 360px" }, gap: 1.5, alignItems: "start" }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 360px" }, gap: 1.5, alignItems: "start" }}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
         <Box sx={{ ...card, p: 1.75, display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
           <DrawerArt size={42} />

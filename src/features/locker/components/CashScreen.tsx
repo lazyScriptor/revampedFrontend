@@ -25,7 +25,7 @@ const BACK_TO_OUT_MS = 2200;
 export function CashScreen({ status, editing, canManage, drawerRef }: { status: LockerStatus; editing: boolean; canManage: boolean; drawerRef: React.RefObject<HTMLElement | null> }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down("md"));
+  const phone = useMediaQuery(theme.breakpoints.down("lg"));
   const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
   const { showError } = useToast();
   const tileName = useTileName();
@@ -181,13 +181,13 @@ export function CashScreen({ status, editing, canManage, drawerRef }: { status: 
   const recent = [...status.movements].reverse().filter((m) => m.move_id).slice(0, 5);
 
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) 340px" }, gap: 1.5, alignItems: "start" }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1fr) 340px" }, gap: 1.5, alignItems: "start" }}>
       <Box sx={{ bgcolor: stage, borderRadius: "16px", p: { xs: 1.25, md: 1.75 }, transition: "background-color .28s" }}>
         <Box role="radiogroup" aria-label={t("locker.title")} sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.25, mb: 1.75 }}>
           {direction("OUT")}
           {direction("IN")}
         </Box>
-        <Box ref={grid} sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))", xl: "repeat(5, minmax(0, 1fr))" }, gap: { xs: 1.1, md: 1.5 } }}>
+        <Box ref={grid} sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: "repeat(auto-fill, minmax(130px, 1fr))" }, gap: { xs: 1.1, md: 1.5 } }}>
           {visible.map((x) => {
             const name = tileName(x);
             const on = picked === x.tile_id;
@@ -237,7 +237,7 @@ export function CashScreen({ status, editing, canManage, drawerRef }: { status: 
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
         {phone ? (
-          <Drawer anchor="bottom" open={!!tile} onClose={clear} slotProps={{ paper: { sx: { borderRadius: "20px 20px 0 0", borderTop: `6px solid ${go}`, maxHeight: "100dvh", pb: "env(safe-area-inset-bottom)" } } }}>
+          <Drawer anchor="bottom" open={!!tile} onClose={clear} slotProps={{ paper: { sx: { width: "100%", maxWidth: 480, mx: "auto", borderRadius: "20px 20px 0 0", borderTop: `6px solid ${go}`, maxHeight: "100dvh", pb: "env(safe-area-inset-bottom)" } } }}>
             {pad}
           </Drawer>
         ) : (
