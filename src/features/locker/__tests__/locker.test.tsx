@@ -94,7 +94,7 @@ describe("close the day", () => {
   it("below what to keep: nothing goes home, top up from home", () => {
     render(<CloseDayDialog open status={status({ expected_now: 9000 })} onClose={() => {}} />);
     typeAmount(/Cash you counted/i, "9000");
-    expect(screen.getByText(/add Rs. 500 from home/)).toBeTruthy();
+    expect(screen.getByText(/Add Rs. 500 from home/)).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: /Send home/i })).toBeNull();
   });
 });
@@ -105,8 +105,8 @@ describe("hourly opening reminder", () => {
     manage = false;
     statusState = { data: status({ needs_opening: true }) };
     render(<LockerOpeningPrompt />);
-    expect(screen.getByText("Locker opening amount")).toBeTruthy();
-    expect(screen.getByText(/Last night left: Rs. 12,300/)).toBeTruthy();
+    expect(screen.getByText("Open day")).toBeTruthy();
+    expect(screen.getByText(/Last night Rs. 12,300/)).toBeTruthy();
   });
 
   it("'Remind me in an hour' snoozes it for an hour", () => {
@@ -126,19 +126,19 @@ describe("hourly opening reminder", () => {
     writeSnooze("2026-11-02");
     statusState = { data: status({ needs_opening: true }) };
     const { unmount } = render(<LockerOpeningPrompt />);
-    expect(screen.queryByText("Locker opening amount")).toBeNull();
+    expect(screen.queryByText("Open day")).toBeNull();
     unmount();
 
     localStorage.clear();
     statusState = { data: status({ needs_opening: false }) };
     const r2 = render(<LockerOpeningPrompt />);
-    expect(screen.queryByText("Locker opening amount")).toBeNull();
+    expect(screen.queryByText("Open day")).toBeNull();
     r2.unmount();
 
     manage = true;
     statusState = { data: status({ needs_opening: true }) };
     render(<LockerOpeningPrompt />);
-    expect(screen.queryByText("Locker opening amount")).toBeNull();
+    expect(screen.queryByText("Open day")).toBeNull();
   });
 
   it("saving sends the amount", () => {
@@ -174,7 +174,7 @@ describe("one-time start", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /INV-51/ }));
     expect(screen.getByText("Rs. 4,500")).toBeTruthy();
     typeAmount(/Cash you counted/i, "6000");
-    expect(screen.getByText(/Rs. 1,500 is extra income/)).toBeTruthy();
+    expect(screen.getByText("Rs. 1,500")).toBeTruthy(); // goes home
     fireEvent.click(screen.getByRole("button", { name: /Start the locker/i }));
     expect(startMutate.mock.calls[0][0]).toEqual({ counted: 6000, at_home_invoice_ids: [51], sent_home: 1500, reason: undefined });
   });
