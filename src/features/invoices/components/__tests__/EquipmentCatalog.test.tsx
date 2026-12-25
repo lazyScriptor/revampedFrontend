@@ -24,9 +24,8 @@ const make = (over: Partial<CatalogEquipment> = {}): CatalogEquipment => ({
 
 const renderCard = (item: CatalogEquipment, inCartQty = 0) => {
   const onAdd = vi.fn();
-  const onDecrement = vi.fn();
-  render(<EquipmentCard item={item} inCartQty={inCartQty} onAdd={onAdd} onDecrement={onDecrement} />);
-  return { onAdd, onDecrement };
+  render(<EquipmentCard item={item} inCartQty={inCartQty} onAdd={onAdd} />);
+  return { onAdd };
 };
 
 describe("EquipmentCard", () => {
@@ -58,20 +57,11 @@ describe("EquipmentCard", () => {
     expect(onAdd).toHaveBeenCalledTimes(2);
   });
 
-  it("shows a quantity stepper for a bulk item already in the order", () => {
-    const { onAdd, onDecrement } = renderCard(make(), 2);
-    expect(screen.getByText("2")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "One more" }));
+  it("shows how many are in the order and still adds on tap (− + live on the order line)", () => {
+    const { onAdd } = renderCard(make(), 2);
+    expect(screen.getByRole("img", { name: "In order: 2" })).toHaveTextContent("2");
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(onAdd).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "One less" }));
-    expect(onDecrement).toHaveBeenCalledTimes(1);
-  });
-
-  it("offers a remove button (no stepper) for a serialized item in the order", () => {
-    const { onDecrement } = renderCard(make({ is_bulk_item: false }), 1);
-    expect(screen.queryByRole("button", { name: "One more" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(onDecrement).toHaveBeenCalledTimes(1);
   });
 
   it("marks out-of-stock items and offers no add control", () => {
@@ -83,26 +73,23 @@ describe("EquipmentCard", () => {
 
 describe("EquipmentSearchBar", () => {
   const bar = (over = {}) => {
-    const props = { value: "", onChange: vi.fn(), open: false, onOpen: vi.fn(), onClose: vi.fn(), loading: false, onSubmit: vi.fn(), ...over };
+    const props = { value: "", onChange: vi.fn(), loading: false, onSubmit: vi.fn(), ...over };
     render(<EquipmentSearchBar {...props} />);
     return props;
   };
 
-  it("opens the catalog on focus and submits on Enter", () => {
+  it("submits on Enter", () => {
     const p = bar();
-    const input = screen.getByRole("textbox");
-    fireEvent.focus(input);
-    expect(p.onOpen).toHaveBeenCalled();
-    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
     expect(p.onSubmit).toHaveBeenCalled();
   });
 
-  it("closes on Escape and clears with the X button", () => {
-    const p = bar({ open: true, value: "drill" });
+  it("clears on Escape and with the X button", () => {
+    const p = bar({ value: "drill" });
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
-    expect(p.onClose).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(p.onChange).toHaveBeenCalledWith("");
+    expect(p.onChange).toHaveBeenCalledTimes(2);
+    expect(p.onChange).toHaveBeenLastCalledWith("");
   });
 });
 
@@ -126,19 +113,14 @@ describe("EquipmentCatalog", () => {
     onInStockChange: vi.fn(),
     searching: false,
     cartQtyById: new Map<number, number>([[1, 2]]),
-    cartCount: 1,
-    cartTotal: 3000,
     onAdd: vi.fn(),
-    onDecrement: vi.fn(),
-    onClose: vi.fn(),
     onClearFilters: vi.fn(),
   });
 
-  it("renders a card per machine plus the order bar", () => {
+  it("renders a card per machine", () => {
     render(<EquipmentCatalog {...baseProps()} />);
     expect(screen.getByText("Angle Grinder 100mm")).toBeInTheDocument();
     expect(screen.getByText("Step Ladder 6ft")).toBeInTheDocument();
-    expect(screen.getByText("Rs. 3,000")).toBeInTheDocument();
   });
 
   it("picks a category chip and toggles it off when tapped again", () => {
@@ -149,13 +131,6 @@ describe("EquipmentCatalog", () => {
     rerender(<EquipmentCatalog {...p} categoryId={7} />);
     fireEvent.click(screen.getByText("Power Tools"));
     expect(p.onCategoryChange).toHaveBeenLastCalledWith(null);
-  });
-
-  it("closes from the Done button", () => {
-    const p = baseProps();
-    render(<EquipmentCatalog {...p} />);
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(p.onClose).toHaveBeenCalled();
   });
 
   it("shows the empty state with a clear-filters action only when filters are on", () => {

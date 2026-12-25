@@ -132,8 +132,8 @@ export function SaleCartLineRow({ line, selectedCustomer, onUpdate, onRemove }: 
         variant="outlined"
         data-testid={`sale-cart-line-${line.cart_id}`}
         sx={{
-          p: 1.25,
-          borderRadius: 2.5,
+          p: "10px",
+          borderRadius: "14px",
           bgcolor: line.out_of_stock ? "rgba(239, 68, 68, 0.06)" : "background.paper",
           borderColor: line.out_of_stock ? "error.main" : "divider",
           display: "flex",
@@ -149,14 +149,14 @@ export function SaleCartLineRow({ line, selectedCustomer, onUpdate, onRemove }: 
                 component="img"
                 src={resolveAssetUrl(line.image_url) || undefined}
                 alt=""
-                sx={{ width: 32, height: 32, objectFit: "contain", borderRadius: 1 }}
+                sx={{ width: 56, height: 56, objectFit: "contain", borderRadius: "11px" }}
               />
             ) : (
               <Box
                 sx={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 1,
+                  width: 56,
+                  height: 56,
+                  borderRadius: "11px",
                   bgcolor: "action.selected",
                   display: "flex",
                   alignItems: "center",
@@ -212,9 +212,8 @@ export function SaleCartLineRow({ line, selectedCustomer, onUpdate, onRemove }: 
             sx={{
               display: "flex",
               alignItems: "center",
-              border: 1,
-              borderColor: "divider",
-              borderRadius: 1.5,
+              bgcolor: "surface.muted",
+              borderRadius: "10px",
               flexShrink: 0,
             }}
           >
@@ -222,7 +221,7 @@ export function SaleCartLineRow({ line, selectedCustomer, onUpdate, onRemove }: 
               size="small"
               aria-label={t("retail.pos.decreaseQty")}
               onClick={() => handleQtyChange(line.qty - stepAmt)}
-              sx={{ width: 32, height: 32 }}
+              sx={{ width: 44, height: 44 }}
             >
               <RemoveOutlinedIcon fontSize="small" />
             </IconButton>
@@ -262,7 +261,7 @@ export function SaleCartLineRow({ line, selectedCustomer, onUpdate, onRemove }: 
               size="small"
               aria-label={t("retail.pos.increaseQty")}
               onClick={() => handleQtyChange(line.qty + stepAmt)}
-              sx={{ width: 32, height: 32 }}
+              sx={{ width: 44, height: 44 }}
             >
               <AddOutlinedIcon fontSize="small" />
             </IconButton>
@@ -310,7 +309,6 @@ export function SaleCartLineRow({ line, selectedCustomer, onUpdate, onRemove }: 
               px: 1,
               py: 0.4,
               fontWeight: 700,
-              fontFamily: "'JetBrains Mono', monospace",
               fontVariantNumeric: "tabular-nums",
               textTransform: "none",
               color: line.price_source === "manual" ? "warning.dark" : "text.primary",
@@ -327,7 +325,6 @@ export function SaleCartLineRow({ line, selectedCustomer, onUpdate, onRemove }: 
             variant="body2"
             sx={{
               fontWeight: 900,
-              fontFamily: "'JetBrains Mono', monospace",
               fontVariantNumeric: "tabular-nums",
               minWidth: 72,
               textAlign: "right",
@@ -337,7 +334,7 @@ export function SaleCartLineRow({ line, selectedCustomer, onUpdate, onRemove }: 
             Rs {line.line_total.toLocaleString()}
           </Typography>
 
-          <IconButton size="small" aria-label={t("common.remove")} onClick={onRemove} sx={{ color: "text.secondary" }}>
+          <IconButton size="small" aria-label={t("common.remove")} onClick={onRemove} sx={{ width: 44, height: 44, color: "text.secondary" }}>
             <DeleteOutlinedIcon fontSize="small" />
           </IconButton>
         </Box>

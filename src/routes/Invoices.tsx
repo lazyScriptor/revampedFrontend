@@ -1,38 +1,13 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { invoiceStatusLabel } from "@/features/invoices/lib/invoiceStatus";
-import {
-  Box,
-  Typography,
-  Paper,
-  Button,
-  Chip,
-  Snackbar,
-  Alert,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Divider,
-  BottomNavigation,
-  BottomNavigationAction,
-  Badge,
-  useTheme,
-  useMediaQuery,
-} from "@mui/material";
+import { Box, Snackbar, Alert, IconButton, Typography, useMediaQuery } from "@mui/material";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import PersonIcon from "@mui/icons-material/Person";
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
-import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
-import SearchIcon from "@mui/icons-material/Search";
-import ListAltIcon from "@mui/icons-material/ListAlt";
-import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
-import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
-import ManageSearchIcon from "@mui/icons-material/ManageSearch";
-import PrintIcon from "@mui/icons-material/Print";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import HandshakeOutlinedIcon from "@mui/icons-material/HandshakeOutlined";
+import { ColumnHeader, Icon } from "@/components/ui/pictures";
+import { ModeTabs, PaneNav } from "@/features/invoices/components/newBill/Frame";
+import { AfterGiveDialog, ClearCartDialog, ConfirmGiveDialog } from "@/features/invoices/components/newBill/dialogs";
+import { dispatchStep } from "@/features/invoices/components/newBill/shared";
 import { CustomerSettlementView } from "@/features/settlement/components/CustomerSettlementView";
 
 import { PosCustomerPanel } from "@/features/invoices/components/PosCustomerPanel";
@@ -52,7 +27,6 @@ import { useReceiptSettings } from "@/features/retail/receipts/useReceiptSetting
 import { ReceiptPrintDialog } from "@/features/invoices/components/ReceiptPrintDialog";
 import { api } from "@/lib/api";
 import { useInvoiceDetails, handlePrintInvoice } from "@/features/invoices/hooks/useInvoiceHooks";
-import { formatDateTime } from "@/lib/dates";
 import {
   usePosCartStore,
   selectRentalLines,
@@ -78,9 +52,9 @@ import { PriceChangedDialog } from "@/features/retail/pos/PriceChangedDialog";
 import { LockWhileLoading } from "@/features/invoices/components/LockWhileLoading";
 
 export default function InvoicesRoute() {
-  const theme = useTheme();
   const { t } = useTranslation();
-  const isMobile = useMediaQuery(theme.breakpoints.down("lg"));
+  // Three columns from 960px; below that one column at a time.
+  const isMobile = useMediaQuery("(max-width:959.95px)");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const search = useSearch({ strict: false }) as { mode?: "dispatch" | "manage" | "settle"; invoiceId?: number; invoice?: number | string; customer?: number };
@@ -204,6 +178,22 @@ export default function InvoicesRoute() {
     if (isMobile && posMode === "dispatch" && customerPrompt) setActiveMobilePane(0);
   }, [customerPrompt, isMobile, posMode]);
 
+  // The grey Give button was pressed: go to the column that is missing something and shake it.
+  const paneRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [nudge, setNudge] = useState<{ column: 0 | 1 | 2 } | null>(null);
+  useEffect(() => {
+    if (!nudge || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    paneRefs.current[nudge.column]?.animate?.(
+      [{ transform: "none" }, { transform: "translateX(-7px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-3px)" }, { transform: "none" }],
+      { duration: 500 },
+    );
+  }, [nudge]);
+  const handleBlocked = (column: 0 | 1 | 2, message: string) => {
+    if (isMobile) setActiveMobilePane(column);
+    setNudge({ column });
+    showToast(message, "warning");
+  };
+
   // ── Helpers ───────────────────────────────────────────────────────────────────
   const showToast = (message: string, severity: "error" | "success" | "warning" = "error") => {
     setToast({ open: true, message, severity });
@@ -319,8 +309,6 @@ export default function InvoicesRoute() {
   const subTotal = useMemo(() => selectRentalSubtotal(lines), [lines]);
   const saleSubTotal = useMemo(() => selectSaleSubtotal(lines), [lines]);
   const isMixedCart = retailEnabled && cartItems.length > 0 && saleLines.length > 0;
-  const activeSubTotal =
-    cartItems.length === 0 && saleLines.length > 0 ? saleSubTotal : isMixedCart ? subTotal + saleSubTotal : subTotal;
   const activeItemCount = cartItems.length + saleLines.length;
   const grandTotal = isMixedCart
     ? mixedCartTotals(subTotal, saleSubTotal, fees).total
@@ -618,65 +606,31 @@ export default function InvoicesRoute() {
   };
 
   // ── Pane definitions ──────────────────────────────────────────────────────────
-  const pane1 = (
-    <Paper
-      elevation={0}
-      sx={{
-        flex: { lg: "0 0 310px", xl: "0 0 350px" },
-        width: { xs: "100%", lg: "auto" },
-        display: "flex",
-        flexDirection: "column",
-        border: `1px solid ${(theme.palette as any).border?.subtle || theme.palette.divider}`,
-        borderRadius: 3,
-        bgcolor: theme.palette.mode === "dark" ? "background.paper" : "#f8fafc",
-        overflow: "hidden",
-        minHeight: 0,
-        boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.04)",
+  const dispatching = posMode === "dispatch";
+  const step = dispatchStep(selectedCustomer, activeItemCount);
+  const state = (column: 0 | 1 | 2, done: boolean) => (dispatching && step === column ? "now" : dispatching && done ? "done" : "idle");
+  const column = (index: 0 | 1 | 2, children: React.ReactNode) => (
+    <Box
+      ref={(el: HTMLDivElement | null) => {
+        paneRefs.current[index] = el;
       }}
+      data-testid={`pos-column-${index}`}
+      sx={{ display: "flex", flexDirection: "column", flex: 1, height: "100%", minHeight: 0, minWidth: 0, overflow: "hidden", bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: "16px" }}
     >
-      <Box
-        sx={{
-          px: 2.5,
-          py: 1.75,
-          bgcolor: theme.palette.mode === "dark" ? "background.paper" : "#ffffff",
-          borderBottom: `1px solid ${(theme.palette as any).border?.subtle || theme.palette.divider}`,
-          flexShrink: 0,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Box>
-          <Typography
-            variant="overline"
-            sx={{
-              fontWeight: 800,
-              letterSpacing: 1.5,
-              color: "text.secondary",
-              fontSize: "0.68rem",
-              display: "block",
-            }}
-          >
-            {posMode === "dispatch" ? t("invoices.selectCustomer").toUpperCase() : t("invoices.invoiceSearch").toUpperCase()}
-          </Typography>
-          <Typography variant="body2" sx={{ fontWeight: 800, color: "text.primary", mt: 0.25 }}>
-            {posMode === "dispatch" ? t("invoices.selectCustomer") : t("invoices.findOrder")}
-          </Typography>
-        </Box>
-        <Chip
-          size="small"
-          label={posMode === "dispatch" ? t("dataArena.BulkManager.step1") : t("pages.Invoices.index")}
-          sx={{
-            height: 20,
-            fontSize: "0.65rem",
-            fontWeight: 800,
-            bgcolor: (t) => t.palette.mode === "dark" ? "rgba(255, 255, 255, 0.08)" : "#f1f5f9",
-            color: "text.secondary",
-          }}
-        />
-      </Box>
-      <Box sx={{ flexGrow: 1, overflowY: "auto", minHeight: 0, p: 2 }}>
-        {posMode === "dispatch" ? (
+      {children}
+    </Box>
+  );
+
+  const pane1 = column(
+    0,
+    <>
+      <ColumnHeader
+        icon="who"
+        title={dispatching ? t("invoices.newBill.who") : t("invoices.newBill.whose")}
+        state={state(0, Boolean(selectedCustomer) && selectedCustomer?.status !== "Blacklisted")}
+      />
+      <Box sx={{ flex: 1, overflowY: "auto", minHeight: 0, p: "12px" }}>
+        {dispatching ? (
           <PosCustomerPanel
             selectedCustomer={selectedCustomer}
             onSelectCustomer={setSelectedCustomer}
@@ -684,823 +638,157 @@ export default function InvoicesRoute() {
             onChangeOnBehalfOfCustomer={setOnBehalfOfCustomer}
           />
         ) : (
-          <ManageSearchPanel
-            onSelectInvoice={setSelectedManageInvoiceId}
-            selectedInvoiceId={selectedManageInvoiceId}
-          />
+          <ManageSearchPanel onSelectInvoice={setSelectedManageInvoiceId} selectedInvoiceId={selectedManageInvoiceId} />
         )}
       </Box>
-    </Paper>
+    </>,
   );
 
-  const pane2 = (
-    <Paper
-      elevation={0}
-      sx={{
-        flexGrow: 1,
-        width: { xs: "100%", lg: "auto" },
-        display: "flex",
-        flexDirection: "column",
-        border: `1px solid ${(theme.palette as any).border?.subtle || theme.palette.divider}`,
-        borderRadius: 3,
-        bgcolor: theme.palette.mode === "dark" ? "background.paper" : "#f8fafc",
-        overflow: "hidden",
-        minHeight: 0,
-        boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.04)",
-      }}
-    >
-      <Box
-        sx={{
-          flexShrink: 0,
-          px: 2.5,
-          py: 1.75,
-          bgcolor: theme.palette.mode === "dark" ? "background.paper" : "#ffffff",
-          borderBottom: `1px solid ${(theme.palette as any).border?.subtle || theme.palette.divider}`,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Box>
-          <Typography
-            variant="overline"
-            sx={{
-              fontWeight: 800,
-              letterSpacing: 1.5,
-              color: "text.secondary",
-              fontSize: "0.68rem",
-              display: "block",
-            }}
-          >
-            {posMode === "dispatch" ? t("invoices.dispatch").toUpperCase() : t("orders.orderLedger").toUpperCase()}
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: 800,
-              color: "text.primary",
-              mt: 0.25,
-              fontFamily: activeInvoice && posMode === "manage" ? "'JetBrains Mono', monospace" : undefined,
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {posMode === "dispatch"
-              ? t("invoices.lineItem", { count: activeItemCount })
-              : activeInvoice
-              ? `INV-${activeInvoice.invoice_id}`
-              : t("invoices.selectAnInvoice")}
-          </Typography>
-        </Box>
-        {posMode === "dispatch" && (
-          <Button
-            variant="outlined"
-            size="small"
-            color="error"
-            onClick={() => setIsClearCartOpen(true)}
-            disabled={activeItemCount === 0}
-            sx={{
-              borderRadius: 2,
-              fontWeight: 700,
-              fontSize: "0.72rem",
-              textTransform: "none",
-              py: 0.5,
-              px: 1.5,
-            }}
-          >
-            {t("pages.Invoices.clearCart")}
-          </Button>
-        )}
-      </Box>
-      <Box sx={{ flexGrow: 1, overflowY: "hidden", minHeight: 0 }}>
-        {posMode === "dispatch" ? (
-          <PosLedgerPanel
-            cartItems={cartItems}
-            setCartItems={setCartItems}
-            showToast={showToast}
-          />
+  const pane2 = column(
+    1,
+    <>
+      <ColumnHeader
+        icon="what"
+        title={t("invoices.newBill.what")}
+        state={state(1, activeItemCount > 0)}
+        right={
+          dispatching ? (
+            activeItemCount > 0 && (
+              <IconButton color="inherit" aria-label={t("pages.Invoices.clearCart")} title={t("invoices.newBill.removeAll")} onClick={() => setIsClearCartOpen(true)} sx={{ width: 44, height: 44, mr: "-8px" }}>
+                <Icon name="x" size={22} />
+              </IconButton>
+            )
+          ) : activeInvoice ? (
+            <Typography sx={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+              INV-{activeInvoice.invoice_id} · {t(invoiceStatusLabel(activeInvoice.status))}
+            </Typography>
+          ) : null
+        }
+      />
+      <Box sx={{ flex: 1, overflow: "hidden", minHeight: 0 }}>
+        {dispatching ? (
+          <PosLedgerPanel cartItems={cartItems} setCartItems={setCartItems} showToast={showToast} />
         ) : (
           <LockWhileLoading locked={isInvoicePreview} loading={isInvoiceFetching}>
-            <ManageLedgerPanel
-              invoice={activeInvoice}
-              onOpenReturn={() => setIsReturnModalOpen(true)}
-            />
+            <ManageLedgerPanel invoice={activeInvoice} onOpenReturn={() => setIsReturnModalOpen(true)} />
           </LockWhileLoading>
         )}
       </Box>
-    </Paper>
+    </>,
   );
 
-  const pane3 = (
-    <Paper
-      elevation={0}
-      sx={{
-        flex: isTerminalOpen
-          ? { lg: "0 0 310px", xl: "0 0 420px" }
-          : "0 0 70px",
-        width: { xs: "100%", lg: "auto" },
-        display: "flex",
-        flexDirection: "column",
-        border: `1px solid ${(theme.palette as any).border?.subtle || theme.palette.divider}`,
-        borderRadius: 3,
-        bgcolor: "background.paper",
-        transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-        overflow: "hidden",
-        height: "100%",
-        minHeight: 0,
-        maxHeight: "100%",
-        boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.05)",
-      }}
-    >
-      {posMode === "dispatch" ? (
-        <PosCheckoutPanel
-          cartItems={cartItems}
-          selectedCustomer={selectedCustomer}
-          fees={fees}
-          setFees={setFees}
+  const pane3 = column(
+    2,
+    dispatching ? (
+      <PosCheckoutPanel
+        cartItems={cartItems}
+        selectedCustomer={selectedCustomer}
+        fees={fees}
+        setFees={setFees}
+        isCollapsed={!isMobile && !isTerminalOpen}
+        onToggleCollapse={() => setIsTerminalOpen(!isTerminalOpen)}
+        onConfirmDispatch={() => void requestDispatch()}
+        onConfirmSale={(params) => void executeSaleCheckout(params)}
+        onPrintEstimate={() => setIsEstimatePrintOpen(true)}
+        onBlocked={handleBlocked}
+        isSubmitting={isSubmitting}
+        billDate={billDate}
+        onBillDateChange={setBillDate}
+        onApplyBillDateToLines={applyBillDateToLines}
+        heldDocumentType={heldDocumentType}
+        onHeldDocumentTypeChange={setHeldDocumentType}
+      />
+    ) : (
+      <LockWhileLoading locked={isInvoicePreview} loading={isInvoiceFetching}>
+        <ManageFinancialPanel
+          invoice={activeInvoice}
+          showToast={showToast}
           isCollapsed={!isTerminalOpen}
           onToggleCollapse={() => setIsTerminalOpen(!isTerminalOpen)}
-          onConfirmDispatch={() => void requestDispatch()}
-          onConfirmSale={(params) => void executeSaleCheckout(params)}
-          onPrintEstimate={() => setIsEstimatePrintOpen(true)}
-          isSubmitting={isSubmitting}
-          billDate={billDate}
-          onBillDateChange={setBillDate}
-          onApplyBillDateToLines={applyBillDateToLines}
-          heldDocumentType={heldDocumentType}
-          onHeldDocumentTypeChange={setHeldDocumentType}
+          onInvoiceDeleted={() => setSelectedManageInvoiceId(null)}
         />
-      ) : (
-        <LockWhileLoading locked={isInvoicePreview} loading={isInvoiceFetching}>
-          <ManageFinancialPanel
-            invoice={activeInvoice}
-            showToast={showToast}
-            isCollapsed={!isTerminalOpen}
-            onToggleCollapse={() => setIsTerminalOpen(!isTerminalOpen)}
-            onInvoiceDeleted={() => setSelectedManageInvoiceId(null)}
-          />
-        </LockWhileLoading>
-      )}
-    </Paper>
+      </LockWhileLoading>
+    ),
   );
 
-  // ── Mobile tab labels ─────────────────────────────────────────────────────────
-  const dispatchTabs = [
-    { label: t("pages.Invoices.client"), icon: <PersonIcon sx={{ fontSize: 20 }} /> },
-    {
-      label: t("pages.Invoices.cart"),
-      icon: (
-        <Badge badgeContent={activeItemCount} color="primary" max={99}>
-          <ShoppingCartIcon sx={{ fontSize: 20 }} />
-        </Badge>
-      ),
-    },
-    { label: t("pages.Invoices.checkout"), icon: <ReceiptLongIcon sx={{ fontSize: 20 }} /> },
-  ];
-  const manageTabs = [
-    { label: t("common.search"), icon: <SearchIcon sx={{ fontSize: 20 }} /> },
-    { label: t("dataArena.JobHistoryTable.details"), icon: <ListAltIcon sx={{ fontSize: 20 }} /> },
-    { label: t("pages.Invoices.financial"), icon: <AccountBalanceIcon sx={{ fontSize: 20 }} /> },
-  ];
-  const tabs = posMode === "dispatch" ? dispatchTabs : manageTabs;
+  const settling = posMode === "settle";
 
   return (
     <Box
       sx={{
         display: "flex",
         flexDirection: "column",
-        height: { xs: "auto", md: "calc(100vh - 88px)" },
-        minHeight: { xs: "calc(100vh - 88px)", md: "auto" },
-        overflow: { xs: "visible", md: "hidden" },
-        gap: { xs: 1.5, lg: 2 },
+        // The page itself never scrolls (except settling on a phone): only the columns do.
+        height: settling ? { xs: "auto", md: "calc(100vh - 88px)" } : "calc(100dvh - 88px)",
+        minHeight: settling ? { xs: "calc(100vh - 88px)", md: "auto" } : 0,
+        overflow: settling ? { xs: "visible", md: "hidden" } : "hidden",
+        gap: "12px",
       }}
     >
-      {/* ── Header ──────────────────────────────────────────────────────────── */}
-      <Box
-        sx={{
-          flexShrink: 0,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 1.5,
-        }}
-      >
-        <Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-            <Typography
-              variant="h5"
-              sx={{ fontWeight: 900, color: "text.primary", lineHeight: 1.1, tracking: "-0.02em" }}
-            >
-              {posMode === "dispatch"
-                ? t("invoices.newDispatch")
-                : posMode === "manage"
-                ? t("orders.title")
-                : t("settlement.title", "Customer settlement")}
-            </Typography>
-            {posMode === "dispatch" && activeItemCount > 0 && (
-              <Chip
-                icon={<ShoppingCartIcon sx={{ fontSize: "14px !important" }} />}
-                label={t("pages.Invoices.itemsRs", { cartItemsCount: activeItemCount, subTotal: activeSubTotal.toLocaleString() })}
-                size="small"
-                sx={{
-                  fontWeight: 800,
-                  fontSize: "0.72rem",
-                  fontVariantNumeric: "tabular-nums",
-                  bgcolor: (t) => t.palette.mode === "dark" ? "rgba(56, 189, 248, 0.15)" : "#eff6ff",
-                  color: (t) => t.palette.mode === "dark" ? "#38bdf8" : "#1d4ed8",
-                  border: (t) => `1px solid ${t.palette.mode === "dark" ? "rgba(56, 189, 248, 0.3)" : "#bfdbfe"}`,
-                }}
-              />
-            )}
-            {posMode === "manage" && activeInvoice && (
-              <Chip
-                icon={<ReceiptLongIcon sx={{ fontSize: "14px !important" }} />}
-                label={`INV-${activeInvoice.invoice_id} · ${t(invoiceStatusLabel(activeInvoice.status))}`}
-                size="small"
-                sx={{
-                  fontWeight: 800,
-                  fontSize: "0.72rem",
-                  fontVariantNumeric: "tabular-nums",
-                  fontFamily: "'JetBrains Mono', monospace",
-                  bgcolor: (t) =>
-                    activeInvoice.status === "Active"
-                      ? (t.palette.mode === "dark" ? "rgba(245, 158, 11, 0.15)" : "#fffbeb")
-                      : (t.palette.mode === "dark" ? "rgba(16, 185, 129, 0.15)" : "#f0fdf4"),
-                  color: (t) =>
-                    activeInvoice.status === "Active"
-                      ? (t.palette.mode === "dark" ? "#fbbf24" : "#b45309")
-                      : (t.palette.mode === "dark" ? "#34d399" : "#15803d"),
-                  border: (t) =>
-                    `1px solid ${
-                      activeInvoice.status === "Active"
-                        ? (t.palette.mode === "dark" ? "rgba(245, 158, 11, 0.3)" : "#fde68a")
-                        : (t.palette.mode === "dark" ? "rgba(16, 185, 129, 0.3)" : "#bbf7d0")
-                    }`,
-                }}
-              />
-            )}
-          </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, mt: 0.25, display: "block" }}>
-            {posMode === "dispatch"
-              ? `${t("invoices.newDispatch")} — ${t("pages.Invoices.posSubtitle")}`
-              : posMode === "manage"
-              ? `${t("orders.subtitle")} — ${t("pages.Invoices.manageSubtitle")}`
-              : t("settlement.subtitle", "Return machines and settle payments across open bills")}
-          </Typography>
-        </Box>
+      <ModeTabs mode={posMode} onChange={switchPosMode} />
 
-        {/* Mode toggle — custom styled segmented control */}
-        <Box
-          sx={{
-            display: "flex",
-            bgcolor: (t) => t.palette.mode === "dark" ? "rgba(255, 255, 255, 0.05)" : "#f1f5f9",
-            border: (t) => `1px solid ${(t.palette as any).border?.subtle || t.palette.divider}`,
-            borderRadius: 2.5,
-            p: 0.5,
-            gap: 0.5,
-          }}
-        >
+      <Box sx={{ flexGrow: 1, minHeight: 0, containerType: isMobile || settling ? "normal" : "inline-size", overflow: settling && isMobile ? "visible" : "hidden" }}>
+        {settling ? (
+          <CustomerSettlementView initialCustomerId={search.customer} showToast={showToast} />
+        ) : !isMobile ? (
           <Box
-            role="button"
-            tabIndex={0}
-            onClick={() => switchPosMode("dispatch")}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") switchPosMode("dispatch"); }}
             sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              px: { xs: 1.5, sm: 2.5 },
-              py: 0.9,
-              borderRadius: 2,
-              cursor: "pointer",
-              transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-              bgcolor: posMode === "dispatch" ? (theme.palette.mode === "dark" ? "#1e293b" : "#0f172a") : "transparent",
-              color: posMode === "dispatch" ? "white" : "text.secondary",
-              fontWeight: 800,
-              fontSize: "0.8rem",
-              userSelect: "none",
-              boxShadow: posMode === "dispatch" ? "0 2px 8px rgba(0,0,0,0.15)" : "none",
-              "&:hover": {
-                bgcolor: posMode === "dispatch" ? (theme.palette.mode === "dark" ? "#334155" : "#1e293b") : "rgba(0,0,0,0.04)",
-              },
+              display: "grid",
+              gridTemplateColumns: `clamp(180px, 24cqw, 270px) minmax(0, 1fr) ${isTerminalOpen ? "clamp(260px, 32cqw, 328px)" : "70px"}`,
+              gridTemplateRows: "minmax(0, 1fr)",
+              gap: "12px",
+              height: "100%",
+              overflow: "hidden",
             }}
           >
-            <RocketLaunchIcon sx={{ fontSize: 15 }} />
-            <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-              {t("invoices.newDispatch")}
-            </Box>
+            {pane1}
+            {pane2}
+            {pane3}
           </Box>
-          <Box
-            role="button"
-            tabIndex={0}
-            onClick={() => switchPosMode("manage")}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") switchPosMode("manage"); }}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              px: { xs: 1.5, sm: 2.5 },
-              py: 0.9,
-              borderRadius: 2,
-              cursor: "pointer",
-              transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-              bgcolor: posMode === "manage" ? "#2563eb" : "transparent",
-              color: posMode === "manage" ? "white" : "text.secondary",
-              fontWeight: 800,
-              fontSize: "0.8rem",
-              userSelect: "none",
-              boxShadow: posMode === "manage" ? "0 2px 8px rgba(37,99,235,0.25)" : "none",
-              "&:hover": {
-                bgcolor: posMode === "manage" ? "#1d4ed8" : "rgba(0,0,0,0.04)",
-              },
-            }}
-          >
-            <ManageSearchIcon sx={{ fontSize: 15 }} />
-            <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-              {t("invoices.manageOrders")}
-            </Box>
-          </Box>
-          <Box
-            role="button"
-            tabIndex={0}
-            data-testid="invoices-mode-settle"
-            onClick={() => switchPosMode("settle")}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") switchPosMode("settle"); }}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              px: { xs: 1.5, sm: 2.5 },
-              py: 0.9,
-              borderRadius: 2,
-              cursor: "pointer",
-              transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-              bgcolor: posMode === "settle" ? "#059669" : "transparent",
-              color: posMode === "settle" ? "white" : "text.secondary",
-              fontWeight: 800,
-              fontSize: "0.8rem",
-              userSelect: "none",
-              boxShadow: posMode === "settle" ? "0 2px 8px rgba(5,150,105,0.25)" : "none",
-              "&:hover": {
-                bgcolor: posMode === "settle" ? "#047857" : "rgba(0,0,0,0.04)",
-              },
-            }}
-          >
-            <HandshakeOutlinedIcon sx={{ fontSize: 15 }} />
-            <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-              {t("settlement.title", "Customer settlement")}
-            </Box>
-          </Box>
-        </Box>
-      </Box>
-
-      {/* ── Pane area ──────────────────────────────────────────────────────────── */}
-      <Box
-        sx={{
-          flexGrow: 1,
-          minHeight: 0,
-          overflow: posMode === "settle" && isMobile ? "visible" : "hidden",
-          pb: { xs: isMobile && posMode !== "settle" ? "70px" : 0, lg: 0 },
-        }}
-      >
-        {posMode === "settle" ? (
-          <CustomerSettlementView
-            initialCustomerId={search.customer}
-            showToast={showToast}
-          />
         ) : (
-          <>
-            {/* Desktop: all 3 panes side by side */}
-            {!isMobile && (
-              <Box
-                sx={{
-                  display: "flex",
-                  flexDirection: "row",
-                  gap: 2.5,
-                  height: "100%",
-                  overflow: "hidden",
-                }}
-              >
-                {pane1}
-                {pane2}
-                {pane3}
-              </Box>
-            )}
-
-            {/* Mobile: one pane at a time */}
-            {isMobile && (
-              <Box sx={{ height: "100%", minHeight: 0, overflow: "hidden" }}>
-                {activeMobilePane === 0 && (
-                  <Box sx={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column" }}>
-                    {pane1}
-                  </Box>
-                )}
-                {activeMobilePane === 1 && (
-                  <Box sx={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column" }}>
-                    {pane2}
-                  </Box>
-                )}
-                {activeMobilePane === 2 && (
-                  <Box sx={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column" }}>
-                    {pane3}
-                  </Box>
-                )}
-              </Box>
-            )}
-          </>
+          <Box sx={{ display: "flex", height: "100%", minHeight: 0, overflow: "hidden" }}>
+            {[pane1, pane2, pane3][activeMobilePane]}
+          </Box>
         )}
       </Box>
 
-      {/* ── Mobile Bottom Navigation ────────────────────────────────────────────── */}
-      {isMobile && posMode !== "settle" && (
-        <BottomNavigation
+      {isMobile && !settling && (
+        <PaneNav
           value={activeMobilePane}
-          onChange={(_, newValue) => setActiveMobilePane(newValue)}
-          sx={{
-            position: "fixed",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 56,
-            bgcolor: posMode === "dispatch" ? "#0f172a" : "#1e3a8a",
-            borderTop: "1px solid",
-            borderColor: posMode === "dispatch" ? "#1e293b" : "#1e40af",
-            zIndex: 1000,
-            boxShadow: "0 -4px 12px rgba(0, 0, 0, 0.15)",
-            pb: "env(safe-area-inset-bottom, 0px)",
-            "& .MuiBottomNavigationAction-root": {
-              color: "#64748b",
-              minWidth: 0,
-              "&.Mui-selected": {
-                color: posMode === "dispatch" ? "#4ade80" : "#93c5fd",
-              },
+          onChange={setActiveMobilePane}
+          items={[
+            { icon: "who", label: dispatching ? t("invoices.newBill.who") : t("invoices.newBill.whose"), badge: dispatching && selectedCustomer ? "✓" : "" },
+            {
+              icon: "what",
+              label: t("invoices.newBill.what"),
+              badge: dispatching ? cartItems.reduce((n, l) => n + l.borrow_quantity, 0) + saleLines.length || "" : "",
             },
-            "& .MuiBottomNavigationAction-label": {
-              fontWeight: 700,
-              fontSize: "0.65rem",
-              "&.Mui-selected": { fontSize: "0.65rem" },
-            },
-          }}
-        >
-          {tabs.map((tab, idx) => (
-            <BottomNavigationAction
-              key={idx}
-              label={tab.label}
-              icon={tab.icon}
-            />
-          ))}
-        </BottomNavigation>
+            { icon: "cash", label: t("invoices.newBill.much"), badge: "" },
+          ]}
+        />
       )}
 
-      {/* ── Dispatch Confirmation Dialog ─────────────────────────────────────────── */}
-      <Dialog
+      <ConfirmGiveDialog
         open={isConfirmDispatchOpen}
         onClose={() => setIsConfirmDispatchOpen(false)}
-        maxWidth="sm"
-        fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3 } } }}
-      >
-        <DialogTitle
-          sx={{ bgcolor: "#0f172a", color: "white", fontWeight: 800, py: 2.5 }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-            <RocketLaunchIcon sx={{ fontSize: 20 }} />
-            {t("pages.Invoices.confirmDispatch")}
-          </Box>
-        </DialogTitle>
-        <DialogContent dividers sx={{ bgcolor: "#f8fafc" }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {t("pages.Invoices.reviewTheOrderBeforeCommitting")}
-          </Typography>
+        onGive={(print) => void executeDispatch(print)}
+        submitting={isSubmitting}
+        billDateIso={billDateIso}
+        customer={selectedCustomer}
+        onBehalfOf={onBehalfOfCustomer}
+        rentals={cartItems}
+        sales={isMixedCart ? saleLines : []}
+        fees={fees}
+        total={grandTotal}
+        balance={balanceDue}
+      />
 
-          {billDateIso && (
-            <Alert severity="warning" sx={{ mb: 2, fontVariantNumeric: "tabular-nums" }}>
-              {t("pages.Invoices.billDatedAt", {
-                when: formatDateTime(billDateIso, { today: t("time.today"), yesterday: t("time.yesterday") }),
-              })}
-            </Alert>
-          )}
-
-          {/* Client block */}
-          <Box
-            sx={{
-              p: 2,
-              bgcolor: "white",
-              borderRadius: 2,
-              border: "1px solid #e2e8f0",
-              borderLeft: "4px solid #2563eb",
-              mb: 2.5,
-            }}
-          >
-            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
-              {t("pages.Invoices.client")}
-            </Typography>
-            <Typography variant="h6" sx={{ color: "#2563eb", fontWeight: 800, lineHeight: 1.2 }}>
-              {selectedCustomer?.customer_type === "Business"
-                ? selectedCustomer?.company_name
-                : `${selectedCustomer?.first_name} ${selectedCustomer?.last_name}`}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {selectedCustomer?.phone_number}
-            </Typography>
-            {onBehalfOfCustomer && (
-              <Box
-                sx={{
-                  mt: 1.5,
-                  px: 1.5,
-                  py: 1,
-                  bgcolor: "#eef2ff",
-                  border: "1px solid #c7d2fe",
-                  borderRadius: 1.5,
-                }}
-              >
-                <Typography variant="caption" sx={{ color: "#4338ca", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>
-                  {t("customers.onBehalfOf")}
-                </Typography>
-                <Typography variant="body2" sx={{ fontWeight: 800, color: "#1e1b4b", mt: 0.25 }}>
-                  {onBehalfOfCustomer.company_name ||
-                    `${onBehalfOfCustomer.first_name || ""} ${onBehalfOfCustomer.last_name || ""}`.trim()}
-                </Typography>
-              </Box>
-            )}
-          </Box>
-
-          {/* Items */}
-          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
-            {t("pages.Invoices.items", { cartItemsCount: cartItems.length })}
-          </Typography>
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 1,
-              mb: 2.5,
-              maxHeight: 220,
-              overflowY: "auto",
-            }}
-          >
-            {cartItems.map((item, index) => {
-              const { totalDays, lineCost } = calculateLineMath(item);
-              return (
-                <Box
-                  key={index}
-                  sx={{
-                    p: 1.5,
-                    border: "1px solid #e2e8f0",
-                    borderRadius: 2,
-                    bgcolor: "white",
-                  }}
-                >
-                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                      {item.equipment_name}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, color: "#2563eb" }}>
-                      Rs. {lineCost.toLocaleString()}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                    <Typography variant="caption" color="text.secondary">
-                      {item.borrow_date} → {item.expected_return_date} ({totalDays}d)
-                    </Typography>
-                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
-                      {t("pages.Invoices.qty")} {item.borrow_quantity}
-                    </Typography>
-                  </Box>
-                </Box>
-              );
-            })}
-          </Box>
-
-          {isMixedCart && (
-            <>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
-                {t("retail.pos.groupItems")} ({saleLines.length})
-              </Typography>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, mb: 2.5, maxHeight: 140, overflowY: "auto" }}>
-                {saleLines.map((l) => (
-                  <Box key={l.cart_id} sx={{ display: "flex", justifyContent: "space-between", gap: 1, p: 1, border: "1px solid #e2e8f0", borderRadius: 2, bgcolor: "white" }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
-                      {l.description}
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-                      {l.qty} × Rs. {l.line_total.toLocaleString()}
-                    </Typography>
-                  </Box>
-                ))}
-              </Box>
-            </>
-          )}
-
-          {/* Financial breakdown */}
-          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>
-            {t("pages.Invoices.financialSummary")}
-          </Typography>
-          <Box
-            sx={{
-              p: 2,
-              bgcolor: "#0f172a",
-              borderRadius: 2,
-              display: "flex",
-              flexDirection: "column",
-              gap: 1,
-            }}
-          >
-            {isMixedCart ? (
-              <>
-                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                  <Typography variant="body2" sx={{ color: "#94a3b8" }}>{t("retail.pos.groupRent")}</Typography>
-                  <Typography variant="body2" sx={{ color: "#cbd5e1", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-                    Rs. {subTotal.toLocaleString()}
-                  </Typography>
-                </Box>
-                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                  <Typography variant="body2" sx={{ color: "#94a3b8" }}>{t("retail.pos.groupItems")}</Typography>
-                  <Typography variant="body2" sx={{ color: "#cbd5e1", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-                    Rs. {saleSubTotal.toLocaleString()}
-                  </Typography>
-                </Box>
-              </>
-            ) : (
-              <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="body2" sx={{ color: "#94a3b8" }}>{t("common.subtotal")}</Typography>
-                <Typography variant="body2" sx={{ color: "#cbd5e1", fontWeight: 700 }}>
-                  Rs. {subTotal.toLocaleString()}
-                </Typography>
-              </Box>
-            )}
-            {fees.transport > 0 && (
-              <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="body2" sx={{ color: "#94a3b8" }}>{t("invoices.transport")}</Typography>
-                <Typography variant="body2" sx={{ color: "#cbd5e1", fontWeight: 700 }}>
-                  + Rs. {fees.transport.toLocaleString()}
-                </Typography>
-              </Box>
-            )}
-            {fees.discount > 0 && (
-              <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="body2" sx={{ color: "#94a3b8" }}>{t("common.discount")}</Typography>
-                <Typography variant="body2" sx={{ color: "#f87171", fontWeight: 700 }}>
-                  − Rs. {fees.discount.toLocaleString()}
-                </Typography>
-              </Box>
-            )}
-            {fees.advance > 0 && (
-              <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-                <Typography variant="body2" sx={{ color: "#94a3b8" }}>{t("pages.Invoices.advancePaid")}</Typography>
-                <Typography variant="body2" sx={{ color: "#4ade80", fontWeight: 700 }}>
-                  − Rs. {fees.advance.toLocaleString()}
-                </Typography>
-              </Box>
-            )}
-            <Divider sx={{ borderColor: "#334155" }} />
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <Typography sx={{ color: "#94a3b8", fontWeight: 700 }}>{t("orders.balanceDue")}</Typography>
-              <Typography variant="h6" sx={{ color: balanceDue > 0 ? "#f87171" : "#4ade80", fontWeight: 900 }}>
-                Rs. {balanceDue.toLocaleString()}
-              </Typography>
-            </Box>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ p: 2.5, bgcolor: "white", gap: 1 }}>
-          <Button onClick={() => setIsConfirmDispatchOpen(false)} color="inherit" disabled={isSubmitting}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            onClick={() => executeDispatch(true)}
-            variant="outlined"
-            disabled={isSubmitting}
-            startIcon={<PrintIcon />}
-            sx={{
-              fontWeight: 800,
-              color: "#2563eb",
-              borderColor: "#bfdbfe",
-              "&:hover": { bgcolor: "#eff6ff", borderColor: "#93c5fd" },
-            }}
-          >
-            {t("pages.Invoices.confirmPrintBill")}
-          </Button>
-          <Button
-            onClick={() => executeDispatch(false)}
-            variant="contained"
-            disableElevation
-            disabled={isSubmitting}
-            startIcon={<RocketLaunchIcon />}
-            sx={{ bgcolor: "#16a34a", fontWeight: 800, px: 2.5, "&:hover": { bgcolor: "#15803d" } }}
-          >
-            {isSubmitting ? t("invoices.PosCheckoutPanel.processing") : t("pages.Invoices.confirmDispatch2")}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* ── Post-Dispatch Success & Print Dialog ─────────────────────────────────── */}
-      <Dialog
+      <AfterGiveDialog
         open={isPostDispatchOpen}
         onClose={() => setIsPostDispatchOpen(false)}
-        maxWidth="xs"
-        fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3, p: 1 } } }}
-      >
-        <DialogTitle sx={{ textAlign: "center", pt: 3, pb: 1 }}>
-          <Box
-            sx={{
-              width: 56,
-              height: 56,
-              borderRadius: "50%",
-              bgcolor: "#dcfce7",
-              color: "#16a34a",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              mx: "auto",
-              mb: 1.5,
-            }}
-          >
-            <CheckCircleIcon sx={{ fontSize: 36 }} />
-          </Box>
-          <Typography variant="h6" sx={{ fontWeight: 800, color: "#0f172a" }}>
-            {lastDispatchedInvoice?.bill_kind === "sale"
-              ? t("retail.pos.saleCompleted")
-              : t("pages.Invoices.dispatchedSuccessfully")}
-          </Typography>
-          <Typography variant="body2" sx={{ color: "#64748b", mt: 0.5 }}>
-            {t("pages.Invoices.invoiceIsNowActive", { invoice_id: lastDispatchedInvoice?.invoice_id })}
-          </Typography>
-        </DialogTitle>
-        <DialogContent sx={{ textAlign: "center", px: 3, py: 1.5 }}>
-          <Box
-            sx={{
-              p: 2,
-              bgcolor: "#f8fafc",
-              border: "1px solid #e2e8f0",
-              borderRadius: 2,
-              mb: 1,
-              textAlign: "left",
-            }}
-          >
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5 }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>{t("pages.Invoices.client2")}</Typography>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: "#0f172a" }}>
-                {lastDispatchedInvoice?.Customer?.company_name ||
-                  `${lastDispatchedInvoice?.Customer?.first_name || ""} ${lastDispatchedInvoice?.Customer?.last_name || ""}`}
-              </Typography>
-            </Box>
-            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5 }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>
-                {lastDispatchedInvoice?.bill_kind === "sale"
-                  ? t("retail.pos.itemsLabel")
-                  : t("pages.Invoices.equipment")}
-              </Typography>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: "#0f172a" }}>
-                {lastDispatchedInvoice?.bill_kind === "sale"
-                  ? t("invoices.lineItem", { count: lastDispatchedInvoice?.SaleLines?.length || 0 })
-                  : t("pages.Invoices.machinesCount", { count: lastDispatchedInvoice?.InvoiceLines?.reduce((sum: number, l: any) => sum + (l.borrow_quantity || 1), 0) || 0 })}
-              </Typography>
-            </Box>
-            {lastDispatchedInvoice?.bill_kind === "mixed" && (
-              <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5 }}>
-                <Typography variant="caption" sx={{ color: "#64748b" }}>{t("retail.pos.itemsLabel")}</Typography>
-                <Typography variant="caption" sx={{ fontWeight: 700, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>
-                  {t("invoices.lineItem", { count: lastDispatchedInvoice?.SaleLines?.length || 0 })}
-                </Typography>
-              </Box>
-            )}
-            <Box sx={{ display: "flex", justifyContent: "space-between" }}>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>{t("pages.Invoices.netTotal")}</Typography>
-              <Typography variant="caption" sx={{ fontWeight: 800, color: "#16a34a" }}>
-                Rs. {Number(lastDispatchedInvoice?.total_amount || 0).toLocaleString()}
-              </Typography>
-            </Box>
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ p: 2.5, pt: 0, flexDirection: "column", gap: 1 }}>
-          <Button
-            fullWidth
-            variant="contained"
-            size="large"
-            startIcon={<PrintIcon />}
-            onClick={() => setIsDispatchPrintOpen(true)}
-            sx={{
-              bgcolor: "#16a34a",
-              "&:hover": { bgcolor: "#15803d" },
-              fontWeight: 800,
-              py: 1.4,
-              borderRadius: 2,
-            }}
-          >
-            {t("pages.Invoices.printPosBillThermal")}
-          </Button>
-          <Button
-            fullWidth
-            variant="text"
-            color="inherit"
-            onClick={() => setIsPostDispatchOpen(false)}
-            sx={{ fontWeight: 700, color: "#64748b" }}
-          >
-            {t("pages.Invoices.startNextOrder")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onPrint={() => setIsDispatchPrintOpen(true)}
+        invoice={lastDispatchedInvoice}
+      />
 
       {/* ── Silent / Immediate Print Mount for Newly Created Invoice ─────────────── */}
       {lastDispatchedInvoice && (
@@ -1535,36 +823,14 @@ export default function InvoicesRoute() {
         title={t("pages.Invoices.quotationEstimateSlipPreview")}
       />
 
-      {/* ── Clear Cart Dialog ─────────────────────────────────────────────────────── */}
-      <Dialog
+      <ClearCartDialog
         open={isClearCartOpen}
         onClose={() => setIsClearCartOpen(false)}
-        slotProps={{ paper: { sx: { borderRadius: 3 } } }}
-      >
-        <DialogTitle sx={{ fontWeight: 800 }}>{t("pages.Invoices.clearCart2")}</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary">
-            {t("pages.Invoices.allItemsAndAdjustmentsWill")}
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ p: 2, pt: 0 }}>
-          <Button onClick={() => setIsClearCartOpen(false)} color="inherit">
-            {t("common.cancel")}
-          </Button>
-          <Button
-            onClick={() => {
-              clearCart();
-              setIsClearCartOpen(false);
-            }}
-            color="error"
-            variant="contained"
-            disableElevation
-            sx={{ fontWeight: 700 }}
-          >
-            {t("pages.Invoices.clearEverything")}
-          </Button>
-        </DialogActions>
-      </Dialog>
+        onClear={() => {
+          clearCart();
+          setIsClearCartOpen(false);
+        }}
+      />
 
       {retailEnabled && priceChanges && (
         <PriceChangedDialog

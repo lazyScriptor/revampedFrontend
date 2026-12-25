@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@mui/material/styles";
 import { createAppTheme } from "@/app/theme";
@@ -369,7 +369,7 @@ describe("the bill window", () => {
     const onSelect = vi.fn();
     const href = window.location.href;
     wrap(<PosCustomerPanel selectedCustomer={bill.Customer} onSelectCustomer={onSelect} />);
-    fireEvent.click(within(document.body).getByText("Hammer Drill"));
+    fireEvent.click(screen.getByTestId("old-bill"));
     expect(await screen.findByTestId("bill-money")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(usePosCartStore.getState()).toBe(before);

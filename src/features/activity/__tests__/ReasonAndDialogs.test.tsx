@@ -113,8 +113,9 @@ describe("Slice 1 Reasons, Dates, Reviews, and Settings", () => {
     );
 
     expect(screen.getByTestId("reason-chips-discount")).toBeInTheDocument();
-    const dispatchBtn = screen.getByRole("button", { name: /place.*dispatch/i });
-    expect(dispatchBtn).toBeDisabled();
+    const dispatchBtn = screen.getByTestId("give-button");
+    expect(dispatchBtn).toHaveAttribute("aria-disabled", "true");
+    expect(dispatchBtn).toHaveTextContent("Why?");
   });
 
   it("blocks Manage fees save without a reason and blocks future payment dates", () => {

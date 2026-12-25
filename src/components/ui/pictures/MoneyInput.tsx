@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Box, ButtonBase, InputBase } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./Icon";
@@ -11,9 +12,18 @@ export interface MoneyInputProps {
   disabled?: boolean;
 }
 
-/** Whole-rupee money field: "Rs. [ 1500 ] ✕". */
+/** Digits with at most one point and two decimals. */
+const clean = (raw: string) => {
+  const [whole = "", ...rest] = raw.replace(/[^\d.]/g, "").split(".");
+  return whole.slice(0, 9) + (rest.length ? `.${rest.join("").slice(0, 2)}` : "");
+};
+
+/** Money field: "Rs. [ 1500 ] ✕". */
 export function MoneyInput({ value, onChange, label, all, disabled }: MoneyInputProps) {
   const { t } = useTranslation();
+  // What is being typed ("12." must not lose its point).
+  const [draft, setDraft] = useState<string | null>(null);
+  const typed = draft !== null && (Number(draft) || 0) === value;
   const showAll = !value && all !== undefined && all > 0;
   return (
     <Box
@@ -35,11 +45,16 @@ export function MoneyInput({ value, onChange, label, all, disabled }: MoneyInput
     >
       <span aria-hidden="true">Rs.</span>
       <InputBase
-        value={value ? String(value) : ""}
+        value={typed ? draft : value ? String(value) : ""}
         placeholder="0"
         disabled={disabled}
-        onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, "").slice(0, 9)) || 0)}
-        slotProps={{ input: { "aria-label": label, inputMode: "numeric", autoComplete: "off" } }}
+        onChange={(e) => {
+          const next = clean(e.target.value);
+          setDraft(next);
+          onChange(Number(next) || 0);
+        }}
+        onBlur={() => setDraft(null)}
+        slotProps={{ input: { "aria-label": label, inputMode: "decimal", autoComplete: "off" } }}
         sx={{ flex: 1, minWidth: 0, "& input": { p: 0, textAlign: "right", fontSize: 27, fontWeight: 800, color: "text.primary", fontVariantNumeric: "tabular-nums" } }}
       />
       {(showAll || Boolean(value)) && (

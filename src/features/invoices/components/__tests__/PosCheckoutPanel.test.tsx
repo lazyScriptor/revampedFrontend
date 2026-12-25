@@ -49,9 +49,8 @@ describe("PosCheckoutPanel Component Tests", () => {
       />
     );
 
-    expect(screen.getByText(/Subtotal \(1 items\)/i)).toBeInTheDocument();
-    // 2 days * 1500 * 2 units = Rs. 6,000
-    expect(screen.getByText(/Rs. 6,000/i)).toBeInTheDocument();
+    // 2 days * 1500 * 2 units = 6,000
+    expect(screen.getByTestId("checkout-subtotal")).toHaveTextContent("Subtotal6,000");
   });
 
   it("calculates grand total with transport and discount: (6000 + 500 - 200 = 6,300)", () => {
@@ -68,8 +67,7 @@ describe("PosCheckoutPanel Component Tests", () => {
       />
     );
 
-    expect(screen.getByText(/Grand Total/i)).toBeInTheDocument();
-    expect(screen.getByTestId("checkout-total")).toHaveTextContent(/Rs\. 6,300/i);
+    expect(screen.getByTestId("checkout-total")).toHaveTextContent("Total6,300");
   });
 
   it("applies client wallet balance when 'Apply Wallet' is clicked", () => {
@@ -88,7 +86,7 @@ describe("PosCheckoutPanel Component Tests", () => {
       />
     );
 
-    const applyWalletBtn = screen.getByRole("button", { name: /^Apply$/i });
+    const applyWalletBtn = screen.getByRole("button", { name: /^Wallet 5,000$/i });
     fireEvent.click(applyWalletBtn);
 
     expect(setFeesMock).toHaveBeenCalled();
@@ -108,8 +106,8 @@ describe("PosCheckoutPanel Component Tests", () => {
       />
     );
 
-    const dispatchBtn = screen.getByRole("button", { name: /Place Dispatch Order/i });
-    expect(dispatchBtn).toBeDisabled();
+    const dispatchBtn = screen.getByTestId("give-button");
+    expect(dispatchBtn).toHaveAttribute("aria-disabled", "true");
 
     // Re-render with items but NO customer
     rerender(
@@ -125,6 +123,6 @@ describe("PosCheckoutPanel Component Tests", () => {
       />
     );
 
-    expect(dispatchBtn).toBeDisabled();
+    expect(screen.getByTestId("give-button")).toHaveAttribute("aria-disabled", "true");
   });
 });

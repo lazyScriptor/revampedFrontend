@@ -1,38 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Box,
-  Typography,
-  TextField,
-  InputAdornment,
-  Button,
-  Tooltip,
-  IconButton,
-  alpha,
-  useTheme,
-} from "@mui/material";
-import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
+import { Box, ButtonBase, IconButton, Tooltip, Typography } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
-import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
 import { useTranslation } from "react-i18next";
 import { CartItem, calculateLineMath } from "./PosLedgerPanel";
-import { BillDateControl } from "./BillDateControl";
+import { BillDateControl, toLocalInputValue } from "./BillDateControl";
 import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { selectSaleLines, selectSaleSubtotal, usePosCartStore } from "../store/posCartStore";
 import { SaleCheckoutSection, type SaleSubmitParams } from "@/features/retail/pos/SaleCheckoutSection";
 import { mixedCartTotals, suggestedMixedPayment } from "../lib/mixedBill";
-import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
-import { useActivitySettings } from "@/features/activity/hooks/useActivityHooks";
+import { isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
-import { BillPaperSummary } from "./visual/BillPaperSummary";
-import { HeldDocumentCard, HeldDocumentPicker } from "./visual/HeldDocumentCard";
-import { PaymentMethodTiles } from "./visual/PaymentMethodTiles";
 import { formatCustomerDisplayName, type HeldDocumentType } from "./visual/heldDocument";
-import { resolveReasonLabel } from "./visual/reasonLabel";
+import { BigAction, ColumnHeader, Icon, LetterFace, MoneyInput, NoteButtons, PaymentTiles } from "@/components/ui/pictures";
+import { dayMonth } from "./newBill/days";
+import { dispatchStep, FeeTiles, focusRing, GREEN, money, NUM, PickTile, RED, SumRow } from "./newBill/shared";
 
-const MONO = "'JetBrains Mono', monospace";
-const NUM = { fontFamily: MONO, fontVariantNumeric: "tabular-nums" } as const;
+const DOCUMENTS = [
+  { type: "nic", icon: "nic", label: "invoices.newBill.nic" },
+  { type: "driving_licence", icon: "lic", label: "invoices.newBill.lic" },
+  { type: "passport", icon: "pass", label: "invoices.newBill.pass" },
+] as const;
+
+/** Read out, not seen. */
+const HIDDEN = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
 
 interface PosCheckoutPanelProps {
   cartItems: CartItem[];
@@ -50,6 +41,8 @@ interface PosCheckoutPanelProps {
   onApplyBillDateToLines?: (day: string) => void;
   heldDocumentType?: HeldDocumentType;
   onHeldDocumentTypeChange?: (value: HeldDocumentType) => void;
+  /** The grey Give button was pressed: which column is missing something, and what. */
+  onBlocked?: (column: 0 | 1 | 2, message: string) => void;
 }
 
 export function PosCheckoutPanel({
@@ -68,10 +61,10 @@ export function PosCheckoutPanel({
   onApplyBillDateToLines,
   heldDocumentType: controlledDocType,
   onHeldDocumentTypeChange,
+  onBlocked,
 }: PosCheckoutPanelProps) {
   const { t, i18n } = useTranslation();
-  const theme = useTheme();
-  const { data: activitySettings } = useActivitySettings();
+  const [announced, setAnnounced] = useState("");
   const retailEnabled = useRetailEnabled();
   const allStoreLines = usePosCartStore((s) => s.lines);
   const storeDocType = usePosCartStore((s) => s.heldDocumentType);
@@ -95,10 +88,6 @@ export function PosCheckoutPanel({
     ? mixedCartTotals(rentalSubTotal, saleSubTotal, fees).total
     : Math.max(0, subTotal + fees.transport - fees.discount);
   const balanceDue = Math.max(0, grandTotal - fees.advance);
-
-  // Inline fee editor state (for tappable Transport & Discount rows)
-  const [editingFee, setEditingFee] = useState<"transport" | "discount" | null>(null);
-  const [feeDraft, setFeeDraft] = useState("");
 
   // The payment box starts at the goods total and follows it until the cashier types their own amount.
   const [advanceTouched, setAdvanceTouched] = useState(false);
@@ -140,18 +129,6 @@ export function PosCheckoutPanel({
     }));
   };
 
-  const handleStartFeeEdit = (field: "transport" | "discount") => {
-    setEditingFee(field);
-    setFeeDraft(String(fees[field] || ""));
-  };
-
-  const handleDraftFeeChange = (v: string) => {
-    setFeeDraft(v);
-    if (editingFee) {
-      handleFeeChange(editingFee, v);
-    }
-  };
-
   const handleApplyWallet = () => {
     if (selectedCustomer?.deposit_balance) {
       setAdvanceTouched(true);
@@ -170,435 +147,202 @@ export function PosCheckoutPanel({
       saleLines.some((l) => l.tracking === "serial" && (l.serials?.length ?? 0) !== Math.max(1, Math.round(l.base_qty))));
   const discountReason = fees.discount_reason ?? null;
   const discountNeedsReason = fees.discount > 0 && !isReasonValid(discountReason, true);
-  const resolvedCheckoutDiscountLabel = discountReason?.key
-    ? resolveReasonLabel(discountReason.key, "discount", activitySettings, i18n.language)
-    : "";
-  const checkoutDiscountReasonText =
-    fees.discount > 0 && resolvedCheckoutDiscountLabel
-      ? `${t("reasons.reasonLabel")}: ${resolvedCheckoutDiscountLabel}${discountReason?.note ? ` — ${discountReason.note}` : ""}`
-      : null;
+  const blacklisted = selectedCustomer?.status === "Blacklisted";
   const canDispatch =
     !!selectedCustomer &&
+    !blacklisted &&
     !(isMixed && selectedCustomer.is_walk_in) &&
     cartItems.length > 0 &&
     !isSubmitting &&
     !goodsBlocked &&
     !discountNeedsReason;
 
-  const border = (theme.palette as any).border?.subtle || theme.palette.divider;
+  // What is missing, in the order the columns are filled: the word on the button and the sentence behind it.
+  const blocked: { column: 0 | 1 | 2; word: string; reason: string } | null = !selectedCustomer
+    ? { column: 0, word: t("invoices.newBill.who"), reason: t("invoices.PosCheckoutPanel.selectAClientToEnable") }
+    : blacklisted
+      ? { column: 0, word: t("invoices.newBill.who"), reason: t("invoices.newBill.doNotGive") }
+      : isMixed && selectedCustomer.is_walk_in
+        ? { column: 0, word: t("invoices.newBill.who"), reason: t("retail.pos.rentNeedsCustomer") }
+        : cartItems.length === 0
+          ? { column: 1, word: t("invoices.newBill.what"), reason: t("invoices.PosCheckoutPanel.addEquipmentToTheOrder") }
+          : goodsBlocked
+            ? {
+                column: 1,
+                word: t("invoices.newBill.what"),
+                reason: saleLines.some((l) => l.out_of_stock) ? t("retail.pos.resolveStockFirst") : t("retail.pos.selectSerialsFirst"),
+              }
+            : discountNeedsReason
+              ? { column: 2, word: t("invoices.newBill.why"), reason: t("reasons.discountReasonRequired") }
+              : null;
+
+  const step = dispatchStep(selectedCustomer, cartItems.length + saleLines.length);
   const customerName = formatCustomerDisplayName(selectedCustomer);
+  const wallet = Number(selectedCustomer?.deposit_balance) || 0;
+  const mixedOrFee = isMixed || fees.transport > 0 || fees.discount > 0;
+  const walletUsed = fees.advance > 0 && fees.advance_payment_method === "WalletDeposit";
 
   // ── Collapsed sidebar strip ──────────────────────────────────────────────────
   if (isCollapsed) {
     return (
       <Box
         onClick={onToggleCollapse}
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          height: "100%",
-          alignItems: "center",
-          py: 3,
-          gap: 3,
-          cursor: "pointer",
-          bgcolor: "background.paper",
-          color: "text.primary",
-          "&:hover": { bgcolor: "action.hover" },
-          transition: "background-color 0.2s",
-        }}
+        sx={{ display: "flex", flexDirection: "column", height: "100%", alignItems: "center", py: 1, gap: 2, cursor: "pointer", "&:hover": { bgcolor: "action.hover" } }}
       >
         <Tooltip title={t("invoices.PosCheckoutPanel.expandCheckout")} placement="left">
-          <IconButton color="inherit" aria-label={t("invoices.PosCheckoutPanel.expandCheckout")} sx={{ minWidth: 44, minHeight: 44 }}>
+          <IconButton color="inherit" aria-label={t("invoices.PosCheckoutPanel.expandCheckout")} sx={{ width: 44, height: 44 }}>
             <ChevronLeftIcon />
           </IconButton>
         </Tooltip>
-        <Typography
-          sx={{
-            writingMode: "vertical-rl",
-            transform: "rotate(180deg)",
-            fontWeight: 700,
-            letterSpacing: 1,
-            fontSize: "14px",
-            whiteSpace: "nowrap",
-            color: balanceDue > 0 ? "error.main" : "success.dark",
-            ...NUM,
-          }}
-        >
+        <Icon name="cash" size={26} />
+        <Typography sx={{ writingMode: "vertical-rl", transform: "rotate(180deg)", fontWeight: 800, fontSize: 16, whiteSpace: "nowrap", color: balanceDue > 0 ? RED : GREEN, ...NUM }}>
           {t("invoices.PosCheckoutPanel.totalRs", { grandTotal: grandTotal.toLocaleString() })}
         </Typography>
       </Box>
     );
   }
 
-  // ── Full visual checkout panel ───────────────────────────────────────────────
-  const balanceState: "owes" | "settled" = balanceDue > 0 ? "owes" : "settled";
-  const balanceLabel =
-    balanceDue > 0
-      ? t("invoices.PosCheckoutPanel.remainingBalance")
-      : grandTotal > 0
-        ? t("invoices.FinancialPanel.settled")
-        : t("invoices.PosCheckoutPanel.remainingBalance");
+  const dated = billDate ? dayMonth(billDate, i18n.language) : t("time.today");
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        minHeight: 0,
-        maxHeight: "100%",
-        bgcolor: alpha(theme.palette.text.primary, 0.025),
-        overflow: "hidden",
-      }}
-    >
-      {/* Header */}
-      <Box
-        sx={{
-          flexShrink: 0,
-          px: 2,
-          py: 1,
-          bgcolor: "background.paper",
-          borderBottom: `1px solid ${border}`,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Box
-            aria-hidden
-            sx={{
-              width: 9,
-              height: 9,
-              borderRadius: "50%",
-              bgcolor: canDispatch ? "success.main" : "primary.main",
-            }}
-          />
-          <Typography sx={{ color: "text.primary", fontWeight: 700, fontSize: "14px" }}>
-            {t("pages.Invoices.checkout")}
-          </Typography>
-        </Box>
-        <IconButton
-          onClick={onToggleCollapse}
-          aria-label={t("invoices.FinancialPanel.collapse")}
-          sx={{ minWidth: 44, minHeight: 44 }}
-        >
-          <ChevronRightIcon fontSize="small" />
-        </IconButton>
-      </Box>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, overflow: "hidden", containerType: "inline-size" }}>
+      <ColumnHeader
+        icon="cash"
+        title={t("invoices.newBill.much")}
+        state={step === 2 ? "now" : "idle"}
+        right={
+          <>
+            {onBillDateChange && (
+              <ButtonBase
+                aria-label={billDate ? t("invoices.BillDateControl.title") : t("invoices.BillDateControl.billDateNow")}
+                onClick={() => {
+                  if (!billDate) onBillDateChange(toLocalInputValue(new Date()));
+                }}
+                sx={{ display: "flex", gap: "6px", minHeight: 44, px: "6px", borderRadius: "8px", fontSize: 14, fontWeight: 700, color: "inherit", whiteSpace: "nowrap", ...NUM, ...focusRing, "@container (max-width: 300px)": { "& svg": { display: "none" } } }}
+              >
+                <Icon name="cal" size={20} />
+                {dated}
+              </ButtonBase>
+            )}
+            <IconButton color="inherit" onClick={onToggleCollapse} aria-label={t("invoices.FinancialPanel.collapse")} sx={{ width: 44, height: 44, mr: "-8px" }}>
+              <ChevronRightIcon fontSize="small" />
+            </IconButton>
+          </>
+        }
+      />
 
       {isSaleOnly ? (
-        <SaleCheckoutSection
-          isSubmitting={isSubmitting}
-          billDate={billDate}
-          onBillDateChange={onBillDateChange}
-          onSellAndPrint={(params) => onConfirmSale?.(params)}
-        />
+        <SaleCheckoutSection isSubmitting={isSubmitting} billDate={billDate} onBillDateChange={onBillDateChange} onSellAndPrint={(params) => onConfirmSale?.(params)} />
       ) : (
         <>
-          {/* Scrollable body */}
-          <Box
-            sx={{
-              flexGrow: 1,
-              minHeight: 0,
-              overflowY: "auto",
-              WebkitOverflowScrolling: "touch",
-              p: 1.5,
-              display: "flex",
-              flexDirection: "column",
-              gap: 1.5,
-              "& > *": { flexShrink: 0 },
-            }}
-          >
-            {/* 1. Bill date: Today / Change */}
-            {onBillDateChange && (
-              <BillDateControl
-                value={billDate}
-                onChange={onBillDateChange}
-                onApplyToLines={onApplyBillDateToLines}
-                hasLines={cartItems.length > 0}
-              />
+          <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: "12px", display: "flex", flexDirection: "column", gap: "10px", "& > *": { flexShrink: 0 } }}>
+            {onBillDateChange && billDate !== null && (
+              <BillDateControl value={billDate} onChange={onBillDateChange} onApplyToLines={onApplyBillDateToLines} hasLines={cartItems.length > 0} />
             )}
 
-            {/* 2. Visual Bill Paper Totals + Tappable Transport / Discount controls */}
-            <BillPaperSummary
-              subTotal={subTotal}
-              mixed={isMixed}
-              rent={rentalSubTotal}
-              items={saleSubTotal}
-              subtotalLabel={t("invoices.PosCheckoutPanel.subtotalItems", { cartItemsCount: cartItems.length })}
-              transport={fees.transport}
-              discount={fees.discount}
-              discountReasonText={checkoutDiscountReasonText}
-              total={grandTotal}
-              paid={fees.advance}
-              balanceState={balanceState}
-              balanceAmount={balanceDue}
-              balanceLabel={balanceLabel}
-              totalTestId="checkout-total"
-              editable
-              editingField={editingFee}
-              onStartEdit={handleStartFeeEdit}
-              feeEditor={
-                editingFee
-                  ? {
-                      field: editingFee,
-                      value: fees[editingFee] || 0,
-                      draft: feeDraft,
-                      onDraftChange: handleDraftFeeChange,
-                      onSave: () => setEditingFee(null),
-                      onCancel: () => setEditingFee(null),
-                      quickAmounts: editingFee === "transport" ? [0, 500, 1000, 2000] : [0, 100, 500, 1000],
-                      extraContent:
-                        editingFee === "discount" && fees.discount > 0 ? (
-                          <ReasonChips
-                            list="discount"
-                            value={discountReason}
-                            onChange={(r) => setFees((prev: any) => ({ ...prev, discount_reason: r }))}
-                            required
-                            error={discountNeedsReason}
-                          />
-                        ) : undefined,
-                    }
-                  : null
-              }
-            />
-
-            {/* Show discount reason selector directly if discount > 0 and editor is closed */}
-            {fees.discount > 0 && editingFee !== "discount" && (
-              <Box
-                sx={{
-                  p: 1.5,
-                  borderRadius: "12px",
-                  border: `1px solid ${discountNeedsReason ? theme.palette.warning.main : border}`,
-                  bgcolor: "background.paper",
-                }}
-              >
-                <ReasonChips
-                  list="discount"
-                  value={discountReason}
-                  onChange={(r) => setFees((prev: any) => ({ ...prev, discount_reason: r }))}
-                  required
-                  error={discountNeedsReason}
-                />
-              </Box>
-            )}
-
-            {/* 3. Advance Payment with Method Icon Tiles */}
-            <Box
-              sx={{
-                p: 1.75,
-                borderRadius: "12px",
-                border: `1px solid ${border}`,
-                bgcolor: "background.paper",
-                display: "flex",
-                flexDirection: "column",
-                gap: 1.25,
-              }}
-            >
-              <Typography sx={{ fontSize: "14px", fontWeight: 700, color: "text.primary" }}>
-                {isMixed ? t("retail.pos.itemsPlusDeposit") : t("invoices.PosCheckoutPanel.advancePayment")}
-              </Typography>
-
-              {selectedCustomer && Number(selectedCustomer.deposit_balance) > 0 && (
-                <Box
-                  sx={{
-                    p: 1.25,
-                    bgcolor: alpha(theme.palette.success.main, 0.08),
-                    border: `1px solid ${alpha(theme.palette.success.main, 0.35)}`,
-                    borderRadius: "10px",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: 1,
-                  }}
-                >
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-                    <AccountBalanceWalletOutlinedIcon sx={{ fontSize: 20, color: "success.dark", flexShrink: 0 }} />
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontSize: "12.5px", color: "success.dark", fontWeight: 700 }}>
-                        {t("invoices.PosCheckoutPanel.clientWallet")}
-                      </Typography>
-                      <Typography sx={{ fontSize: "14px", color: "text.primary", fontWeight: 700, ...NUM }}>
-                        Rs. {Number(selectedCustomer.deposit_balance).toLocaleString()}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="success"
-                    onClick={handleApplyWallet}
-                    sx={{ minHeight: 44, textTransform: "none", fontWeight: 700, borderRadius: "10px" }}
-                  >
-                    {t("common.apply")}
-                  </Button>
-                </Box>
+            <Box data-testid="bill-sum" sx={{ borderRadius: "14px", bgcolor: "surface.muted", p: "12px 14px", display: "flex", flexDirection: "column", gap: "2px" }}>
+              {isMixed ? (
+                <>
+                  <SumRow testId="mixed-row-rent" label={t("retail.pos.groupRent")} value={`Rs. ${money(rentalSubTotal)}`} />
+                  <SumRow testId="mixed-row-items" label={t("retail.pos.groupItems")} value={`Rs. ${money(saleSubTotal)}`} />
+                </>
+              ) : (
+                mixedOrFee && <SumRow testId="checkout-subtotal" label={t("common.subtotal")} value={money(subTotal)} />
               )}
-
-              <TextField
-                label={isMixed ? t("retail.pos.itemsPlusDeposit") : t("invoices.PosCheckoutPanel.collectedNow")}
-                type="number"
-                size="small"
-                fullWidth
-                value={fees.advance || ""}
-                onChange={(e) => handleFeeChange("advance", e.target.value)}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Typography component="span" sx={{ fontWeight: 700, color: "text.secondary", ...NUM }}>
-                          Rs.
-                        </Typography>
-                      </InputAdornment>
-                    ),
-                    endAdornment:
-                      grandTotal > 0 && fees.advance !== grandTotal ? (
-                        <InputAdornment position="end">
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            onClick={() => handleFeeChange("advance", String(grandTotal))}
-                            sx={{
-                              minHeight: 34,
-                              px: 1,
-                              borderRadius: "8px",
-                              fontSize: "12.5px",
-                              fontWeight: 700,
-                              textTransform: "none",
-                              whiteSpace: "nowrap",
-                              ...NUM,
-                            }}
-                          >
-                            {t("invoices.VisualPanel.payFull")}
-                          </Button>
-                        </InputAdornment>
-                      ) : undefined,
-                  },
-                  htmlInput: {
-                    min: 0,
-                    style: { ...NUM, fontWeight: 700, fontSize: "18px" },
-                  },
-                }}
-              />
-
-              {fees.advance > 0 && fees.advance_payment_method !== "WalletDeposit" && (
-                <PaymentMethodTiles
-                  label={t("invoices.PosCheckoutPanel.advancePaidBy")}
-                  value={fees.advance_payment_method || "Cash"}
-                  onChange={(m) => setFees((prev: any) => ({ ...prev, advance_payment_method: m }))}
-                />
+              {fees.transport > 0 && <SumRow label={t("invoices.transport")} value={`+${money(fees.transport)}`} />}
+              {fees.discount > 0 && <SumRow label={t("common.discount")} value={`−${money(fees.discount)}`} />}
+              <SumRow big testId="checkout-total" label={t("invoices.newBill.total")} value={money(grandTotal)} />
+              {fees.advance > 0 && (
+                <>
+                  <SumRow label={t("invoices.newBill.paidNow")} value={money(fees.advance)} colour={GREEN} />
+                  <SumRow testId="checkout-balance" label={t("invoices.newBill.leftToPay")} value={money(balanceDue)} colour={balanceDue > 0 ? RED : GREEN} />
+                </>
               )}
             </Box>
 
-            {/* 4. Kept Identity Document Picker + Flippable Card Preview */}
-            <Box
-              sx={{
-                p: 1.75,
-                borderRadius: "12px",
-                border: `1px solid ${border}`,
-                bgcolor: "background.paper",
-                display: "flex",
-                flexDirection: "column",
-                gap: 1.25,
-              }}
-            >
-              <Typography sx={{ fontSize: "14px", fontWeight: 700, color: "text.primary" }}>
-                {t("invoices.VisualPanel.doc.sectionTitle")}
+            <FeeTiles
+              transport={fees.transport}
+              discount={fees.discount}
+              onChange={(field, value) => handleFeeChange(field, String(value))}
+              reason={discountReason}
+              onReasonChange={(r) => setFees((prev: any) => ({ ...prev, discount_reason: r }))}
+              reasonMissing={discountNeedsReason}
+            />
+
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, minHeight: 44 }}>
+              <Typography sx={{ fontSize: 15, fontWeight: 800 }}>
+                {isMixed ? t("retail.pos.itemsPlusDeposit") : t("invoices.newBill.paidNow")}
               </Typography>
-
-              <HeldDocumentPicker
-                value={heldDocumentType}
-                onChange={setHeldDocumentType}
-                disabled={isSubmitting}
+              {wallet > 0 && (
+                <ButtonBase
+                  aria-pressed={walletUsed}
+                  onClick={handleApplyWallet}
+                  sx={{ display: "flex", gap: "7px", minHeight: 44, px: "8px", borderRadius: "10px", fontSize: 14, fontWeight: 700, color: GREEN, bgcolor: walletUsed ? "surface.muted" : "transparent", ...NUM, ...focusRing }}
+                >
+                  <Icon name="wallet" size={20} />
+                  {t("invoices.newBill.wallet")} {money(wallet)}
+                </ButtonBase>
+              )}
+            </Box>
+            <MoneyInput
+              label={isMixed ? t("retail.pos.itemsPlusDeposit") : t("invoices.newBill.paidNow")}
+              value={fees.advance}
+              all={grandTotal}
+              onChange={(v) => handleFeeChange("advance", String(v))}
+            />
+            <NoteButtons onAdd={(n) => handleFeeChange("advance", String((Number(fees.advance) || 0) + n))} />
+            {fees.advance > 0 && !walletUsed && (
+              <PaymentTiles
+                label={t("invoices.PosCheckoutPanel.advancePaidBy")}
+                value={fees.advance_payment_method || "Cash"}
+                onChange={(m) => setFees((prev: any) => ({ ...prev, advance_payment_method: m }))}
               />
+            )}
 
-              <HeldDocumentCard
-                type={heldDocumentType}
-                held={heldDocumentType !== null}
-                customerName={customerName || undefined}
-                documentNumber={selectedCustomer?.nic_number || null}
-                keptAt={billDate ? new Date(billDate).toISOString() : null}
-                readOnly
-              />
+            <Typography sx={{ fontSize: 15, fontWeight: 800 }}>{t("invoices.newBill.kept")}</Typography>
+            <Box role="group" aria-label={t("invoices.VisualPanel.doc.sectionTitle")} sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "7px" }}>
+              {DOCUMENTS.map((d) => (
+                <PickTile key={d.type} testId={`doc-tile-${d.type}`} pressed={heldDocumentType === d.type} disabled={isSubmitting} onClick={() => setHeldDocumentType(heldDocumentType === d.type ? null : d.type)}>
+                  <Icon name={d.icon} size={25} />
+                  {t(d.label)}
+                </PickTile>
+              ))}
             </Box>
           </Box>
 
-          {/* Footer: Print estimate + Dispatch CTA */}
-          <Box
-            sx={{
-              flexShrink: 0,
-              p: 1.75,
-              bgcolor: "background.paper",
-              borderTop: `1px solid ${border}`,
-              display: "flex",
-              flexDirection: "column",
-              gap: 1,
-            }}
-          >
-            {!selectedCustomer && (
-              <Typography sx={{ fontSize: "13px", color: "text.secondary", textAlign: "center" }}>
-                {t("invoices.PosCheckoutPanel.selectAClientToEnable")}
-              </Typography>
-            )}
-            {selectedCustomer && cartItems.length === 0 && (
-              <Typography sx={{ fontSize: "13px", color: "text.secondary", textAlign: "center" }}>
-                {t("invoices.PosCheckoutPanel.addEquipmentToTheOrder")}
-              </Typography>
-            )}
-            {selectedCustomer && cartItems.length > 0 && discountNeedsReason && (
-              <Typography sx={{ fontSize: "13px", color: "warning.dark", textAlign: "center", fontWeight: 700 }}>
-                {t("reasons.discountReasonRequired")}
-              </Typography>
-            )}
-
+          <Box sx={{ flexShrink: 0, p: "12px", borderTop: "1px solid", borderColor: "divider", display: "flex", gap: "8px", bgcolor: "background.paper" }}>
             {cartItems.length > 0 && onPrintEstimate && (
-              <Button
-                variant="outlined"
-                fullWidth
-                disabled={!selectedCustomer}
-                onClick={onPrintEstimate}
-                startIcon={<PrintOutlinedIcon />}
-                sx={{
-                  minHeight: 44,
-                  py: 1,
-                  borderRadius: "10px",
-                  fontSize: "14px",
-                  fontWeight: 700,
-                  lineHeight: 1.35,
-                  textAlign: "center",
-                  textTransform: "none",
-                  borderColor: theme.palette.mode === "dark" ? theme.palette.divider : (theme.palette as any).border?.strong || theme.palette.divider,
-                  color: "text.primary",
-                  bgcolor: "background.paper",
-                }}
-              >
-                {t("invoices.PosCheckoutPanel.printQuotationEstimateSlip")}
-              </Button>
+              <Tooltip title={t("invoices.newBill.priceSlip")}>
+                <span>
+                  <IconButton aria-label={t("invoices.newBill.priceSlip")} disabled={!selectedCustomer} onClick={onPrintEstimate} sx={{ width: 52, height: 62, border: "1px solid", borderColor: "divider", borderRadius: "10px" }}>
+                    <Icon name="print" size={23} />
+                  </IconButton>
+                </span>
+              </Tooltip>
             )}
-
-            <Button
-              variant="contained"
-              color="success"
-              fullWidth
-              disableElevation
-              disabled={!canDispatch}
-              onClick={onConfirmDispatch}
-              startIcon={<RocketLaunchIcon />}
-              sx={{
-                minHeight: 48,
-                borderRadius: "10px",
-                fontSize: "15px",
-                fontWeight: 700,
-                textTransform: "none",
-              }}
-            >
-              {isSubmitting
-                ? t("invoices.PosCheckoutPanel.processing")
-                : isMixed
-                  ? t("retail.pos.dispatchAndPrint")
-                  : t("invoices.PosCheckoutPanel.placeDispatchOrder")}
-            </Button>
+            <Tooltip title={blocked?.reason ?? ""}>
+              <Box sx={{ display: "flex", flex: 1, minWidth: 0 }}>
+                <BigAction
+                  data-testid="give-button"
+                  disabled={isSubmitting}
+                  aria-disabled={!canDispatch || undefined}
+                  aria-describedby={blocked ? "give-blocked-reason" : undefined}
+                  icons={canDispatch ? [<Icon key="what" name="what" size={30} />, <LetterFace key="face" name={customerName} seed={selectedCustomer?.customer_id} size={34} />] : []}
+                  label={isSubmitting ? t("invoices.PosCheckoutPanel.processing") : blocked ? `${blocked.word}` : t("invoices.newBill.give")}
+                  tone={canDispatch ? "primary" : "soft"}
+                  onClick={() => {
+                    if (canDispatch) onConfirmDispatch();
+                    else if (blocked) {
+                      setAnnounced(blocked.reason);
+                      onBlocked?.(blocked.column, blocked.reason);
+                    }
+                  }}
+                  sx={canDispatch ? undefined : { color: "text.secondary" }}
+                />
+              </Box>
+            </Tooltip>
+            {blocked && <Box id="give-blocked-reason" sx={HIDDEN}>{blocked.reason}</Box>}
+            <Box role="status" aria-live="assertive" sx={HIDDEN}>{announced}</Box>
           </Box>
         </>
       )}

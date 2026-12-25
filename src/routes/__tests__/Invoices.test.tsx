@@ -45,23 +45,23 @@ vi.mock("@/features/invoices/components/ManageInvoiceViews", () => ({
 }));
 
 describe("InvoicesRoute Component Tests", () => {
-  it("renders InvoicesRoute in dispatch mode with Chip and panels without throwing reference errors", () => {
+  it("renders InvoicesRoute in dispatch mode with column headers and panels without throwing reference errors", () => {
     renderRoute();
 
-    // Step 1 Chip is rendered in Pane 1
-    expect(screen.getByText("Step 1")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "New bill" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: /Who\?/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /What\?/ })).toBeInTheDocument();
     expect(screen.getByTestId("pos-customer-panel")).toBeInTheDocument();
     expect(screen.getByTestId("pos-ledger-panel")).toBeInTheDocument();
     expect(screen.getByTestId("pos-checkout-panel")).toBeInTheDocument();
   });
 
-  it("switches to manage mode and renders Index Chip and management panels", async () => {
+  it("switches to the bills tab and renders the management panels", async () => {
     renderRoute();
 
-    const manageBtn = screen.getByRole("button", { name: /manage orders/i });
-    fireEvent.click(manageBtn);
+    fireEvent.click(screen.getByRole("tab", { name: "Bills" }));
 
-    expect(await screen.findByText("Index")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Whose\?/ })).toBeInTheDocument();
     expect(screen.getByTestId("manage-search-panel")).toBeInTheDocument();
     expect(screen.getByTestId("manage-ledger-panel")).toBeInTheDocument();
     expect(screen.getByTestId("manage-financial-panel")).toBeInTheDocument();

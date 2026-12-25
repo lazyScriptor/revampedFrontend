@@ -1,12 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Badge, Box, Button, Tab, Tabs, Typography } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
-import ConstructionOutlinedIcon from "@mui/icons-material/ConstructionOutlined";
-import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
+import { Box, Button, Tab, Tabs, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { Icon, type IconName } from "@/components/ui/pictures";
+import { LEDGER_SCROLL } from "@/features/invoices/components/PosLedgerPanel";
 import { useUiPreference } from "@/features/preferences/useUiPreference";
 import { usePosCartStore, selectSaleLines, selectSaleSubtotal, type SaleCartLine } from "@/features/invoices/store/posCartStore";
 import { lookupProduct } from "../api/catalog.api";
@@ -29,65 +25,22 @@ interface Props {
   searchBar: ReactNode;
   inputValue: string;
   setInputValue: (v: string) => void;
-  catalogOpen: boolean;
-  setCatalogOpen: (open: boolean) => void;
   rentalCount: number;
   rentalSubtotal: number;
-  renderRentalCatalog: (opts: { retailSection?: ReactNode; extraCount?: number; extraTotal?: number }) => ReactNode;
-  rentalCartContent: ReactNode;
-  /** The rental line cards alone (no summary strip), used when rentals and goods share the cart. */
+  renderRentalCatalog: (opts: { retailSection?: ReactNode }) => ReactNode;
+  /** The rental line cards. */
   rentalCards?: ReactNode;
   showToast: (msg: string, severity?: "error" | "success" | "warning") => void;
   setRegisterEnterHandler?: (fn: () => boolean) => void;
 }
 
-function CartGroupHeader({
-  icon,
-  label,
-  count,
-  total,
-  dark,
-  testId,
-}: {
-  icon: ReactNode;
-  label: string;
-  count: number;
-  total: number;
-  dark: boolean;
-  testId: string;
-}) {
-  const tone = dark ? "#fbbf24" : "#b45309";
+function CartGroupHeader({ icon, label, count, total, testId }: { icon: IconName; label: string; count: number; total: number; testId: string }) {
   return (
-    <Box
-      data-testid={testId}
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 0.75,
-        px: 1.5,
-        py: 0.75,
-        borderRadius: 2,
-        bgcolor: dark ? "rgba(245, 158, 11, 0.12)" : "#fffbeb",
-        border: "1px solid",
-        borderColor: dark ? "rgba(245, 158, 11, 0.35)" : "#fde68a",
-        color: tone,
-        flexShrink: 0,
-      }}
-    >
-      {icon}
-      <Typography variant="caption" sx={{ fontWeight: 800, color: tone }}>
-        {label}
-      </Typography>
-      <Typography variant="caption" sx={{ fontWeight: 800, color: tone, fontVariantNumeric: "tabular-nums" }}>
-        {count}
-      </Typography>
-      <Box sx={{ flexGrow: 1 }} />
-      <Typography
-        variant="body2"
-        sx={{ fontWeight: 900, color: tone, fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums" }}
-      >
-        Rs. {total.toLocaleString()}
-      </Typography>
+    <Box data-testid={testId} sx={{ display: "flex", alignItems: "center", gap: "8px", px: "4px", fontSize: 14, fontWeight: 800, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+      <Icon name={icon} size={18} />
+      <span>{label}</span>
+      <Box component="span" sx={{ color: "text.secondary" }}>{count}</Box>
+      <Box component="span" sx={{ ml: "auto" }}>Rs. {total.toLocaleString()}</Box>
     </Box>
   );
 }
@@ -96,20 +49,14 @@ export function PosRetailLedgerHost({
   searchBar,
   inputValue,
   setInputValue,
-  catalogOpen,
-  setCatalogOpen,
   rentalCount,
   rentalSubtotal,
   renderRentalCatalog,
-  rentalCartContent,
   rentalCards,
   showToast,
   setRegisterEnterHandler,
 }: Props) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const dark = theme.palette.mode === "dark";
-
   const { value: catalogTab, set: setCatalogTab } = useUiPreference<PosCatalogTab>("pos.catalogTab", "all");
   const { catalog, index } = useRetailCatalog();
   const { settings } = useRetailSettings();
@@ -225,16 +172,11 @@ export function PosRetailLedgerHost({
     return map;
   }, [saleLines]);
 
-  const totalItemsCount = rentalCount + saleLines.length;
-  const combinedSubtotal = rentalSubtotal + saleSubtotal;
-
+  // Typing searches what the switch shows; "All" searches machines and goods together.
   const sellSection = (
-    <Box sx={{ mt: catalogTab === "all" ? 2 : 0 }}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
       {catalogTab === "all" && catalog.products.length > 0 && (
-        <Typography
-          variant="overline"
-          sx={{ display: "block", fontWeight: 800, letterSpacing: 1, color: "text.secondary", mb: 0.75 }}
-        >
+        <Typography component="h3" sx={{ fontSize: 14, fontWeight: 800 }}>
           {t("retail.pos.hardwareSection")}
         </Typography>
       )}
@@ -249,229 +191,68 @@ export function PosRetailLedgerHost({
     </Box>
   );
 
+  const goods = saleLines.map((line) => (
+    <SaleCartLineRow
+      key={line.cart_id}
+      line={line}
+      selectedCustomer={selectedCustomer}
+      onUpdate={(patch) => updateSaleLine(line.cart_id, patch)}
+      onRemove={() => removeSaleLine(line.cart_id)}
+    />
+  ));
+  const mixed = saleLines.length > 0 && rentalCount > 0;
+  const smallButton = { minHeight: 44, borderRadius: "10px", fontWeight: 700 } as const;
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      {/* Search bar + All/Rent/Sell tabs + Sundry / Unlisted actions */}
-      <Box sx={{ px: { xs: 1.5, sm: 2.5 }, pt: { xs: 1.5, sm: 2 }, pb: 1, flexShrink: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+      <Box sx={LEDGER_SCROLL}>
+        {mixed ? (
+          <Box data-testid="mixed-cart" sx={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            <CartGroupHeader testId="cart-group-rent" icon="what" label={t("retail.pos.groupRent")} count={rentalCount} total={rentalSubtotal} />
+            {rentalCards}
+            <CartGroupHeader testId="cart-group-items" icon="basket" label={t("retail.pos.groupItems")} count={saleLines.length} total={saleSubtotal} />
+            {goods}
+          </Box>
+        ) : saleLines.length > 0 ? (
+          goods
+        ) : (
+          rentalCards
+        )}
+
         {searchBar}
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
           <Tabs
             value={catalogTab}
-            onChange={(_, v: PosCatalogTab) => {
-              setCatalogTab(v);
-              setCatalogOpen(true);
-            }}
+            onChange={(_, v: PosCatalogTab) => setCatalogTab(v)}
             sx={{
-              minHeight: 34,
-              "& .MuiTab-root": { minHeight: 34, py: 0.5, px: 1.5, textTransform: "none", fontWeight: 800, fontSize: "0.8rem" },
+              minHeight: 48,
+              p: "4px",
+              bgcolor: "surface.muted",
+              borderRadius: "10px",
+              "& .MuiTabs-indicator": { display: "none" },
+              "& .MuiTab-root": { minHeight: 40, minWidth: 0, px: 1.5, py: 0.5, borderRadius: "7px", fontWeight: 700, fontSize: 14, textTransform: "none", color: "text.secondary" },
+              "& .MuiTab-root.Mui-selected": { bgcolor: "background.paper", color: "text.primary" },
             }}
           >
-            <Tab value="all" label={t("common.all")} onClick={() => setCatalogOpen(true)} />
-            <Tab value="rent" label={t("retail.pos.tabRent")} onClick={() => setCatalogOpen(true)} />
-            <Tab value="sell" label={t("retail.pos.tabSell")} onClick={() => setCatalogOpen(true)} />
+            <Tab value="all" label={t("common.all")} />
+            <Tab value="rent" label={t("retail.pos.tabRent")} />
+            <Tab value="sell" label={t("retail.pos.tabSell")} />
           </Tabs>
-
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<SellOutlinedIcon sx={{ fontSize: 15 }} />}
-              onClick={() => setSundryOpen(true)}
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, minHeight: 32 }}
-            >
+          <Box sx={{ display: "flex", gap: "6px" }}>
+            <Button variant="outlined" color="secondary" onClick={() => setSundryOpen(true)} sx={smallButton}>
               {t("retail.pos.sundryBtn")}
             </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              startIcon={<AddOutlinedIcon sx={{ fontSize: 15 }} />}
-              onClick={() => openUnlisted(inputValue.trim(), null)}
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, minHeight: 32 }}
-            >
+            <Button variant="outlined" color="secondary" startIcon={<Icon name="plus" size={16} />} onClick={() => openUnlisted(inputValue.trim(), null)} sx={smallButton}>
               {t("retail.pos.unlistedBtn")}
             </Button>
           </Box>
         </Box>
-      </Box>
 
-      {/* Main ledger area with optional catalog overlay */}
-      <Box sx={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-        {!catalogOpen && (
-          <PosQuickPad
-            priceLevel={priceLevel}
-            warehouseId={warehouseId}
-            onAdd={(p, q) => handleAddProduct(p, q)}
-          />
-        )}
+        <PosQuickPad priceLevel={priceLevel} warehouseId={warehouseId} onAdd={(p, q) => handleAddProduct(p, q)} />
 
-        {saleLines.length > 0 && rentalCount > 0 ? (
-          <Box
-            data-testid="mixed-cart"
-            sx={{
-              flexGrow: 1,
-              minHeight: 0,
-              overflowY: "auto",
-              px: { xs: 1.5, sm: 2.5 },
-              pb: { xs: 2, sm: 2.5 },
-              display: "flex",
-              flexDirection: "column",
-              gap: 1,
-            }}
-          >
-            <CartGroupHeader
-              testId="cart-group-rent"
-              icon={<ConstructionOutlinedIcon sx={{ fontSize: 15 }} />}
-              label={t("retail.pos.groupRent")}
-              count={rentalCount}
-              total={rentalSubtotal}
-              dark={dark}
-            />
-            {rentalCards}
-            <CartGroupHeader
-              testId="cart-group-items"
-              icon={<SellOutlinedIcon sx={{ fontSize: 15 }} />}
-              label={t("retail.pos.groupItems")}
-              count={saleLines.length}
-              total={saleSubtotal}
-              dark={dark}
-            />
-            {saleLines.map((line) => (
-              <SaleCartLineRow
-                key={line.cart_id}
-                line={line}
-                selectedCustomer={selectedCustomer}
-                onUpdate={(patch) => updateSaleLine(line.cart_id, patch)}
-                onRemove={() => removeSaleLine(line.cart_id)}
-              />
-            ))}
-          </Box>
-        ) : saleLines.length > 0 ? (
-          <>
-            <Box
-              sx={{
-                mx: { xs: 1.5, sm: 2.5 },
-                mb: 1.25,
-                px: 2,
-                py: 1,
-                borderRadius: 2,
-                bgcolor: dark ? "rgba(245, 158, 11, 0.12)" : "#fffbeb",
-                border: "1px solid",
-                borderColor: dark ? "rgba(245, 158, 11, 0.35)" : "#fde68a",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Typography variant="caption" sx={{ fontWeight: 800, color: dark ? "#fbbf24" : "#b45309", fontVariantNumeric: "tabular-nums" }}>
-                {t("invoices.PosLedgerPanel.itemsInOrder", { count: saleLines.length })}
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontWeight: 900,
-                  color: dark ? "#fbbf24" : "#b45309",
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                Rs. {saleSubtotal.toLocaleString()}
-              </Typography>
-            </Box>
-
-            <Box
-              sx={{
-                flexGrow: 1,
-                minHeight: 0,
-                overflowY: "auto",
-                px: { xs: 1.5, sm: 2.5 },
-                pb: { xs: 2, sm: 2.5 },
-                display: "flex",
-                flexDirection: "column",
-                gap: 1,
-              }}
-            >
-              {saleLines.map((line) => (
-                <SaleCartLineRow
-                  key={line.cart_id}
-                  line={line}
-                  selectedCustomer={selectedCustomer}
-                  onUpdate={(patch) => updateSaleLine(line.cart_id, patch)}
-                  onRemove={() => removeSaleLine(line.cart_id)}
-                />
-              ))}
-            </Box>
-          </>
-        ) : (
-          rentalCartContent
-        )}
-
-        {/* Catalog overlays */}
-        {catalogOpen && catalogTab === "rent" && renderRentalCatalog({})}
-
-        {catalogOpen &&
-          catalogTab === "all" &&
-          renderRentalCatalog({
-            retailSection: sellSection,
-            extraCount: saleLines.length,
-            extraTotal: saleSubtotal,
-          })}
-
-        {catalogOpen && catalogTab === "sell" && (
-          <Box
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setCatalogOpen(false);
-            }}
-            sx={{
-              position: "absolute",
-              inset: 0,
-              zIndex: 5,
-              display: "flex",
-              flexDirection: "column",
-              minHeight: 0,
-              bgcolor: dark ? "#0b1220" : "#f8fafc",
-              borderRadius: 3,
-              overflow: "hidden",
-            }}
-          >
-            <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: 1.5 }}>{sellSection}</Box>
-            <Box
-              sx={{
-                flexShrink: 0,
-                display: "flex",
-                alignItems: "center",
-                gap: 1.5,
-                px: 1.5,
-                py: 1,
-                bgcolor: dark ? "#1e293b" : "#ffffff",
-                borderTop: 1,
-                borderColor: "divider",
-              }}
-            >
-              <Badge
-                badgeContent={totalItemsCount}
-                color="primary"
-                showZero
-                sx={{ "& .MuiBadge-badge": { fontWeight: 800, fontVariantNumeric: "tabular-nums" } }}
-              >
-                <ShoppingCartOutlinedIcon sx={{ fontSize: 24 }} />
-              </Badge>
-              <Typography sx={{ fontWeight: 800, fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums" }}>
-                Rs. {combinedSubtotal.toLocaleString()}
-              </Typography>
-              <Box sx={{ flexGrow: 1 }} />
-              <Button
-                variant="contained"
-                disableElevation
-                startIcon={<CheckRoundedIcon />}
-                onClick={() => setCatalogOpen(false)}
-                sx={{ borderRadius: 3, height: 40, px: 2.5, fontWeight: 800, textTransform: "none" }}
-              >
-                {t("invoices.EquipmentCatalog.done")}
-              </Button>
-            </Box>
-          </Box>
-        )}
+        {catalogTab === "rent" && renderRentalCatalog({})}
+        {catalogTab === "all" && renderRentalCatalog({ retailSection: sellSection })}
+        {catalogTab === "sell" && sellSection}
       </Box>
 
       <UnlistedItemDialog

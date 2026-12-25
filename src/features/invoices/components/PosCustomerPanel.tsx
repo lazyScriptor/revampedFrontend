@@ -1,42 +1,20 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useId, useMemo, useRef, type KeyboardEvent } from "react";
 import { formatDateTime } from "@/lib/dates";
-import { invoiceStatusLabel } from "@/features/invoices/lib/invoiceStatus";
 import {
   Box,
   Typography,
-  Autocomplete,
-  TextField,
   CircularProgress,
-  Avatar,
-  Chip,
-  Divider,
   IconButton,
   Tooltip,
-  MenuItem,
   Button,
+  ButtonBase,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
-  List,
-  ListItemButton,
+  InputBase,
   Alert,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import SearchIcon from "@mui/icons-material/Search";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import LockIcon from "@mui/icons-material/Lock";
-import StarIcon from "@mui/icons-material/Star";
-import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
-import BusinessIcon from "@mui/icons-material/Business";
-import PersonIcon from "@mui/icons-material/Person";
-import CloseIcon from "@mui/icons-material/Close";
-import BadgeIcon from "@mui/icons-material/Badge";
-import PhoneIcon from "@mui/icons-material/Phone";
-import AccountTreeIcon from "@mui/icons-material/AccountTree";
-import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
-import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
-import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { useQueryClient } from "@tanstack/react-query";
 import { CustomerFormDialog } from "@/features/customers/components/CustomerFormDialog";
 
@@ -55,6 +33,26 @@ import { useTranslation } from "react-i18next";
 import { isContactSearch, MIN_CONTACT_SEARCH_DIGITS } from "@/lib/phoneSearch";
 import { CustomerPriceLevelChip, PosWalkInButton } from "@/features/retail/pos/PosWalkInControl";
 import { usePosCartStore } from "../store/posCartStore";
+import { Icon, LetterFace } from "@/components/ui/pictures";
+import { focusRing, GREEN, LinkButton, money, NUM, PickTile, RED, WARN, AMBER } from "./newBill/shared";
+
+const contactPhone = (contact: PhoneContactMatch) =>
+  contact.raw_phone ||
+  (contact.phone_e164.startsWith("94") && contact.phone_e164.length === 11
+    ? `0${contact.phone_e164.slice(2)}`
+    : contact.phone_e164);
+
+const ROW = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "flex-start",
+  gap: "11px",
+  width: "100%",
+  minHeight: 60,
+  p: "8px",
+  borderRadius: "12px",
+  textAlign: "left",
+} as const;
 
 interface PosCustomerPanelProps {
   selectedCustomer: any | null;
@@ -79,13 +77,14 @@ export function PosCustomerPanel({
   const customerPrompt = usePosCartStore((s) => s.customerPrompt);
   const heldMachine = usePosCartStore((s) => s.pendingRental);
   const cancelCustomerPrompt = usePosCartStore((s) => s.cancelCustomerPrompt);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchRef = useRef<HTMLDivElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const listId = useId();
+  // The row the arrow keys are on; -1 = none, so a stray Enter picks nobody.
+  const [activeRow, setActiveRow] = useState(-1);
   useEffect(() => {
     if (!customerPrompt) return;
     setInputValue("");
-    setSearchOpen(true);
-    searchRef.current?.querySelector("input")?.focus();
+    searchRef.current?.focus();
   }, [customerPrompt]);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [selectedPreviewInvoice, setSelectedPreviewInvoice] = useState<any | null>(null);
@@ -173,7 +172,6 @@ export function PosCustomerPanel({
       ? c?.company_name
       : `${c?.first_name} ${c?.last_name}`;
 
-  const theme = useTheme();
 
   // Turn whatever the cashier already typed into form pre-fill: phone, NIC or name.
   const prefill = useMemo(() => {
@@ -185,309 +183,349 @@ export function PosCustomerPanel({
     return { first_name: first, last_name: rest.join(" ") };
   }, [inputValue]);
 
+  const closeContact = () => {
+    setPendingContact(null);
+    setContactUseError(null);
+  };
+
+  const openNewCustomer = () => {
+    setContactPrefill(undefined);
+    setSourceContactId(null);
+    setNewCustomerOpen(true);
+  };
+
+  const pick = (customer: any) => {
+    onSelectCustomer(customer);
+    setInputValue("");
+    setActiveRow(-1);
+  };
+
+  const searching = !selectedCustomer || customerPrompt;
+  const typed = inputValue.trim();
+  const results = searchResults.filter((c: any) => c.customer_id !== selectedCustomer?.customer_id);
+  const waiting = isLoading && results.length === 0 && typed.length >= 2;
+  const nothing = !waiting && results.length === 0 && typed.length >= 2;
+
+  const onSearchKey = (e: KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (results.length === 0) return;
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setActiveRow((i) => (i < 0 && step < 0 ? results.length - 1 : (i + step + results.length) % results.length));
+    } else if (e.key === "Enter" && results[activeRow]) {
+      e.preventDefault();
+      pick(results[activeRow]);
+    } else if (e.key === "Escape") {
+      setInputValue("");
+      setActiveRow(-1);
+    }
+  };
+
+  useEffect(() => {
+    if (activeRow >= 0) document.getElementById(`${listId}-${activeRow}`)?.scrollIntoView?.({ block: "nearest" });
+  }, [activeRow, listId]);
+
+  const stars = selectedCustomer?.rating ? Number(selectedCustomer.rating) : 5;
+  const linkedHint = t(
+    relationshipOptions.some((o) => o.relation === "parent") && relationshipOptions.some((o) => o.relation === "worker")
+      ? "invoices.PosCustomerPanel.linkedBoth"
+      : relationshipOptions.some((o) => o.relation === "parent")
+        ? "invoices.PosCustomerPanel.linkedParent"
+        : "invoices.PosCustomerPanel.linkedWorker",
+  );
+  const stats = [
+    { key: "total", icon: "list" as const, value: invoiceStats.total, label: t("nav.invoices") },
+    { key: "open", icon: "clock" as const, value: invoiceStats.active, label: t("invoices.newBill.open") },
+    { key: "done", icon: "ok" as const, value: invoiceStats.completed, label: t("invoices.newBill.done") },
+  ];
+
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", gap: 2 }}>
-      {/* Search */}
-      <Box sx={{ position: "relative", display: "flex", flexDirection: "column", gap: 1 }}>
-        <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
-        <Autocomplete
-          ref={searchRef}
-          open={searchOpen}
-          onOpen={() => setSearchOpen(true)}
-          onClose={() => setSearchOpen(false)}
-          sx={{ flex: 1, minWidth: 0 }}
-          slotProps={{
-            popper: { placement: "bottom-start", style: { minWidth: 340 } },
-            paper: { sx: { maxHeight: 420 } },
-            listbox: { sx: { maxHeight: 380 } },
-          }}
-          options={searchResults}
-          getOptionLabel={(option: any) => displayName(option) || ""}
-          filterOptions={(x) => x}
-          autoComplete
-          includeInputInList
-          filterSelectedOptions
-          value={selectedCustomer}
-          // While the first answer for the typed text is on its way and nothing matches locally yet,
-          // show skeleton rows instead of "No clients found".
-          loading={isLoading && searchResults.length === 0 && inputValue.trim().length >= 2}
-          loadingText={<SkeletonListRows rows={3} dense sx={{ py: 0.5 }} />}
-          noOptionsText={
-            inputValue.length < 2 ? (
-              t("invoices.PosCustomerPanel.typeToSearch")
-            ) : (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1, py: 0.5 }}>
-                <span>{t("invoices.PosCustomerPanel.noClientsFound")}</span>
-                {canSearchPhoneContacts && !isContactSearch(inputValue) && (
-                  <Typography variant="caption" color="text.secondary">
-                    {t("phoneAssistant.posFallback.typeFullNumber", { digits: MIN_CONTACT_SEARCH_DIGITS })}
-                  </Typography>
-                )}
-                {shouldSearchPhoneContacts && (phoneContactsLoading || contactMatches.length > 0) && (
-                  <Box
-                    onMouseDown={(e) => e.preventDefault()}
-                    sx={{
-                      mt: 0.5,
-                      p: 1,
-                      borderRadius: 1.5,
-                      border: "1px solid",
-                      borderColor: theme.palette.mode === "dark" ? "#334155" : "#e2e8f0",
-                      bgcolor: theme.palette.mode === "dark" ? "#0f172a" : "#f8fafc",
-                    }}
-                  >
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        display: "block",
-                        fontSize: "0.65rem",
-                        fontWeight: 800,
-                        letterSpacing: "0.06em",
-                        color: "text.secondary",
-                        lineHeight: 1.4,
-                        mb: 0.5,
-                      }}
-                    >
-                      {t("phoneAssistant.posFallback.fromPhoneContacts")}
-                    </Typography>
-                    {phoneContactsLoading ? (
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1, py: 0.5 }}>
-                        <CircularProgress size={14} color="warning" />
-                        <Typography variant="caption" color="text.secondary">
-                          {t("phoneAssistant.posFallback.searchingContacts")}
-                        </Typography>
-                      </Box>
-                    ) : (
-                      <List dense disablePadding>
-                        {contactMatches.map((contact) => {
-                          const formattedPhone =
-                            contact.raw_phone ||
-                            (contact.phone_e164.startsWith("94") && contact.phone_e164.length === 11
-                              ? `0${contact.phone_e164.slice(2)}`
-                              : contact.phone_e164);
-                          return (
-                            <ListItemButton
-                              key={contact.contact_id}
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                setContactUseError(null);
-                                setPendingContact(contact);
-                              }}
-                              sx={{
-                                borderRadius: 1,
-                                px: 1,
-                                py: 0.5,
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: 1,
-                                "&:hover": {
-                                  bgcolor: theme.palette.mode === "dark" ? "#1e293b" : "#fffbeb",
-                                },
-                              }}
-                            >
-                              <Box sx={{ minWidth: 0 }}>
-                                <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
-                                  {contact.display_name}
-                                </Typography>
-                                <Typography
-                                  variant="caption"
-                                  color="text.secondary"
-                                  sx={{
-                                    fontFamily: "'JetBrains Mono', monospace",
-                                    fontVariantNumeric: "tabular-nums",
-                                  }}
-                                >
-                                  {formattedPhone}
-                                </Typography>
-                              </Box>
-                              {contact.device_label && (
-                                <Chip
-                                  size="small"
-                                  icon={<SmartphoneIcon sx={{ fontSize: 13 }} />}
-                                  label={contact.device_label}
-                                  color="warning"
-                                  variant="outlined"
-                                  sx={{ height: 22, fontSize: "0.68rem", fontWeight: 700, flexShrink: 0 }}
-                                />
-                              )}
-                            </ListItemButton>
-                          );
-                        })}
-                      </List>
-                    )}
-                  </Box>
-                )}
-                <Button
-                  size="small"
-                  variant="contained"
-                  startIcon={<PersonAddAlt1Icon />}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    setContactPrefill(undefined);
-                    setSourceContactId(null);
-                    setNewCustomerOpen(true);
-                  }}
-                  sx={{ textTransform: "none", fontWeight: 700, alignSelf: "flex-start" }}
-                >
-                  {t("invoices.PosCustomerPanel.addAsNew", { query: inputValue })}
-                </Button>
-              </Box>
-            )
+    <Box sx={{ display: "flex", flexDirection: "column", gap: "10px", "& > *": { flexShrink: 0 } }}>
+      {customerPrompt && (
+        <Alert
+          severity="info"
+          data-testid="rent-needs-customer"
+          sx={{ py: 0, alignItems: "center", borderRadius: "10px" }}
+          action={
+            <IconButton aria-label={t("common.cancel")} onClick={cancelCustomerPrompt} sx={{ width: 44, height: 44 }}>
+              <Icon name="x" size={18} />
+            </IconButton>
           }
-          onChange={(_, newValue) => onSelectCustomer(newValue)}
-          onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
-          renderInput={(params) => (
-            <Box sx={{ position: "relative" }}>
-              <TextField
-                {...(params as any)}
-                placeholder={t("invoices.PosCustomerPanel.scanNicPhoneOrName")}
-                size="medium"
-                fullWidth
-                slotProps={{
-                  ...((params as any).slotProps),
-                  input: {
-                    ...((params as any).slotProps?.input || {}),
-                    startAdornment: (
-                      <SearchIcon sx={{ color: "text.secondary", ml: 0.5, mr: 0.5, fontSize: 18 }} />
-                    ),
-                    endAdornment: (
-                      <>{((params as any).slotProps?.input as any)?.endAdornment}</>
-                    ),
-                    sx: {
-                      borderRadius: 2,
-                      bgcolor: theme.palette.mode === "dark" ? "#1e293b" : "#ffffff",
-                      "& .MuiInputBase-input": {
-                        color: theme.palette.mode === "dark" ? "#f8fafc" : "#0f172a",
-                        fontWeight: 500,
-                        fontSize: "0.95rem",
-                      },
-                      "& fieldset": { borderColor: theme.palette.mode === "dark" ? "#334155" : "#e2e8f0" },
-                      "&:hover fieldset": { borderColor: theme.palette.mode === "dark" ? "#475569" : "#cbd5e1" },
-                      "&.Mui-focused fieldset": { borderColor: "primary.main" },
-                    },
-                  },
-                }}
-              />
-              <SearchProgress active={searchFetching && inputValue.trim().length > 0} />
-            </Box>
-          )}
-          renderOption={(props, option: any) => {
-            const { key, ...rest } = props as any;
-            return (
-              <Box
+        >
+          <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{t("retail.pos.rentNeedsCustomer")}</Typography>
+          {heldMachine && <Typography sx={{ fontSize: 13, color: "text.secondary" }}>{heldMachine.equipment_name}</Typography>}
+        </Alert>
+      )}
+
+      {searching && (
+        <Box sx={{ position: "relative" }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: "10px", height: 48, px: "12px", border: "1px solid", borderColor: "divider", borderRadius: "10px", color: "text.secondary", "&:focus-within": { borderColor: "text.primary" } }}>
+            <Icon name="find" size={22} />
+            <InputBase
+              inputRef={searchRef}
+              value={inputValue}
+              onChange={(e) => {
+                setInputValue(e.target.value);
+                setActiveRow(-1);
+              }}
+              onKeyDown={onSearchKey}
+              placeholder={t("invoices.PosCustomerPanel.scanNicPhoneOrName")}
+              slotProps={{
+                input: {
+                  role: "combobox",
+                  "aria-label": t("invoices.PosCustomerPanel.scanNicPhoneOrName"),
+                  "aria-expanded": results.length > 0,
+                  "aria-controls": listId,
+                  "aria-autocomplete": "list",
+                  "aria-activedescendant": results[activeRow] ? `${listId}-${activeRow}` : undefined,
+                  autoComplete: "off",
+                },
+              }}
+              sx={{ flex: 1, minWidth: 0, fontSize: 16, color: "text.primary" }}
+            />
+            {inputValue && (
+              <IconButton aria-label={t("common.clear")} onClick={() => setInputValue("")} sx={{ width: 44, height: 44, mr: "-12px" }}>
+                <Icon name="x" size={18} />
+              </IconButton>
+            )}
+          </Box>
+          <SearchProgress active={searchFetching && typed.length > 0} />
+        </Box>
+      )}
+
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: "14px" }}>
+        {searching && (
+          <Tooltip title={t("invoices.PosCustomerPanel.newCustomerHint")}>
+            <span>
+              <LinkButton icon="plus" onClick={openNewCustomer} aria-label={t("invoices.PosCustomerPanel.newCustomer")}>
+                {t("invoices.newBill.newPerson")}
+              </LinkButton>
+            </span>
+          </Tooltip>
+        )}
+        <PosWalkInButton selectedCustomerId={selectedCustomer?.customer_id ?? null} onSelectCustomer={pick} />
+      </Box>
+
+      {searching && (
+        <>
+          <Box component="ul" id={listId} role="listbox" aria-label={t("invoices.selectCustomer")} sx={{ listStyle: "none", m: 0, p: 0 }}>
+            {results.map((option: any, i: number) => (
+              <ButtonBase
+                key={option.customer_id}
+                id={`${listId}-${i}`}
                 component="li"
-                key={key}
-                {...rest}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1.5,
-                  px: 2,
-                  py: 1.5,
-                  cursor: "pointer",
-                  borderBottom: "1px solid #f1f5f9",
-                  "&:hover": { bgcolor: "#f8fafc" },
-                }}
+                role="option"
+                aria-selected={i === activeRow}
+                onClick={() => pick(option)}
+                sx={{ ...ROW, bgcolor: i === activeRow ? "surface.muted" : "transparent", "&:hover": { bgcolor: "surface.muted" }, ...focusRing }}
               >
-                <Avatar
-                  sx={{
-                    width: 36,
-                    height: 36,
-                    fontSize: "0.9rem",
-                    fontWeight: 800,
-                    bgcolor:
-                      option.status === "Blacklisted"
-                        ? "error.main"
-                        : option.customer_type === "Business"
-                        ? "primary.main"
-                        : "#475569",
-                  }}
-                >
-                  {option.first_name?.charAt(0) || option.company_name?.charAt(0) || "C"}
-                </Avatar>
-                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 700, color: "#0f172a" }} noWrap>
+                <LetterFace name={displayName(option)} seed={option.customer_id} size={46} />
+                <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+                  <Box component="span" sx={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {displayName(option)}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    noWrap
-                    sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.25 }}
-                  >
-                    <span style={{ fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums" }}>
-                      {option.nic_number || t("invoices.PosCustomerPanel.noNic")}
-                    </span>
-                    {option.phone_number && (
-                      <>
-                        <span>·</span>
-                        <span style={{ fontVariantNumeric: "tabular-nums" }}>{option.phone_number}</span>
-                      </>
-                    )}
-                  </Typography>
+                  </Box>
+                  <Box component="span" sx={{ display: "block", fontSize: 13, color: "text.secondary", ...NUM }}>
+                    {option.phone_number || option.nic_number || t("invoices.PosCustomerPanel.noNic")}
+                  </Box>
                 </Box>
                 {option.status === "Blacklisted" && (
-                  <Chip
-                    size="small"
-                    label={t("invoices.PosCustomerPanel.blocked")}
-                    color="error"
-                    sx={{ fontWeight: 700, fontSize: "0.65rem", height: 20 }}
-                  />
+                  <Box component="span" role="img" aria-label={t("invoices.PosCustomerPanel.blocked")} sx={{ color: RED }}>
+                    <Icon name="broke" size={22} />
+                  </Box>
                 )}
-              </Box>
-            );
-          }}
-        />
-        <PosWalkInButton selectedCustomerId={selectedCustomer?.customer_id ?? null} onSelectCustomer={onSelectCustomer} />
-        </Box>
-        {customerPrompt && (
-          <Alert
-            severity="info"
-            data-testid="rent-needs-customer"
-            sx={{ py: 0, alignItems: "center" }}
-            action={
-              <IconButton
-                size="small"
-                aria-label={t("common.cancel")}
-                onClick={cancelCustomerPrompt}
+              </ButtonBase>
+            ))}
+          </Box>
+
+          {waiting && <SkeletonListRows rows={3} dense sx={{ py: 0.5 }} />}
+
+          {nothing && (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              <Typography sx={{ fontSize: 14, fontWeight: 700 }}>{t("invoices.PosCustomerPanel.noClientsFound")}</Typography>
+              {canSearchPhoneContacts && !isContactSearch(inputValue) && (
+                <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
+                  {t("phoneAssistant.posFallback.typeFullNumber", { digits: MIN_CONTACT_SEARCH_DIGITS })}
+                </Typography>
+              )}
+              {shouldSearchPhoneContacts && (phoneContactsLoading || contactMatches.length > 0) && (
+                <Box sx={{ p: "8px", borderRadius: "12px", bgcolor: "surface.muted" }}>
+                  <Typography sx={{ fontSize: 13, fontWeight: 800, color: "text.secondary", px: "4px" }}>
+                    {t("phoneAssistant.posFallback.fromPhoneContacts")}
+                  </Typography>
+                  {phoneContactsLoading ? (
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, p: "8px" }}>
+                      <CircularProgress size={14} />
+                      <Typography sx={{ fontSize: 13 }}>{t("phoneAssistant.posFallback.searchingContacts")}</Typography>
+                    </Box>
+                  ) : (
+                    contactMatches.map((contact) => (
+                      <ButtonBase
+                        key={contact.contact_id}
+                        onClick={() => {
+                          setContactUseError(null);
+                          setPendingContact(contact);
+                          // the search empties as the question opens, so the contact's own number is sent
+                          setInputValue("");
+                        }}
+                        sx={{ ...ROW, minHeight: 48, p: "4px 6px", ...focusRing }}
+                      >
+                        <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+                          <Box component="span" sx={{ display: "block", fontWeight: 700, fontSize: 14 }}>{contact.display_name}</Box>
+                          <Box component="span" sx={{ display: "block", fontSize: 13, color: "text.secondary", ...NUM }}>{contactPhone(contact)}</Box>
+                        </Box>
+                        {contact.device_label && (
+                          <Box component="span" sx={{ fontSize: 13, color: "text.secondary" }}>{contact.device_label}</Box>
+                        )}
+                      </ButtonBase>
+                    ))
+                  )}
+                </Box>
+              )}
+              <Button variant="contained" disableElevation startIcon={<Icon name="plus" size={18} />} onClick={openNewCustomer} sx={{ minHeight: 44, borderRadius: "10px", fontWeight: 700, alignSelf: "flex-start" }}>
+                {t("invoices.PosCustomerPanel.addAsNew", { query: inputValue })}
+              </Button>
+            </Box>
+          )}
+        </>
+      )}
+
+      {selectedCustomer && !customerPrompt && (
+        <>
+          <Box data-testid="selected-customer" sx={{ position: "relative", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 13px" }}>
+            <LetterFace name={displayName(selectedCustomer)} seed={selectedCustomer.customer_id} size={72} />
+            <Box sx={{ flex: "1 1 100px", minWidth: 0, pr: "52px" }}>
+              <Typography sx={{ fontWeight: 700, fontSize: 18, overflowWrap: "anywhere" }}>{displayName(selectedCustomer)}</Typography>
+              <Typography sx={{ fontSize: 13, color: "text.secondary", ...NUM }}>{selectedCustomer.phone_number}</Typography>
+              <Box
+                role="img"
+                aria-label={`${t("invoices.newBill.trust")} ${stars.toFixed(1)} / 5`}
+                title={`${t("invoices.newBill.trust")} ${stars.toFixed(1)} / 5`}
+                sx={{ display: "flex", alignItems: "center", mt: "3px" }}
               >
-                <CloseIcon fontSize="small" />
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Box key={n} component="span" sx={{ color: n <= Math.round(stars) ? AMBER : "#D5DAE2" }}>
+                    <Icon name="star" size={16} />
+                  </Box>
+                ))}
+                <Box component="span" sx={{ ml: "4px", fontSize: 13, color: "text.secondary", ...NUM }}>{stars.toFixed(1)}</Box>
+              </Box>
+            </Box>
+            <Tooltip title={t("invoices.PosCustomerPanel.removeSelection")}>
+              <IconButton aria-label={t("invoices.PosCustomerPanel.removeSelection")} onClick={() => onSelectCustomer(null)} sx={{ width: 48, height: 48, border: "1px solid", borderColor: "divider", borderRadius: "10px", position: "absolute", top: 0, right: 0, bgcolor: "background.paper" }}>
+                <Icon name="x" size={20} />
               </IconButton>
-            }
-          >
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>
-              {t("retail.pos.rentNeedsCustomer")}
-            </Typography>
-            {heldMachine && (
-              <Typography variant="caption" color="text.secondary">
-                {heldMachine.equipment_name}
+            </Tooltip>
+          </Box>
+
+          <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px", fontSize: 13, color: "text.secondary", ...NUM }}>
+            {selectedCustomer.customer_type === "Business" && <span>{selectedCustomer.customer_type}</span>}
+            {selectedCustomer.nic_number && (
+              <Box component="span" sx={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                <Icon name="nic" size={16} />
+                {selectedCustomer.nic_number}
+              </Box>
+            )}
+            <CustomerPriceLevelChip customer={selectedCustomer} />
+          </Box>
+
+          {isBlacklisted && (
+            <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px", p: "14px", borderRadius: "9px", bgcolor: "#FBE0DD", color: RED, fontWeight: 800, fontSize: 17 }}>
+              <Icon name="broke" size={20} />
+              {t("invoices.newBill.doNotGive")}
+            </Box>
+          )}
+
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(64px, 1fr))", gap: "8px" }}>
+            {[...stats, ...(hasWallet ? [{ key: "wallet", icon: "cash" as const, value: money(Number(selectedCustomer.deposit_balance)), label: t("invoices.newBill.wallet") }] : [])].map((stat) => (
+              <Box key={stat.key} data-testid={`stat-${stat.key}`} sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", minWidth: 0, p: "8px 4px", borderRadius: "10px", bgcolor: "surface.muted", textAlign: "center", fontWeight: 800, fontSize: 18, ...NUM }}>
+                <Icon name={stat.icon} size={20} />
+                {loadingInvoices && stat.key !== "wallet" ? "…" : stat.value}
+                <Box component="small" sx={{ fontSize: 12, fontWeight: 600, color: "text.secondary" }}>{stat.label}</Box>
+              </Box>
+            ))}
+          </Box>
+
+          {idInVault && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: "8px", p: "10px 12px", borderRadius: "10px", bgcolor: "#FEF0CC", color: WARN, fontSize: 13, fontWeight: 700 }}>
+              <Icon name="nic" size={20} />
+              {t("invoices.PosCustomerPanel.physicalIdCurrentlyInThe")}
+            </Box>
+          )}
+
+          {/* For whom — only when this customer has a parent and/or workers */}
+          {relationshipOptions.length > 0 && onChangeOnBehalfOfCustomer && (
+            <Box role="group" aria-label={linkedHint} title={linkedHint} data-testid="for-whom" sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+              <PickTile pressed={!onBehalfOfCustomer} onClick={() => onChangeOnBehalfOfCustomer(null)}>
+                <LetterFace name={displayName(selectedCustomer)} seed={selectedCustomer.customer_id} size={32} />
+                {t("invoices.newBill.self")}
+              </PickTile>
+              {relationshipOptions.map((opt) => (
+                <PickTile key={opt.id} pressed={onBehalfOfCustomer?.customer_id === opt.id} onClick={() => onChangeOnBehalfOfCustomer(opt.data)} label={t("invoices.PosCustomerPanel.onBehalfOf", { label: opt.label })}>
+                  <LetterFace name={opt.label} seed={opt.id} size={32} />
+                  {opt.label}
+                </PickTile>
+              ))}
+            </Box>
+          )}
+
+          <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            {loadingInvoices && <SkeletonListRows rows={3} avatar={false} dense />}
+            {!loadingInvoices && pastInvoices.length === 0 && (
+              <Typography sx={{ fontSize: 13, color: "text.secondary", textAlign: "center", py: 1 }}>
+                {t("invoices.PosCustomerPanel.noPreviousInvoicesForThis")}
               </Typography>
             )}
-          </Alert>
-        )}
-        <Tooltip title={t("invoices.PosCustomerPanel.newCustomerHint")}>
-          <Button
-            variant="outlined"
-            fullWidth
-            onClick={() => {
-              setContactPrefill(undefined);
-              setSourceContactId(null);
-              setNewCustomerOpen(true);
-            }}
-            startIcon={<PersonAddAlt1Icon />}
-            sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2 }}
-          >
-            {t("invoices.PosCustomerPanel.newCustomer")}
-          </Button>
-        </Tooltip>
-      </Box>
+            {!loadingInvoices &&
+              pastInvoices.map((inv: any) => {
+                const isActive = inv.status === "Active";
+                const invLines = inv.InvoiceLines || inv.lines || [];
+                const invPayments = inv.Payments || inv.payments || [];
+                const paid = invPayments.reduce((sum: number, p: any) => sum + Number(p.payment_amount || 0), 0);
+                const bal = Math.max(0, Number(inv.total_amount || 0) - paid);
+                const equipSummary = invLines
+                  .map((l: any) => l.Equipment?.equipment_name || t("invoices.PosCustomerPanel.asset"))
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .join(", ");
+                const moreEquipCount = Math.max(0, invLines.length - 2);
+                return (
+                  <ButtonBase
+                    key={inv.invoice_id}
+                    data-testid="old-bill"
+                    onClick={() => setSelectedPreviewInvoice(inv)}
+                    sx={{ ...ROW, borderRadius: "4px 12px 12px 4px", borderLeft: `5px solid ${isActive ? AMBER : GREEN}`, "&:hover": { bgcolor: "surface.muted" }, ...focusRing }}
+                  >
+                    <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+                      <Box component="span" sx={{ display: "block", fontWeight: 700, fontSize: 15, ...NUM }}>INV-{inv.invoice_id}</Box>
+                      <Box component="span" sx={{ display: "block", fontSize: 13, color: "text.secondary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", ...NUM }}>
+                        {relDate(inv.issued_date || inv.createdAt)}
+                        {equipSummary ? ` · ${equipSummary}${moreEquipCount > 0 ? t("invoices.PosCustomerPanel.more", { moreEquipCount }) : ""}` : ""}
+                      </Box>
+                    </Box>
+                    <Box component="span" sx={{ textAlign: "right", ...NUM }}>
+                      {bal > 0 ? (
+                        <Box component="span" aria-label={t("invoices.PosCustomerPanel.dueRs", { bal: bal.toLocaleString() })} sx={{ display: "block", fontWeight: 800, color: RED }}>
+                          {money(bal)}
+                        </Box>
+                      ) : (
+                        <Box component="span" role="img" aria-label={t("orders.settled")} sx={{ display: "flex", justifyContent: "flex-end", color: GREEN }}>
+                          <Icon name="ok" size={22} />
+                        </Box>
+                      )}
+                      <Box component="span" sx={{ display: "block", fontSize: 13, color: "text.secondary" }}>{money(Number(inv.total_amount || 0))}</Box>
+                    </Box>
+                  </ButtonBase>
+                );
+              })}
+          </Box>
+        </>
+      )}
 
       <Dialog
         open={Boolean(pendingContact)}
         onClose={() => {
           if (!useContactMut.isPending) {
-            setPendingContact(null);
-            setContactUseError(null);
+            closeContact();
           }
         }}
         maxWidth="xs"
@@ -501,52 +539,19 @@ export function PosCustomerPanel({
             {t("phoneAssistant.posFallback.confirmBody")}
           </Typography>
           {pendingContact && (
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: 2,
-                border: "1px solid",
-                borderColor: theme.palette.mode === "dark" ? "#334155" : "#e2e8f0",
-                bgcolor: theme.palette.mode === "dark" ? "#1e293b" : "#f8fafc",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 1,
-              }}
-            >
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                  {pendingContact.display_name}
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums" }}
-                >
-                  {pendingContact.raw_phone ||
-                    (pendingContact.phone_e164.startsWith("94") && pendingContact.phone_e164.length === 11
-                      ? `0${pendingContact.phone_e164.slice(2)}`
-                      : pendingContact.phone_e164)}
-                </Typography>
-              </Box>
-              {pendingContact.device_label && (
-                <Chip
-                  size="small"
-                  color="warning"
-                  variant="outlined"
-                  label={pendingContact.device_label}
-                />
-              )}
+            <Box sx={{ p: "12px", borderRadius: "12px", bgcolor: "surface.muted" }}>
+              <Typography sx={{ fontWeight: 700, fontSize: 15 }}>{pendingContact.display_name}</Typography>
+              <Typography sx={{ fontSize: 13, color: "text.secondary", ...NUM }}>
+                {contactPhone(pendingContact)}
+                {pendingContact.device_label ? ` · ${pendingContact.device_label}` : ""}
+              </Typography>
             </Box>
           )}
           {contactUseError && <Alert severity="error">{contactUseError}</Alert>}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button
-            onClick={() => {
-              setPendingContact(null);
-              setContactUseError(null);
-            }}
+            onClick={closeContact}
             disabled={useContactMut.isPending}
             color="inherit"
           >
@@ -554,7 +559,6 @@ export function PosCustomerPanel({
           </Button>
           <Button
             variant="contained"
-            color="warning"
             disabled={useContactMut.isPending || !pendingContact}
             onClick={async () => {
               if (!pendingContact) return;
@@ -604,629 +608,6 @@ export function PosCustomerPanel({
           }
         }}
       />
-
-      {/* Client card */}
-      {selectedCustomer ? (
-        <Box
-          sx={{
-            flex: 1,
-            bgcolor: theme.palette.mode === "dark" ? "#1e293b" : "#ffffff",
-            border: "1px solid",
-            borderColor: isBlacklisted
-              ? "#fca5a5"
-              : (theme.palette as any).border?.subtle || "#e2e8f0",
-            borderRadius: 2.5,
-            overflowY: "auto",
-            display: "flex",
-            flexDirection: "column",
-            minHeight: 0,
-            boxShadow: "0 1px 3px 0 rgba(0, 0, 0, 0.05)",
-          }}
-        >
-          {/* Card header with accent bar */}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "flex-start",
-              gap: 2,
-              p: 2,
-              borderLeft: "4px solid",
-              borderLeftColor: isBlacklisted
-                ? "error.main"
-                : selectedCustomer.customer_type === "Business"
-                ? "primary.main"
-                : "#475569",
-              bgcolor: isBlacklisted ? "rgba(239, 68, 68, 0.04)" : "transparent",
-            }}
-          >
-            <Avatar
-              sx={{
-                width: 46,
-                height: 46,
-                fontWeight: 800,
-                fontSize: "1.1rem",
-                bgcolor: isBlacklisted
-                  ? "error.main"
-                  : selectedCustomer.customer_type === "Business"
-                  ? "primary.main"
-                  : "#475569",
-                flexShrink: 0,
-                boxShadow: "0 2px 6px rgba(0,0,0,0.12)",
-              }}
-            >
-              {selectedCustomer.first_name?.charAt(0) || selectedCustomer.company_name?.charAt(0) || "C"}
-            </Avatar>
-            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-              <Typography
-                variant="subtitle1"
-                sx={{
-                  fontWeight: 800,
-                  lineHeight: 1.25,
-                  color: "#0f172a",
-                  letterSpacing: "-0.01em",
-                }}
-                noWrap
-              >
-                {displayName(selectedCustomer)}
-              </Typography>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mt: 0.5, flexWrap: "wrap" }}>
-                <Chip
-                  size="small"
-                  icon={selectedCustomer.customer_type === "Business" ? <BusinessIcon sx={{ fontSize: 13 }} /> : <PersonIcon sx={{ fontSize: 13 }} />}
-                  label={selectedCustomer.customer_type}
-                  variant="outlined"
-                  sx={{
-                    height: 20,
-                    fontSize: "0.68rem",
-                    fontWeight: 700,
-                    borderColor: "#cbd5e1",
-                    color: "#475569",
-                  }}
-                />
-                <CustomerPriceLevelChip customer={selectedCustomer} />
-                {selectedCustomer.nic_number && (
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                    <BadgeIcon sx={{ fontSize: 13, color: "text.secondary" }} />
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontVariantNumeric: "tabular-nums",
-                        color: "text.secondary",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {selectedCustomer.nic_number}
-                    </Typography>
-                  </Box>
-                )}
-                {selectedCustomer.phone_number && (
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                    <PhoneIcon sx={{ fontSize: 13, color: "text.secondary" }} />
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        fontVariantNumeric: "tabular-nums",
-                        color: "text.secondary",
-                        fontWeight: 600,
-                      }}
-                    >
-                      {selectedCustomer.phone_number}
-                    </Typography>
-                  </Box>
-                )}
-              </Box>
-            </Box>
-            <Tooltip title={t("invoices.PosCustomerPanel.removeSelection")}>
-              <IconButton
-                size="small"
-                onClick={() => onSelectCustomer(null)}
-                sx={{
-                  color: "text.secondary",
-                  "&:hover": { color: "error.main", bgcolor: "rgba(239,68,68,0.08)" },
-                }}
-              >
-                <CloseIcon sx={{ fontSize: 16 }} />
-              </IconButton>
-            </Tooltip>
-          </Box>
-
-          <Divider />
-
-          {/* Stats row */}
-          <Box
-            sx={{
-              p: 2,
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 1.25,
-            }}
-          >
-            <Box
-              sx={{
-                p: 1.5,
-                bgcolor: "#f8fafc",
-                borderRadius: 2,
-                border: "1px solid #e2e8f0",
-              }}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 0.5,
-                  fontWeight: 700,
-                  mb: 0.5,
-                  color: "#64748b",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  fontSize: "0.68rem",
-                }}
-              >
-                <StarIcon sx={{ fontSize: 13, color: "#eab308" }} /> {t("invoices.PosCustomerPanel.trustScore")}
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontWeight: 800,
-                  color: "#0f172a",
-                  fontVariantNumeric: "tabular-nums",
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: "0.95rem",
-                }}
-              >
-                {selectedCustomer.rating ? Number(selectedCustomer.rating).toFixed(1) : "5.0"} <span style={{ fontSize: "0.75rem", color: "#64748b", fontWeight: 600 }}>/ 5.0</span>
-              </Typography>
-            </Box>
-            <Box
-              sx={{
-                p: 1.5,
-                bgcolor: hasWallet ? "#f0fdf4" : "#f8fafc",
-                borderRadius: 2,
-                border: "1px solid",
-                borderColor: hasWallet ? "#bbf7d0" : "#e2e8f0",
-              }}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 0.5,
-                  fontWeight: 700,
-                  mb: 0.5,
-                  color: hasWallet ? "#15803d" : "#64748b",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  fontSize: "0.68rem",
-                }}
-              >
-                <AccountBalanceWalletIcon sx={{ fontSize: 13 }} /> {t("invoices.PosCheckoutPanel.clientWallet")}
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontWeight: 800,
-                  color: hasWallet ? "#16a34a" : "#64748b",
-                  fontVariantNumeric: "tabular-nums",
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: "0.95rem",
-                }}
-              >
-                Rs. {Number(selectedCustomer.deposit_balance || 0).toLocaleString()}
-              </Typography>
-            </Box>
-          </Box>
-
-          {/* Customer Invoices KPI Strip */}
-          <Box
-            sx={{
-              mx: 2,
-              mb: 2,
-              display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
-              gap: 1,
-            }}
-          >
-            <Box
-              sx={{
-                p: 1.25,
-                bgcolor: "#f8fafc",
-                borderRadius: 2,
-                border: "1px solid #e2e8f0",
-                textAlign: "center",
-              }}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "#64748b",
-                  fontWeight: 700,
-                  fontSize: "0.65rem",
-                  display: "block",
-                  textTransform: "uppercase",
-                  letterSpacing: 0.3,
-                }}
-              >
-                {t("nav.invoices")}
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontWeight: 800,
-                  color: "#0f172a",
-                  fontVariantNumeric: "tabular-nums",
-                  mt: 0.25,
-                }}
-              >
-                {loadingInvoices ? "…" : invoiceStats.total}
-              </Typography>
-            </Box>
-
-            <Box
-              sx={{
-                p: 1.25,
-                bgcolor: invoiceStats.active > 0 ? "#fffbeb" : "#f8fafc",
-                borderRadius: 2,
-                border: "1px solid",
-                borderColor: invoiceStats.active > 0 ? "#fde68a" : "#e2e8f0",
-                textAlign: "center",
-              }}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  color: invoiceStats.active > 0 ? "#b45309" : "#64748b",
-                  fontWeight: 700,
-                  fontSize: "0.65rem",
-                  display: "block",
-                  textTransform: "uppercase",
-                  letterSpacing: 0.3,
-                }}
-              >
-                {t("common.pending")}
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontWeight: 800,
-                  color: invoiceStats.active > 0 ? "#d97706" : "#64748b",
-                  fontVariantNumeric: "tabular-nums",
-                  mt: 0.25,
-                }}
-              >
-                {loadingInvoices ? "…" : invoiceStats.active}
-              </Typography>
-            </Box>
-
-            <Box
-              sx={{
-                p: 1.25,
-                bgcolor: invoiceStats.completed > 0 ? "#f0fdf4" : "#f8fafc",
-                borderRadius: 2,
-                border: "1px solid",
-                borderColor: invoiceStats.completed > 0 ? "#bbf7d0" : "#e2e8f0",
-                textAlign: "center",
-              }}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  color: invoiceStats.completed > 0 ? "#15803d" : "#64748b",
-                  fontWeight: 700,
-                  fontSize: "0.65rem",
-                  display: "block",
-                  textTransform: "uppercase",
-                  letterSpacing: 0.3,
-                }}
-              >
-                {t("invoices.completed")}
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontWeight: 800,
-                  color: invoiceStats.completed > 0 ? "#16a34a" : "#64748b",
-                  fontVariantNumeric: "tabular-nums",
-                  mt: 0.25,
-                }}
-              >
-                {loadingInvoices ? "…" : invoiceStats.completed}
-              </Typography>
-            </Box>
-          </Box>
-
-          {/* Warnings */}
-          {isBlacklisted && (
-            <Box
-              sx={{
-                mx: 2,
-                mb: 2,
-                px: 2,
-                py: 1.25,
-                bgcolor: "#fef2f2",
-                border: "1px solid #fca5a5",
-                borderRadius: 2,
-                display: "flex",
-                alignItems: "center",
-                gap: 1,
-              }}
-            >
-              <WarningAmberIcon sx={{ fontSize: 16, color: "error.main", flexShrink: 0 }} />
-              <Typography variant="caption" sx={{ color: "error.main", fontWeight: 700 }}>
-                {t("invoices.PosCustomerPanel.blacklistedDoNotProcessThis")}
-              </Typography>
-            </Box>
-          )}
-
-          {idInVault && (
-            <Box
-              sx={{
-                mx: 2,
-                mb: 2,
-                px: 2,
-                py: 1.25,
-                bgcolor: "#fffbeb",
-                border: "1px solid #fde047",
-                borderRadius: 2,
-                display: "flex",
-                alignItems: "center",
-                gap: 1,
-              }}
-            >
-              <LockIcon sx={{ fontSize: 14, color: "#b45309", flexShrink: 0 }} />
-              <Typography variant="caption" sx={{ color: "#b45309", fontWeight: 600 }}>
-                {t("invoices.PosCustomerPanel.physicalIdCurrentlyInThe")}
-              </Typography>
-            </Box>
-          )}
-
-          {/* On-behalf-of selector — only when this customer has a parent and/or workers */}
-          {relationshipOptions.length > 0 && onChangeOnBehalfOfCustomer && (
-            <Box
-              sx={{
-                mx: 2,
-                mb: 2,
-                px: 1.5,
-                py: 1.5,
-                bgcolor: onBehalfOfCustomer ? "#eef2ff" : "#f8fafc",
-                border: "1px solid",
-                borderColor: onBehalfOfCustomer ? "#c7d2fe" : "#e2e8f0",
-                borderRadius: 2,
-              }}
-            >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-                <AccountTreeIcon sx={{ fontSize: 16, color: "#4f46e5" }} />
-                <Typography variant="caption" sx={{ fontWeight: 800, color: "#0f172a", letterSpacing: 0.5, textTransform: "uppercase", fontSize: "0.65rem" }}>
-                  {t("invoices.PosCustomerPanel.rentalAttribution")}
-                </Typography>
-              </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
-                {t(
-                  relationshipOptions.some((o) => o.relation === "parent") && relationshipOptions.some((o) => o.relation === "worker")
-                    ? "invoices.PosCustomerPanel.linkedBoth"
-                    : relationshipOptions.some((o) => o.relation === "parent")
-                      ? "invoices.PosCustomerPanel.linkedParent"
-                      : "invoices.PosCustomerPanel.linkedWorker",
-                )}
-              </Typography>
-              <TextField
-                select
-                size="small"
-                fullWidth
-                value={onBehalfOfCustomer?.customer_id ?? ""}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (!v) {
-                    onChangeOnBehalfOfCustomer(null);
-                    return;
-                  }
-                  const chosen = relationshipOptions.find((o) => o.id === Number(v));
-                  onChangeOnBehalfOfCustomer(chosen ? chosen.data : null);
-                }}
-                slotProps={{
-                  input: { sx: { bgcolor: "white", borderRadius: 2 } },
-                }}
-              >
-                <MenuItem value="">
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <PersonIcon sx={{ fontSize: 16, color: "text.secondary" }} />
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                      {t("invoices.PosCustomerPanel.rentForSelf")}
-                    </Typography>
-                  </Box>
-                </MenuItem>
-                {relationshipOptions.map((opt) => (
-                  <MenuItem key={opt.id} value={opt.id}>
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%" }}>
-                      <AccountTreeIcon sx={{ fontSize: 16, color: opt.relation === "parent" ? "#7c3aed" : "#0ea5e9" }} />
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2 }} noWrap>
-                          {t("invoices.PosCustomerPanel.onBehalfOf", { label: opt.label })}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>
-                          {opt.subtitle}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </MenuItem>
-                ))}
-              </TextField>
-              {onBehalfOfCustomer && (
-                <Typography variant="caption" sx={{ display: "block", mt: 1, color: "#4f46e5", fontWeight: 700 }}>
-                  {t("invoices.PosCustomerPanel.invoiceWillBeAttributedTo")}
-                </Typography>
-              )}
-            </Box>
-          )}
-
-          {/* Customer Invoices History List */}
-          <Box
-            sx={{
-              mx: 2,
-              mb: 2,
-              border: "1px solid #e2e8f0",
-              borderRadius: 2,
-              overflow: "hidden",
-              bgcolor: "#ffffff",
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            <Box
-              sx={{
-                px: 1.5,
-                py: 1,
-                bgcolor: "#f8fafc",
-                borderBottom: "1px solid #e2e8f0",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                <ReceiptLongIcon sx={{ fontSize: 15, color: "#475569" }} />
-                <Typography variant="caption" sx={{ fontWeight: 800, color: "#0f172a", textTransform: "uppercase", letterSpacing: 0.5, fontSize: "0.68rem" }}>
-                  {t("invoices.PosCustomerPanel.invoiceHistory")}
-                </Typography>
-                <Chip
-                  size="small"
-                  label={pastInvoices.length}
-                  sx={{ height: 18, fontSize: "0.65rem", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}
-                />
-              </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.65rem" }}>
-                {t("invoices.PosCustomerPanel.clickForDetails")}
-              </Typography>
-            </Box>
-
-            <Box sx={{ maxHeight: 220, overflowY: "auto", p: 1, display: "flex", flexDirection: "column", gap: 1 }}>
-              {loadingInvoices && <SkeletonListRows rows={3} avatar={false} dense />}
-
-              {!loadingInvoices && pastInvoices.length === 0 && (
-                <Typography variant="caption" color="text.secondary" sx={{ p: 2, textAlign: "center", display: "block" }}>
-                  {t("invoices.PosCustomerPanel.noPreviousInvoicesForThis")}
-                </Typography>
-              )}
-
-              {!loadingInvoices &&
-                pastInvoices.map((inv: any) => {
-                  const isActive = inv.status === "Active";
-                  const invLines = inv.InvoiceLines || inv.lines || [];
-                  const invPayments = inv.Payments || inv.payments || [];
-                  const paid = invPayments.reduce((s: number, p: any) => s + Number(p.payment_amount || 0), 0);
-                  const bal = Math.max(0, Number(inv.total_amount || 0) - paid);
-                  const equipSummary = invLines
-                    .map((l: any) => l.Equipment?.equipment_name || t("invoices.PosCustomerPanel.asset"))
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .join(", ");
-                  const moreEquipCount = Math.max(0, invLines.length - 2);
-
-                  return (
-                    <Box
-                      key={inv.invoice_id}
-                      onClick={() => setSelectedPreviewInvoice(inv)}
-                      sx={{
-                        p: 1.25,
-                        borderRadius: 1.5,
-                        border: "1px solid",
-                        borderColor: isActive ? "#fed7aa" : "#e2e8f0",
-                        bgcolor: isActive ? "#fffaf5" : "#ffffff",
-                        cursor: "pointer",
-                        transition: "all 0.15s ease-in-out",
-                        "&:hover": {
-                          bgcolor: "#f1f5f9",
-                          borderColor: "#94a3b8",
-                          boxShadow: "0 2px 6px rgba(0,0,0,0.06)",
-                        },
-                      }}
-                    >
-                      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-                          <Typography variant="body2" sx={{ fontWeight: 800, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>
-                            INV-{inv.invoice_id}
-                          </Typography>
-                          <Chip
-                            size="small"
-                            label={t(invoiceStatusLabel(inv.status))}
-                            color={isActive ? "warning" : "success"}
-                            sx={{ height: 18, fontSize: "0.62rem", fontWeight: 700 }}
-                          />
-                        </Box>
-                        <Typography variant="caption" sx={{ fontVariantNumeric: "tabular-nums", fontWeight: 800, color: "#0f172a" }}>
-                          Rs. {Number(inv.total_amount || 0).toLocaleString()}
-                        </Typography>
-                      </Box>
-
-                      {equipSummary && (
-                        <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block", fontSize: "0.7rem", mb: 0.5 }}>
-                          {equipSummary}
-                          {moreEquipCount > 0 ? t("invoices.PosCustomerPanel.more", { moreEquipCount }) : ""}
-                        </Typography>
-                      )}
-
-                      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                          {relDate(inv.issued_date || inv.createdAt)}
-                        </Typography>
-                        {bal > 0 ? (
-                          <Typography variant="caption" sx={{ color: "#dc2626", fontWeight: 700, fontSize: "0.68rem", fontVariantNumeric: "tabular-nums" }}>
-                            {t("invoices.PosCustomerPanel.dueRs", { bal: bal.toLocaleString() })}
-                          </Typography>
-                        ) : (
-                          <Typography variant="caption" sx={{ color: "#16a34a", fontWeight: 600, fontSize: "0.65rem" }}>
-                            {t("orders.settled")}
-                          </Typography>
-                        )}
-                      </Box>
-                    </Box>
-                  );
-                })}
-            </Box>
-          </Box>
-        </Box>
-      ) : (
-        /* Empty state */
-        <Box
-          sx={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            border: "2px dashed #cbd5e1",
-            borderRadius: 2.5,
-            p: 3,
-            textAlign: "center",
-            gap: 1.5,
-            color: "#64748b",
-          }}
-        >
-          <Box
-            sx={{
-              width: 52,
-              height: 52,
-              borderRadius: "50%",
-              bgcolor: "#f1f5f9",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#94a3b8",
-              mb: 0.5,
-            }}
-          >
-            <PersonIcon sx={{ fontSize: 28 }} />
-          </Box>
-          <Typography variant="body2" sx={{ fontWeight: 800, color: "#1e293b" }}>
-            {t("invoices.PosCustomerPanel.noClientSelected")}
-          </Typography>
-          <Typography variant="caption" sx={{ color: "text.secondary", maxWidth: 220, lineHeight: 1.4 }}>
-            {t("invoices.PosCustomerPanel.scanNicPhoneOrSearch")}
-          </Typography>
-        </Box>
-      )}
 
       {/* Read-only mobile-friendly invoice details preview modal */}
       <ReadOnlyInvoiceModal

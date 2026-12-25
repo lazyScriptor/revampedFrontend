@@ -210,7 +210,6 @@ const searchBox = () => document.querySelector("[data-scan]") as HTMLInputElemen
 const addMachineFromCatalog = async () => {
   fireEvent.focus(searchBox());
   fireEvent.click(await screen.findByRole("group", { name: "Hammer Drill" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Done" }));
 };
 const addItem = async () => fireEvent.click(await screen.findByTestId("quick-pad-btn-4001"));
 const rentals = () => selectRentalLines(usePosCartStore.getState().lines);
@@ -230,7 +229,7 @@ describe("R4: one cart for machines and hardware", () => {
     expect(screen.getByTestId("cart-group-items").textContent).toContain("Rs. 100");
     expect(screen.getByTestId("mixed-row-rent").textContent).toContain("Rs. 1,500");
     expect(screen.getByTestId("mixed-row-items").textContent).toContain("Rs. 100");
-    expect(screen.getByTestId("checkout-total").textContent).toContain("Rs. 1,600");
+    expect(screen.getByTestId("checkout-total").textContent).toContain("1,600");
     expect(screen.queryByText(/Clear (hardware sales|rental items)/i)).toBeNull();
   });
 
@@ -315,12 +314,12 @@ describe("R4: mixed checkout", () => {
     await waitFor(() => expect(pay.value).toBe("100"));
     expect(screen.queryByRole("button", { name: /Sell & print/i })).toBeNull();
     expect(screen.queryByText(/Change due/i)).toBeNull();
-    expect(screen.getByRole("button", { name: /Dispatch & print/i })).toBeTruthy();
+    expect(screen.getByTestId("give-button").textContent).toContain("Give");
 
     // the cashier can change it (a deposit on top of the goods)
     fireEvent.change(pay, { target: { value: "600" } });
     expect(usePosCartStore.getState().fees.advance).toBe(600);
-    expect(screen.getByTestId("checkout-total").textContent).toContain("Rs. 1,600");
+    expect(screen.getByTestId("checkout-total").textContent).toContain("1,600");
   });
 
   it("posts items + sale_items with the Idempotency-Key, line tokens and one payment on fees", async () => {
@@ -332,8 +331,8 @@ describe("R4: mixed checkout", () => {
     fireEvent.change(await screen.findByLabelText("Items + deposit"), { target: { value: "600" } });
     const key = usePosCartStore.getState().idempotencyKey;
 
-    fireEvent.click(screen.getByRole("button", { name: /Dispatch & print/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /Confirm & Dispatch|Confirm Dispatch/i }));
+    fireEvent.click(screen.getByTestId("give-button"));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Give" }));
 
     await waitFor(() => expect(posApi.postSaleInvoice).toHaveBeenCalledTimes(1));
     const [body, usedKey] = posApi.postSaleInvoice.mock.calls[0];
@@ -358,8 +357,8 @@ describe("R4: mixed checkout", () => {
       status: 409,
       data: { code: "price_changed", data: { current_prices: [{ product_id: 4001, unit_id: null, requested_unit_price: 100, current_unit_price: 120 }] } },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Dispatch & print/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /Confirm & Dispatch|Confirm Dispatch/i }));
+    fireEvent.click(screen.getByTestId("give-button"));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Give" }));
 
     expect(await screen.findByText(/Prices updated/i)).toBeTruthy();
     expect(rentals()).toHaveLength(1); // nothing lost from the rental part
@@ -377,8 +376,8 @@ describe("R4: mixed checkout", () => {
       status: 409,
       data: { code: "out_of_stock", data: { code: "out_of_stock", product_id: 4001, warehouse_id: 1, available: 0, requested: 1 } },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Dispatch & print/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /Confirm & Dispatch|Confirm Dispatch/i }));
+    fireEvent.click(screen.getByTestId("give-button"));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Give" }));
     await waitFor(() => expect(sales()[0].out_of_stock).toBe(true));
     expect(rentals()).toHaveLength(1);
   });
@@ -386,8 +385,8 @@ describe("R4: mixed checkout", () => {
   it("422 walk-in opens the customer search", async () => {
     await setupMixed();
     posApi.postSaleInvoice.mockRejectedValueOnce({ status: 422, data: { message: "Choose a customer to rent equipment" } });
-    fireEvent.click(screen.getByRole("button", { name: /Dispatch & print/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /Confirm & Dispatch|Confirm Dispatch/i }));
+    fireEvent.click(screen.getByTestId("give-button"));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Give" }));
     expect(await screen.findByTestId("rent-needs-customer")).toBeTruthy();
     expect(rentals()).toHaveLength(1);
   });

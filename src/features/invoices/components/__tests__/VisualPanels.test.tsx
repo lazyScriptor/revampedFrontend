@@ -117,7 +117,7 @@ describe("Before/After Totals Proof on real MySQL bills", () => {
 describe("Kept document: picker, payload, 3D flip, and give back", () => {
   it("PosCheckoutPanel lets cashier choose NIC / Driving licence / Passport / Nothing kept and passes to payload", () => {
     const onDocChange = vi.fn();
-    const { rerender } = wrap(
+    wrap(
       <PosCheckoutPanel
         cartItems={[sampleCartItem]}
         selectedCustomer={realBills.rentalOwingNic.Customer}
@@ -132,36 +132,16 @@ describe("Kept document: picker, payload, 3D flip, and give back", () => {
       />,
     );
 
-    expect(screen.getByTestId("doc-tile-nic")).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByTestId("doc-tile-nic")).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByTestId("doc-tile-driving_licence"));
     expect(onDocChange).toHaveBeenCalledWith("driving_licence");
 
     fireEvent.click(screen.getByTestId("doc-tile-passport"));
     expect(onDocChange).toHaveBeenCalledWith("passport");
 
-    fireEvent.click(screen.getByTestId("doc-tile-none"));
+    // tapping the chosen one again means nothing is kept
+    fireEvent.click(screen.getByTestId("doc-tile-nic"));
     expect(onDocChange).toHaveBeenCalledWith(null);
-
-    // Preview card reflects "nothing kept"
-    rerender(
-      <QueryClientProvider client={new QueryClient()}>
-        <ThemeProvider theme={createAppTheme()}>
-          <PosCheckoutPanel
-            cartItems={[sampleCartItem]}
-            selectedCustomer={realBills.rentalOwingNic.Customer}
-            fees={{ transport: 500, discount: 0, advance: 1000 }}
-            setFees={vi.fn()}
-            isCollapsed={false}
-            onToggleCollapse={vi.fn()}
-            onConfirmDispatch={vi.fn()}
-            isSubmitting={false}
-            heldDocumentType={null}
-            onHeldDocumentTypeChange={onDocChange}
-          />
-        </ThemeProvider>
-      </QueryClientProvider>,
-    );
-    expect(screen.getByTestId("held-document-card")).toHaveAttribute("data-state", "none");
 
     // Mixed payload carries held_document_type cleanly
     const mixedPayload = buildMixedInvoicePayload({

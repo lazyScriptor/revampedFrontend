@@ -53,7 +53,6 @@ function Harness() {
   return <PosLedgerPanel cartItems={cart} setCartItems={setCart} showToast={showToast} />;
 }
 
-const open = () => fireEvent.focus(screen.getByRole("textbox"));
 const card = (name: string) => screen.getByRole("group", { name });
 
 beforeEach(() => {
@@ -63,18 +62,14 @@ beforeEach(() => {
 });
 
 describe("PosLedgerPanel equipment catalog", () => {
-  it("opens the catalog on focus and closes it with Done", () => {
+  it("shows the machine pictures straight away, with nothing to open or close", () => {
     render(<Harness />);
-    expect(screen.queryByText("Hammer Drill")).not.toBeInTheDocument();
-    open();
-    expect(screen.getByText("Hammer Drill")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(card("Hammer Drill")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
   });
 
   it("adds a machine to the order with its number and photo data", () => {
     render(<Harness />);
-    open();
     fireEvent.click(card("Hammer Drill"));
     expect(latestCart).toHaveLength(1);
     expect(latestCart[0]).toMatchObject({ equipment_id: 1, serial_number: "EQ-0001", borrow_quantity: 1, locked_base_price: 1500 });
@@ -82,30 +77,44 @@ describe("PosLedgerPanel equipment catalog", () => {
 
   it("steps a bulk machine up and down, removing the line at zero", () => {
     render(<Harness />);
-    open();
     fireEvent.click(card("Hammer Drill"));
-    fireEvent.click(screen.getByRole("button", { name: "One more" }));
+    fireEvent.click(screen.getByRole("button", { name: "Qty +" }));
     expect(latestCart[0].borrow_quantity).toBe(2);
-    fireEvent.click(screen.getByRole("button", { name: "One less" }));
+    fireEvent.click(screen.getByRole("button", { name: "Qty −" }));
     expect(latestCart[0].borrow_quantity).toBe(1);
-    fireEvent.click(screen.getByRole("button", { name: "One less" })); // bin
+    fireEvent.click(screen.getByRole("button", { name: "Qty −" })); // zero removes the line
     expect(latestCart).toHaveLength(0);
   });
 
   it("warns at the stock limit instead of exceeding it", () => {
     catalogState = state([machine({ available_qty: 1 })]);
     render(<Harness />);
-    open();
     fireEvent.click(card("Hammer Drill"));
-    fireEvent.click(screen.getByRole("button", { name: "One more" }));
+    fireEvent.click(card("Hammer Drill"));
     expect(latestCart[0].borrow_quantity).toBe(1);
     expect(showToast).toHaveBeenCalledWith(expect.stringContaining("Max stock"), "warning");
+    expect(screen.getByRole("button", { name: "Qty +" })).toBeDisabled();
+  });
+
+  it("days − + move the return date; a new line has no return date until one is added", () => {
+    render(<Harness />);
+    fireEvent.click(card("Hammer Drill"));
+    const line = screen.getByTestId("rental-line");
+    expect(line).toHaveTextContent("No return date");
+    expect(latestCart[0].track_overdue).toBe(false);
+    fireEvent.click(within(line).getByRole("button", { name: "Add a return date" }));
+    expect(latestCart[0].track_overdue).toBe(true);
+    const tomorrow = latestCart[0].expected_return_date;
+    fireEvent.click(screen.getByRole("button", { name: "days +" }));
+    expect(latestCart[0].expected_return_date > tomorrow).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "days −" }));
+    expect(latestCart[0].expected_return_date).toBe(tomorrow);
+    expect(screen.getByRole("button", { name: "days −" })).toBeDisabled();
   });
 
   it("refuses to add a serialized machine twice", () => {
     catalogState = state([machine({ is_bulk_item: false })]);
     render(<Harness />);
-    open();
     fireEvent.click(card("Hammer Drill"));
     fireEvent.click(card("Hammer Drill"));
     expect(latestCart).toHaveLength(1);
@@ -115,7 +124,6 @@ describe("PosLedgerPanel equipment catalog", () => {
   it("refuses an out-of-stock machine", () => {
     catalogState = state([machine({ available_qty: 0 })]);
     render(<Harness />);
-    open();
     fireEvent.click(card("Hammer Drill"));
     expect(latestCart).toHaveLength(0);
     expect(showToast).toHaveBeenCalledWith("This item is currently out of stock!", "error");
@@ -159,11 +167,7 @@ describe("PosLedgerPanel equipment catalog", () => {
 
   it("shows the equipment number on the order line", () => {
     render(<Harness />);
-    open();
     fireEvent.click(card("Hammer Drill"));
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    const badges = screen.getAllByTestId("equipment-number");
-    expect(badges.some((b) => b.textContent?.includes("EQ-0001"))).toBe(true);
-    expect(within(document.body).getByText("2 items in order".replace("2", "1").replace("items", "item"))).toBeInTheDocument();
+    expect(within(screen.getByTestId("rental-line")).getByTestId("equipment-number")).toHaveTextContent("EQ-0001");
   });
 });

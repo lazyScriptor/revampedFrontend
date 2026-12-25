@@ -174,7 +174,6 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
 
     // Click size chip -> adds item to sale cart with contractor price
     fireEvent.click(screen.getByTestId("size-chip-1006"));
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     const sales = selectSaleLines(usePosCartStore.getState().lines);
     expect(sales).toHaveLength(1);
     expect(sales[0]).toMatchObject({ product_id: 1006, unit_price: 140, price_source: "contractor", qty: 1 });
