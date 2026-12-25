@@ -1,15 +1,17 @@
 import React from "react";
-import { Box, Chip, Stack, Tooltip, Typography } from "@mui/material";
-import dayjs from "dayjs";
+import { Box, Tooltip, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import type { OpenInvoiceRow, OpenInvoicesView } from "@/features/dashboard/types";
 import { WhatsAppButton } from "@/features/whatsapp/components/WhatsAppButton";
 import { suggestedTemplateForOpenInvoice } from "@/features/whatsapp/lib/whatsapp";
 import { LastCallLine } from "@/features/collections/components/LastCallLine";
 import { RowCallControls } from "@/features/collections/components/RowCallControls";
-import { dashboardTokens as dt, dashboardTones } from "../../_tokens";
-import { PaymentReturnIcons } from "./PaymentReturnIcons";
 import { useDashboardMoney } from "@/features/accounting/utils/currency";
+import { Icon, LetterFace, MachinePicture } from "@/components/ui/pictures";
+import { useDates } from "../../components/useDates";
+import { ROW, ROW_ACTIONS } from "../../components/rows";
+import { C, nums } from "../../components/look";
+import { PaymentReturnIcons } from "./PaymentReturnIcons";
 
 interface OpenInvoiceRowProps {
   row: OpenInvoiceRow;
@@ -17,44 +19,27 @@ interface OpenInvoiceRowProps {
   onRowClick: (invoiceId: number) => void;
 }
 
-const formatItemsOutSummary = (
-  items: { name: string; qty: number }[],
-  moreLabel: (n: number) => string,
-) => {
+const formatItemsOutSummary = (items: { name: string; qty: number }[], moreLabel: (n: number) => string) => {
   if (!items || items.length === 0) return "";
   const shown = items.slice(0, 2).map((it) => `${it.name} × ${it.qty}`);
   const extra = items.length - 2;
   return extra > 0 ? `${shown.join(", ")} ${moreLabel(extra)}` : shown.join(", ");
 };
 
-export const OpenInvoiceRowItem: React.FC<OpenInvoiceRowProps> = ({
-  row,
-  view,
-  onRowClick,
-}) => {
+export const OpenInvoiceRowItem: React.FC<OpenInvoiceRowProps> = ({ row, view, onRowClick }) => {
   const { t } = useTranslation();
   const money = useDashboardMoney();
+  const { format } = useDates();
   const isHighRisk = row.is_unpaid && row.has_items_out;
   const isOverdue = row.days_overdue > 0;
   const hasPhone = Boolean(row.customer.phone_number);
+  const name = row.customer.name || t("invoices.ReadOnlyInvoiceModal.customer", "Customer");
 
-  const templateKey = suggestedTemplateForOpenInvoice({
-    hasItemsOut: row.has_items_out,
-    daysOverdue: row.days_overdue,
-    isUnpaid: row.is_unpaid,
-  });
+  const templateKey = suggestedTemplateForOpenInvoice({ hasItemsOut: row.has_items_out, daysOverdue: row.days_overdue, isUnpaid: row.is_unpaid });
+  const itemsSummary = formatItemsOutSummary(row.items_out, (n) => t("dashboard.openInvoices.moreItems", { count: n, defaultValue: `+${n} more` }));
 
-  const borderTone =
-    view === "returns"
-      ? isOverdue
-        ? dashboardTones.danger.strong
-        : dashboardTones.warning.strong
-      : isHighRisk
-        ? dashboardTones.danger.strong
-        : dashboardTones.warning.strong;
-
-  const itemsSummary = formatItemsOutSummary(row.items_out, (n) =>
-    t("dashboard.openInvoices.moreItems", { count: n, defaultValue: `+${n} more` }),
+  const whatsApp = (disabled?: boolean) => (
+    <WhatsAppButton variant="icon" size="small" invoiceId={row.invoice_id} templateKey={templateKey} disabled={disabled} />
   );
 
   return (
@@ -63,223 +48,82 @@ export const OpenInvoiceRowItem: React.FC<OpenInvoiceRowProps> = ({
       tabIndex={0}
       onClick={() => onRowClick(row.invoice_id)}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();
           onRowClick(row.invoice_id);
         }
       }}
-      sx={{
-        display: "flex",
-        flexDirection: { xs: "column", sm: "row" },
-        alignItems: { xs: "stretch", sm: "center" },
-        justifyContent: "space-between",
-        gap: 1,
-        px: 1.25,
-        py: 1,
-        mb: 0.75,
-        borderRadius: dt.radius.md,
-        border: "1px solid",
-        borderColor: isHighRisk || isOverdue ? `${dashboardTones.danger.strong}33` : "divider",
-        borderLeft: `3px solid ${borderTone}`,
-        bgcolor: "background.paper",
-        cursor: "pointer",
-        transition: dt.motion.fast,
-        "&:hover": {
-          bgcolor: "action.hover",
-          borderColor: borderTone,
-        },
-      }}
+      sx={{ ...ROW, cursor: "pointer", "&:hover": { bgcolor: "action.hover" }, "&:focus-visible": { outline: "3px solid", outlineColor: "text.primary" } }}
     >
-      {/* Left: Customer, invoice chip, and context line */}
-      <Stack spacing={0.35} sx={{ minWidth: 0, flex: 1 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.65, flexWrap: "wrap", minWidth: 0 }}>
-          <Chip
-            size="small"
-            label={`INV-${row.invoice_id}`}
-            sx={{
-              height: 19,
-              fontSize: "0.65rem",
-              fontWeight: 800,
-              fontFamily: "'JetBrains Mono', monospace",
-              fontVariantNumeric: "tabular-nums",
-              bgcolor: dashboardTones.slate.soft,
-              color: dashboardTones.slate.on,
-            }}
-          />
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: 700,
-              color: "text.primary",
-              fontSize: "0.8rem",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              minWidth: 0,
-            }}
-          >
-            {row.customer.name || t("invoices.ReadOnlyInvoiceModal.customer", "Customer")}
-          </Typography>
+      <LetterFace name={name} seed={row.customer.customer_id} size={40} />
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+          <Typography noWrap sx={{ fontWeight: 800, fontSize: 14, minWidth: 0 }}>{name}</Typography>
+          <Typography component="span" sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", ...nums }}>{`INV-${row.invoice_id}`}</Typography>
           {isHighRisk && (
-            <Chip
-              size="small"
-              label={t("dashboard.openInvoices.owesAndOut", "Owes + items out")}
-              sx={{
-                height: 18,
-                fontSize: "0.62rem",
-                fontWeight: 800,
-                bgcolor: dashboardTones.danger.soft,
-                color: dashboardTones.danger.on,
-              }}
-            />
+            <Box component="span" sx={{ fontSize: 12, fontWeight: 800, color: C.out, bgcolor: C.outSoft, borderRadius: "6px", px: "6px" }}>
+              {t("dashboard.openInvoices.owesAndOut", "Owes + items out")}
+            </Box>
           )}
         </Box>
 
         {view === "money" ? (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-                fontSize: "0.7rem",
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {t("dashboard.openInvoices.daysAge", {
-                count: row.age_days,
-                defaultValue: `${row.age_days} days`,
-              })}
+          <Box sx={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <Typography sx={{ fontSize: 13, color: "text.secondary", ...nums }}>
+              {t("dashboard.openInvoices.daysAge", { count: row.age_days, defaultValue: `${row.age_days} days` })}
               {row.customer.phone_number ? ` · ${row.customer.phone_number}` : ""}
             </Typography>
             {row.accrued_charges > 0 && (
-              <Typography
-                variant="caption"
-                sx={{
-                  color: dashboardTones.warning.strong,
-                  fontWeight: 700,
-                  fontSize: "0.68rem",
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {t("dashboard.openInvoices.chargesSoFar", {
-                  amount: money.full(row.accrued_charges),
-                  defaultValue: `+ ${money.full(row.accrued_charges)} charges so far`,
-                })}
+              <Typography sx={{ fontSize: 13, fontWeight: 700, color: C.warn, ...nums }}>
+                {t("dashboard.openInvoices.chargesSoFar", { amount: money.full(row.accrued_charges), defaultValue: `+ ${money.full(row.accrued_charges)} charges so far` })}
               </Typography>
             )}
           </Box>
         ) : (
-          <Stack spacing={0.2}>
+          <>
             {itemsSummary && (
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "text.secondary",
-                  fontSize: "0.72rem",
-                  fontWeight: 500,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-              >
-                {itemsSummary}
-              </Typography>
+              <Box sx={{ display: "flex", alignItems: "center", gap: "4px", minWidth: 0, my: "2px" }}>
+                {row.items_out.slice(0, 2).map((it) => (
+                  <MachinePicture key={it.name} name={it.name} size={24} />
+                ))}
+                <Typography noWrap sx={{ fontSize: 13, fontWeight: 600, minWidth: 0 }}>{itemsSummary}</Typography>
+              </Box>
             )}
-            <Typography
-              variant="caption"
-              sx={{
-                fontSize: "0.68rem",
-                fontWeight: isOverdue ? 800 : 500,
-                color: isOverdue ? dashboardTones.danger.strong : "text.secondary",
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {row.open_ended
-                ? t("dashboard.openInvoices.openEnded", "Open-ended")
-                : isOverdue
-                ? t("dashboard.openInvoices.daysOverdueLabel", {
-                    count: row.days_overdue,
-                    defaultValue: `${row.days_overdue} days overdue`,
-                  })
-                : row.earliest_due_date
-                  ? t("dashboard.openInvoices.dueDateLabel", {
-                      date: dayjs(row.earliest_due_date).format("D MMM"),
-                      defaultValue: `due ${dayjs(row.earliest_due_date).format("D MMM")}`,
-                    })
-                  : t("dashboard.openInvoices.openEnded", "Open-ended")}
-            </Typography>
-          </Stack>
+            <Box sx={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <Tooltip title={t("dashboard.simple.sinceBill")}>
+                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: 13, fontWeight: 700, ...nums }}>
+                  <Icon name="clock" size={14} />
+                  {t("dashboard.simple.daysOld", { count: row.age_days })}
+                </Box>
+              </Tooltip>
+              <Typography component="span" sx={{ fontSize: 13, fontWeight: isOverdue ? 800 : 500, color: isOverdue ? C.out : "text.secondary", ...nums }}>
+                {row.open_ended
+                  ? t("dashboard.openInvoices.openEnded", "Open-ended")
+                  : isOverdue
+                    ? t("dashboard.openInvoices.daysOverdueLabel", { count: row.days_overdue, defaultValue: `${row.days_overdue} days overdue` })
+                    : row.earliest_due_date
+                      ? t("dashboard.openInvoices.dueDateLabel", { date: format(row.earliest_due_date), defaultValue: `due ${format(row.earliest_due_date)}` })
+                      : t("dashboard.openInvoices.openEnded", "Open-ended")}
+              </Typography>
+            </Box>
+          </>
         )}
-        {/* Last call line */}
         <LastCallLine lastCall={row.last_call} />
-      </Stack>
+      </Box>
 
-      {/* Right: Amount / Status icons / Action buttons */}
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: { xs: "space-between", sm: "flex-end" },
-          gap: 0.75,
-          flexShrink: 0,
-        }}
-      >
+      <Box sx={ROW_ACTIONS} onClick={(e) => e.stopPropagation()}>
         {view === "money" && (
-          <Typography
-            variant="body2"
-            sx={{
-              fontWeight: 800,
-              color: dashboardTones.danger.strong,
-              fontFamily: "'JetBrains Mono', monospace",
-              fontVariantNumeric: "tabular-nums",
-              fontSize: "0.8rem",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {money.full(row.owed)}
-          </Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: 15, color: C.out, whiteSpace: "nowrap", mr: "auto", ...nums }}>{money.full(row.owed)}</Typography>
         )}
-
-        <PaymentReturnIcons
-          isUnpaid={row.is_unpaid}
-          hasItemsOut={row.has_items_out}
-          unitsOut={row.units_out}
-          owed={row.owed}
-        />
-
-        <Box
-          onClick={(e) => e.stopPropagation()}
-          sx={{ display: "inline-flex", alignItems: "center", gap: 0.25 }}
-        >
-          {hasPhone ? (
-            <WhatsAppButton
-              variant="icon"
-              size="small"
-              invoiceId={row.invoice_id}
-              templateKey={templateKey}
-            />
-          ) : (
-            <Tooltip title={t("dashboard.openInvoices.noPhoneTooltip", "No phone number on file")}>
-              <span>
-                <WhatsAppButton
-                  variant="icon"
-                  size="small"
-                  invoiceId={row.invoice_id}
-                  templateKey={templateKey}
-                  disabled
-                />
-              </span>
-            </Tooltip>
-          )}
-
-          <RowCallControls
-            customerId={row.customer.customer_id}
-            customerName={row.customer.name || t("invoices.ReadOnlyInvoiceModal.customer", "Customer")}
-            phone={row.customer.phone_number}
-            invoiceIds={[row.invoice_id]}
-            lastCall={row.last_call}
-          />
-        </Box>
+        <PaymentReturnIcons isUnpaid={row.is_unpaid} hasItemsOut={row.has_items_out} unitsOut={row.units_out} owed={row.owed} />
+        {hasPhone ? (
+          whatsApp()
+        ) : (
+          <Tooltip title={t("dashboard.openInvoices.noPhoneTooltip", "No phone number on file")}>
+            <span>{whatsApp(true)}</span>
+          </Tooltip>
+        )}
+        <RowCallControls customerId={row.customer.customer_id} customerName={name} phone={row.customer.phone_number} invoiceIds={[row.invoice_id]} lastCall={row.last_call} />
       </Box>
     </Box>
   );

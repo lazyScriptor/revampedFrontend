@@ -4,7 +4,7 @@ import MonetizationOnOutlinedIcon from "@mui/icons-material/MonetizationOnOutlin
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import { useTranslation } from "react-i18next";
 import { useDashboardMoney } from "@/features/accounting/utils/currency";
-import { dashboardTones } from "../../_tokens";
+import { C } from "../../components/look";
 
 interface PaymentReturnIconsProps {
   isUnpaid: boolean;
@@ -46,12 +46,12 @@ export const PaymentReturnIcons: React.FC<PaymentReturnIconsProps> = ({
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            width: 24,
-            height: 24,
+            width: 28,
+            height: 28,
             borderRadius: "6px",
-            bgcolor: isUnpaid ? dashboardTones.danger.soft : dashboardTones.accent.soft,
-            color: isUnpaid ? dashboardTones.danger.on : dashboardTones.accent.on,
-            border: `1px solid ${isUnpaid ? dashboardTones.danger.strong : dashboardTones.accent.strong}33`,
+            bgcolor: isUnpaid ? C.outSoft : C.inSoft,
+            color: isUnpaid ? C.out : C.in,
+            border: `1px solid ${isUnpaid ? C.out : C.in}33`,
           }}
         >
           <MonetizationOnOutlinedIcon sx={{ fontSize: 15 }} />
@@ -67,13 +67,13 @@ export const PaymentReturnIcons: React.FC<PaymentReturnIconsProps> = ({
             alignItems: "center",
             justifyContent: "center",
             gap: 0.35,
-            minWidth: 24,
-            height: 24,
+            minWidth: 28,
+            height: 28,
             px: hasItemsOut ? 0.65 : 0,
             borderRadius: "6px",
-            bgcolor: hasItemsOut ? dashboardTones.warning.soft : dashboardTones.accent.soft,
-            color: hasItemsOut ? dashboardTones.warning.on : dashboardTones.accent.on,
-            border: `1px solid ${hasItemsOut ? dashboardTones.warning.strong : dashboardTones.accent.strong}33`,
+            bgcolor: hasItemsOut ? C.warnSoft : C.inSoft,
+            color: hasItemsOut ? C.warn : C.in,
+            border: `1px solid ${hasItemsOut ? C.warn : C.in}33`,
           }}
         >
           <Inventory2OutlinedIcon sx={{ fontSize: 14 }} />

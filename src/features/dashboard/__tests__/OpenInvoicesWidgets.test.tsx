@@ -147,10 +147,10 @@ describe("OpenInvoicesWidgets", () => {
     vi.mocked(dashboardApi.fetchOpenInvoices).mockResolvedValue(emptyData);
 
     renderWithQuery(<OpenMoneyWidget />);
-    expect(await screen.findByText(/Nothing owed older than 1 week/i)).toBeTruthy();
+    expect(await screen.findByText(/Nothing owed/i)).toBeTruthy();
 
     renderWithQuery(<OpenReturnsWidget />);
-    expect(await screen.findByText(/All equipment is back/i)).toBeTruthy();
+    expect(await screen.findByText(/All back/i)).toBeTruthy();
   });
 
   it("renders rows with both payment & return status icons and updates query when filter chip or aging bar is clicked", async () => {

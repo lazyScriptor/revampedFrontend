@@ -1,8 +1,7 @@
 import React from "react";
-import { Box, Chip, Switch, FormControlLabel, Typography } from "@mui/material";
+import { Box, ButtonBase, Switch, FormControlLabel, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import type { OpenInvoiceAgeDays } from "@/features/dashboard/types";
-import { dashboardTones } from "../../_tokens";
 
 interface AgeFilterChipsProps {
   value: OpenInvoiceAgeDays;
@@ -30,92 +29,45 @@ export const AgeFilterChips: React.FC<AgeFilterChipsProps> = ({
   const { t } = useTranslation();
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 0.75,
-        px: { xs: 1.5, sm: 2 },
-        py: 0.85,
-        borderBottom: "1px solid",
-        borderColor: "divider",
-        flexShrink: 0,
-        overflowX: "auto",
-        flexWrap: { xs: "nowrap", sm: "wrap" },
-        "&::-webkit-scrollbar": { display: "none" },
-        scrollbarWidth: "none",
-      }}
-    >
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          gap: 0.6,
-          flexWrap: { xs: "nowrap", sm: "wrap" },
-          flexShrink: 0,
-        }}
-      >
-        {AGE_OPTIONS.map((opt) => {
-          const active = value === opt.days;
-          return (
-            <Chip
-              key={opt.days}
-              size="small"
-              clickable
-              label={t(opt.key, opt.fallback)}
-              onClick={() => onChange(opt.days)}
-              aria-pressed={active}
-              sx={{
-                flexShrink: 0,
-                height: 24,
-                fontSize: "0.7rem",
-                fontWeight: active ? 800 : 600,
-                fontVariantNumeric: "tabular-nums",
-                bgcolor: active ? dashboardTones.primary.soft : "action.hover",
-                color: active ? dashboardTones.primary.on : "text.secondary",
-                border: "1px solid",
-                borderColor: active ? `${dashboardTones.primary.strong}66` : "divider",
-                "&:hover": {
-                  bgcolor: active ? dashboardTones.primary.soft : "action.selected",
-                },
-              }}
-            />
-          );
-        })}
-      </Box>
+    <Box sx={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" }, p: "3px" }}>
+      {AGE_OPTIONS.map((opt) => {
+        const active = value === opt.days;
+        return (
+          <ButtonBase
+            key={opt.days}
+            onClick={() => onChange(opt.days)}
+            aria-pressed={active}
+            sx={{
+              flexShrink: 0,
+              minHeight: 44,
+              px: "10px",
+              borderRadius: "10px",
+              fontSize: 13,
+              fontWeight: 700,
+              fontVariantNumeric: "tabular-nums",
+              bgcolor: active ? "secondary.main" : "surface.muted",
+              color: active ? "secondary.contrastText" : "text.secondary",
+              "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary" },
+            }}
+          >
+            {t(opt.key, opt.fallback)}
+          </ButtonBase>
+        );
+      })}
 
       {showOnlyOverdueToggle && onOnlyOverdueChange && (
         <FormControlLabel
-          sx={{
-            m: 0,
-            flexShrink: 0,
-            ml: "auto",
-            gap: 0.5,
-          }}
+          sx={{ m: 0, ml: "auto", flexShrink: 0, minHeight: 44 }}
           control={
             <Switch
-              size="small"
-              color="warning"
+              color="error"
               checked={onlyOverdue}
               onChange={(e) => onOnlyOverdueChange(e.target.checked)}
-              slotProps={{
-                input: {
-                  "aria-label": t("dashboard.openInvoices.onlyOverdue", "Only overdue"),
-                },
-              }}
+              slotProps={{ input: { "aria-label": t("dashboard.openInvoices.onlyOverdue", "Only overdue") } }}
             />
           }
           label={
-            <Typography
-              variant="caption"
-              sx={{
-                fontWeight: 700,
-                fontSize: "0.7rem",
-                color: onlyOverdue ? dashboardTones.danger.strong : "text.secondary",
-                whiteSpace: "nowrap",
-              }}
-            >
+            <Typography sx={{ fontWeight: 700, fontSize: 13, whiteSpace: "nowrap", color: onlyOverdue ? "#B91C1C" : "text.secondary" }}>
               {t("dashboard.openInvoices.onlyOverdue", "Only overdue")}
             </Typography>
           }

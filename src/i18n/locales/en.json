@@ -407,7 +407,9 @@
             "move": "Drag to move",
             "daysOld_one": "{{count}} day",
             "daysOld_other": "{{count}} days",
-            "sinceBill": "Since the bill date"
+            "sinceBill": "Since the bill date",
+            "noneLate": "Nothing late",
+            "noneHere": "Nothing here"
         }
     },
     "equipment": {

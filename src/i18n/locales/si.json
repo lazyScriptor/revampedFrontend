@@ -407,7 +407,9 @@
             "move": "ගෙන යන්න",
             "daysOld_one": "දින {{count}}",
             "daysOld_other": "දින {{count}}",
-            "sinceBill": "බිල් කළ දින සිට"
+            "sinceBill": "බිල් කළ දින සිට",
+            "noneLate": "ප්‍රමාද නැත",
+            "noneHere": "මෙහි කිසිවක් නැත"
         }
     },
     "equipment": {
