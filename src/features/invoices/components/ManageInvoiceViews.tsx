@@ -1,89 +1,41 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { prefetchInvoiceDetails } from "../hooks/useInvoiceHooks";
-import {
-  Box,
-  Typography,
-  TextField,
-  CircularProgress,
-  Divider,
-  Chip,
-  Button,
-  InputAdornment,
-  IconButton,
-  Tooltip,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import SearchIcon from "@mui/icons-material/Search";
-import SecurityIcon from "@mui/icons-material/Security";
-import AssignmentReturnedIcon from "@mui/icons-material/AssignmentReturned";
-import HistoryIcon from "@mui/icons-material/History";
-import LocalShippingIcon from "@mui/icons-material/LocalShipping";
-import SubdirectoryArrowRightIcon from "@mui/icons-material/SubdirectoryArrowRight";
-import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
-import PaymentIcon from "@mui/icons-material/Payment";
-import EditIcon from "@mui/icons-material/Edit";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import { Accordion, AccordionDetails, AccordionSummary, Box, Button, ButtonBase, Chip, CircularProgress, InputBase, Typography } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
-import DescriptionIcon from "@mui/icons-material/Description";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import PrintIcon from "@mui/icons-material/Print";
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import AssignmentReturnedOutlinedIcon from "@mui/icons-material/AssignmentReturnedOutlined";
-import HourglassTopOutlinedIcon from "@mui/icons-material/HourglassTopOutlined";
-import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
-import EventAvailableOutlinedIcon from "@mui/icons-material/EventAvailableOutlined";
-import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
-import { ReceiptPrintDialog } from "./ReceiptPrintDialog";
-import { LedgerTable } from "./LedgerTable";
-import { WhatsAppButton } from "@/features/whatsapp/components/WhatsAppButton";
-import { suggestedTemplate } from "@/features/whatsapp/lib/whatsapp";
-import { DeleteInvoiceDialog } from "./DeleteInvoiceDialog";
-import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
-import { InvoicePrintHistoryDialog } from "./InvoicePrintHistoryDialog";
-import { Can } from "@/components/auth/Can";
-import {
-  useInvoiceSearch,
-  useInvoiceList,
-  useAddPayment,
-  useToggleVault,
-  useUpdateFees,
-} from "../hooks/useInvoiceHooks";
+import { useTranslation } from "react-i18next";
+import { BigAction, Icon, LetterFace } from "@/components/ui/pictures";
+import { prefetchInvoiceDetails, useInvoiceList, useInvoiceSearch, useToggleVault } from "../hooks/useInvoiceHooks";
 import { formatDateTime, formatDisplayDate } from "@/lib/dates";
 import { useInvoiceReviews } from "@/features/reviews/hooks/useInvoiceReviews";
 import { ReviewThread } from "@/features/reviews/components/ReviewThread";
 import { ReviewComposer } from "@/features/reviews/components/ReviewComposer";
-import { useTranslation } from "react-i18next";
-import { summariseInvoice, type LineToday } from "../lib/lineCost";
-import { iterationsFor, lastBackAt } from "../lib/lineTimes";
-import { invoiceStatusColor, invoiceStatusLabel } from "../lib/invoiceStatus";
+import { summariseInvoice } from "../lib/lineCost";
+import { iterationsFor, lastBackAt, returnTracesOf } from "../lib/lineTimes";
+import { invoiceTotals } from "../lib/invoiceTotals";
+import { billStatus } from "../lib/billStatus";
 import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { normalizeSaleLines } from "@/features/retail/api/pos.api";
-import { ItemsSoldSection } from "./ItemsSoldSection";
+import { BillStatusBoxes, NARROW } from "./BillStatusBoxes";
+import { GiveBackDocDialog } from "./GiveBackDocDialog";
+import { Goods, Machines } from "./billWindow/BillLines";
+import { linesOf } from "./billWindow/model";
+import { Meta, rs } from "./billWindow/parts";
+import { PickTile, focusRing } from "./newBill/shared";
 
-const scroll = {
-  "&::-webkit-scrollbar": { width: "5px" },
-  "&::-webkit-scrollbar-track": { background: "transparent" },
-  "&::-webkit-scrollbar-thumb": { background: "#cbd5e1", borderRadius: "10px" },
-};
+const customerName = (inv: any) =>
+  inv.Customer?.company_name || `${inv.Customer?.first_name || ""} ${inv.Customer?.last_name || ""}`.trim();
 
-const StatusDot = ({ color }: { color: string }) => (
-  <Box
-    sx={{
-      width: 8,
-      height: 8,
-      borderRadius: "50%",
-      bgcolor: color,
-      boxShadow: `0 0 6px 2px ${color}60`,
-      flexShrink: 0,
-    }}
-  />
-);
+/** Goods on the bill: a basket and how many; the words are in the tooltip. */
+function SoldMark({ kind, count }: { kind: string; count: number }) {
+  const { t } = useTranslation();
+  const words = [t(kind === "sale" ? "invoices.sale.saleChip" : "invoices.sale.mixedChip"), count > 0 ? t("invoices.sale.itemsSoldCount", { count }) : ""].filter(Boolean).join(" · ");
+  return (
+    <Box role="img" aria-label={words} title={words} data-testid="items-sold-count" sx={{ display: "flex", alignItems: "center", gap: "3px", fontSize: 13, fontWeight: 700, color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
+      <Icon name="basket" size={15} />
+      {count > 0 && count}
+    </Box>
+  );
+}
 
 // ============================================================================
 // PANE 1: INVOICE ROSTER (search + status filter + live list)
@@ -96,7 +48,6 @@ export function ManageSearchPanel({
   selectedInvoiceId?: number | null;
 }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const retailEnabled = useRetailEnabled();
   const dayWords = { today: t("time.today"), yesterday: t("time.yesterday") };
   const [searchInput, setSearchInput] = useState("");
@@ -141,99 +92,48 @@ export function ManageSearchPanel({
         ? counts.active
         : counts.completed;
 
-  const borderColor = (inv: any) => {
-    if (inv.invoice_id === selectedInvoiceId) return "#2563eb";
-    return inv.status === "Completed" ? "#10b981" : inv.status === "PendingPayment" ? "#0ea5e9" : "#f59e0b";
-  };
-
-  const bgColor = (inv: any) => {
-    if (inv.invoice_id === selectedInvoiceId) return "#eff6ff";
-    return "white";
-  };
+  const filters = [
+    { key: "All" as const, testId: "filter-all", icon: "list" as const, label: t("invoices.newBill.all"), count: counts.all },
+    { key: "Active" as const, testId: "filter-open", icon: "clock" as const, label: t("invoices.newBill.open"), count: counts.active },
+    { key: "Completed" as const, testId: "filter-done", icon: "ok" as const, label: t("invoices.newBill.done"), count: counts.completed },
+  ];
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      {/* Search */}
-      <Box sx={{ p: 2, flexShrink: 0 }}>
-        <TextField
-          fullWidth
-          size="small"
-          placeholder={t("invoices.findOrderPlaceholder")}
+    <Box sx={{ display: "flex", flexDirection: "column", gap: "9px", minWidth: 0 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 48, px: "12px", borderRadius: "12px", bgcolor: "surface.muted", color: "text.secondary", "&:focus-within": { outline: "2px solid", outlineColor: "text.primary" } }}>
+        <Icon name="find" size={20} />
+        <InputBase
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          slotProps={{
-            input: {
-              startAdornment: <SearchIcon sx={{ color: "text.secondary", mr: 1, fontSize: 18 }} />,
-              endAdornment: isLoading ? <CircularProgress size={16} /> : null,
-              sx: {
-                borderRadius: 2,
-                bgcolor: theme.palette.mode === "dark" ? "#1e293b" : "#ffffff",
-                "& .MuiInputBase-input": {
-                  color: theme.palette.mode === "dark" ? "#f8fafc" : "#0f172a",
-                  fontWeight: 500,
-                  fontSize: "0.875rem",
-                },
-                "& fieldset": { borderColor: theme.palette.mode === "dark" ? "#334155" : "#e2e8f0" },
-                "&:hover fieldset": { borderColor: theme.palette.mode === "dark" ? "#475569" : "#cbd5e1" },
-                "&.Mui-focused fieldset": { borderColor: "primary.main" },
-              },
-            },
-          }}
+          placeholder={t("invoices.findOrderPlaceholder")}
+          slotProps={{ input: { "aria-label": t("invoices.findOrderPlaceholder") } }}
+          sx={{ flex: 1, minWidth: 0, fontSize: 15 }}
         />
+        {isLoading && <CircularProgress size={16} />}
       </Box>
 
-      {/* Status filter chips with exact counts */}
-      <Box sx={{ px: 2, pb: 1.5, display: "flex", alignItems: "center", gap: 1, flexShrink: 0, overflowX: "auto" }}>
-        {(["All", "Active", "Completed"] as const).map((s) => {
-          const count = s === "All" ? counts.all : s === "Active" ? counts.active : counts.completed;
-          const baseLabel =
-            s === "All"
-              ? t("common.all")
-              : s === "Active"
-                ? t("invoices.active")
-                : t("invoices.completed");
-          const label = `${baseLabel} (${count})`;
-
-          return (
-            <Chip
-              key={s}
-              size="small"
-              label={label}
-              clickable
-              onClick={() => {
-                setStatusFilter(s);
-                setPageSize(25);
-              }}
-              variant={statusFilter === s ? "filled" : "outlined"}
-              color={statusFilter === s ? (s === "Active" ? "warning" : s === "Completed" ? "success" : "primary") : "default"}
-              sx={{ fontWeight: 700, fontSize: "0.72rem", fontVariantNumeric: "tabular-nums" }}
-            />
-          );
-        })}
-        {!isSearchMode && currentFilterTotal > 0 && (
-          <Typography
-            variant="caption"
-            sx={{
-              ml: "auto",
-              alignSelf: "center",
-              fontVariantNumeric: "tabular-nums",
-              fontWeight: 700,
-              color: "text.secondary",
-              fontSize: "0.72rem",
-              whiteSpace: "nowrap",
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "7px" }}>
+        {filters.map((f) => (
+          <PickTile
+            key={f.key}
+            testId={f.testId}
+            pressed={statusFilter === f.key}
+            onClick={() => {
+              setStatusFilter(f.key);
+              setPageSize(25);
             }}
           >
-            {t("invoices.ManageInvoiceViews.of", { displayInvoicesCount: displayInvoices.length, currentFilterTotal })}
-          </Typography>
-        )}
+            <Icon name={f.icon} size={22} />
+            <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>{f.label} {f.count}</Box>
+          </PickTile>
+        ))}
       </Box>
 
       {retailEnabled && !isSearchMode && (
-        <Box sx={{ px: 2, pb: 1.25, display: "flex", alignItems: "center", gap: 0.75, flexShrink: 0, overflowX: "auto" }} role="group" aria-label={t("invoices.sale.billKindFilter")}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: "6px" }} role="group" aria-label={t("invoices.sale.billKindFilter")}>
           {(["all", "rental", "sale", "mixed"] as const).map((k) => (
             <Chip
               key={k}
-              size="small"
               clickable
               label={
                 k === "all"
@@ -245,281 +145,175 @@ export function ManageSearchPanel({
                       : t("invoices.sale.mixedChip")
               }
               data-testid={`bill-kind-${k}`}
+              aria-pressed={billKind === k}
               color={billKind === k ? "primary" : "default"}
               variant={billKind === k ? "filled" : "outlined"}
               onClick={() => {
                 setBillKind(k);
                 setPageSize(25);
               }}
-              sx={{ fontWeight: 700, fontSize: "0.7rem" }}
+              sx={{ fontWeight: 700, fontSize: 13, height: 36 }}
             />
           ))}
         </Box>
       )}
 
-      <Divider />
+      {!isLoading && displayInvoices.length === 0 && (
+        <Typography sx={{ py: 3, textAlign: "center", color: "text.secondary", fontWeight: 600, fontSize: 14 }}>
+          {isSearchMode ? t("invoices.ManageInvoiceViews.noInvoicesMatchYourSearch") : t("invoices.ManageInvoiceViews.noInvoicesFound")}
+        </Typography>
+      )}
 
-      {/* Invoice list */}
-      <Box sx={{ flexGrow: 1, overflowY: "auto", ...scroll }}>
-        {isLoading && (
-          <Box sx={{ display: "flex", justifyContent: "center", pt: 4 }}>
-            <CircularProgress size={24} />
-          </Box>
-        )}
-
-        {!isLoading && displayInvoices.length === 0 && (
-          <Box sx={{ p: 4, textAlign: "center" }}>
-            <DescriptionIcon sx={{ fontSize: 36, color: "#cbd5e1", mb: 1 }} />
-            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-              {isSearchMode ? t("invoices.ManageInvoiceViews.noInvoicesMatchYourSearch") : t("invoices.ManageInvoiceViews.noInvoicesFound")}
-            </Typography>
-          </Box>
-        )}
-
-        {!isLoading &&
-          displayInvoices.map((inv: any) => {
-            const isActive = inv.status !== "Completed";
-            const customerName =
-              inv.Customer?.company_name ||
-              `${inv.Customer?.first_name || ""} ${inv.Customer?.last_name || ""}`.trim() ||
-              t("invoices.ManageInvoiceViews.unknown");
-            const isSelected = inv.invoice_id === selectedInvoiceId;
-            const payments = inv.Payments || [];
-            const totalPaid = payments.reduce((s: number, p: any) => s + Number(p.payment_amount), 0);
-            const balance = Math.max(0, Number(inv.total_amount) - totalPaid);
-
-            return (
-              <Box
-                key={inv.invoice_id}
-                onClick={() => {
-                  clearHover();
-                  onSelectInvoice(inv.invoice_id);
-                }}
-                onMouseEnter={() => hoverInvoice(inv.invoice_id)}
-                onMouseLeave={clearHover}
-                sx={{
-                  px: 2,
-                  py: 1.5,
-                  borderBottom: "1px solid #f1f5f9",
-                  borderLeft: "4px solid",
-                  borderLeftColor: borderColor(inv),
-                  bgcolor: bgColor(inv),
-                  cursor: "pointer",
-                  transition: "all 0.15s",
-                  "&:hover": {
-                    bgcolor: isSelected ? "#eff6ff" : "#f8fafc",
-                    borderLeftColor: isSelected ? "#2563eb" : (isActive ? "#f59e0b" : "#10b981"),
-                  },
-                }}
-              >
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        fontWeight: 800,
-                        color: isSelected ? "primary.main" : "#0f172a",
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontVariantNumeric: "tabular-nums",
-                      }}
-                    >
-                      INV-{inv.invoice_id}
-                    </Typography>
-                    <Chip
-                      size="small"
-                      label={t(invoiceStatusLabel(inv.status))}
-                      color={invoiceStatusColor(inv.status)}
-                      variant={isSelected ? "filled" : "outlined"}
-                      sx={{ fontWeight: 800, fontSize: "0.65rem", height: 18 }}
-                    />
-                    {(inv.bill_kind === "sale" || inv.bill_kind === "mixed") && (
-                      <Chip
-                        size="small"
-                        color="warning"
-                        label={t(inv.bill_kind === "sale" ? "invoices.sale.saleChip" : "invoices.sale.mixedChip")}
-                        sx={{ fontWeight: 800, fontSize: "0.62rem", height: 18 }}
-                      />
-                    )}
-                    {(inv.bill_kind === "sale" || inv.bill_kind === "mixed") && Number(inv.items_sold_count) > 0 && (
-                      <Typography
-                        variant="caption"
-                        data-testid="items-sold-count"
-                        sx={{ fontWeight: 700, color: "text.secondary", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}
-                      >
-                        {t("invoices.sale.itemsSoldCount", { count: Number(inv.items_sold_count) })}
-                      </Typography>
-                    )}
+      {!isLoading &&
+        displayInvoices.map((inv: any) => {
+          const name = customerName(inv) || t("invoices.ManageInvoiceViews.unknown");
+          const isSelected = inv.invoice_id === selectedInvoiceId;
+          const sold = inv.bill_kind === "sale" || inv.bill_kind === "mixed";
+          return (
+            <ButtonBase
+              key={inv.invoice_id}
+              focusRipple
+              data-testid="bill-row"
+              aria-current={isSelected ? "true" : undefined}
+              onClick={() => {
+                clearHover();
+                onSelectInvoice(inv.invoice_id);
+              }}
+              onMouseEnter={() => hoverInvoice(inv.invoice_id)}
+              onMouseLeave={clearHover}
+              sx={{ display: "flex", flexDirection: "column", alignItems: "stretch", gap: "7px", width: "100%", textAlign: "left", p: "9px", borderRadius: "12px", border: "2px solid", borderColor: isSelected ? "text.primary" : "divider", ...focusRing }}
+            >
+              <Box sx={{ containerType: "inline-size", minWidth: 0 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: "9px", minWidth: 0 }}>
+                  <Box sx={{ display: "flex", [NARROW]: { display: "none" } }}>
+                    <LetterFace name={name} seed={inv.Customer?.customer_id ?? inv.customer_id} size={38} />
                   </Box>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontWeight: 800,
-                      color: balance > 0 ? "#dc2626" : "#059669",
-                      fontFamily: "'JetBrains Mono', monospace",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    {balance > 0
-                      ? t("invoices.PosCustomerPanel.dueRs", { bal: balance.toLocaleString() })
-                      : `Rs. ${Number(inv.total_amount).toLocaleString()}`}
-                  </Typography>
-                </Box>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: "65%", fontWeight: 500 }}>
-                    {customerName}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ fontSize: "0.7rem", fontWeight: 600, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}
-                  >
-                    {formatDateTime(inv.issued_date || inv.createdAt, dayWords)}
-                  </Typography>
+                  <Box sx={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gridTemplateAreas: '"name total" "meta meta"', alignItems: "baseline", columnGap: "6px", [NARROW]: { gridTemplateColumns: "auto minmax(0, 1fr)", gridTemplateAreas: '"name name" "total meta"' } }}>
+                    <Typography title={name} sx={{ gridArea: "name", fontWeight: 800, fontSize: 14, minWidth: 0, overflowWrap: "break-word", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{name}</Typography>
+                    <Typography sx={{ gridArea: "total", fontWeight: 800, fontSize: 15, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{rs(Number(inv.total_amount) || 0)}</Typography>
+                    <Box sx={{ gridArea: "meta", display: "flex", alignItems: "center", gap: "6px", minWidth: 0, flexWrap: "wrap" }}>
+                      <Meta parts={[`INV-${inv.invoice_id}`, formatDateTime(inv.issued_date || inv.createdAt, dayWords)]} />
+                      {sold && <SoldMark kind={inv.bill_kind} count={Number(inv.items_sold_count) || 0} />}
+                    </Box>
+                  </Box>
                 </Box>
               </Box>
-            );
-          })}
+              <BillStatusBoxes invoice={inv} size="small" />
+            </ButtonBase>
+          );
+        })}
 
-        {!isSearchMode && displayInvoices.length < currentFilterTotal && (
-          <Box sx={{ p: 2, textAlign: "center" }}>
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={() => setPageSize((prev) => prev + 25)}
-              disabled={isFetching}
-              sx={{
-                fontSize: "0.75rem",
-                fontWeight: 700,
-                borderRadius: 2,
-                textTransform: "none",
-                color: "primary.main",
-                borderColor: "#cbd5e1",
-                fontVariantNumeric: "tabular-nums",
-                px: 2,
-                py: 0.75,
-              }}
-            >
-              {isFetching ? <CircularProgress size={14} sx={{ mr: 1 }} /> : null}
-              {t("invoices.ManageInvoiceViews.loadMoreInvoicesRemaining", { value: currentFilterTotal - displayInvoices.length })}
-            </Button>
-          </Box>
-        )}
-      </Box>
+      {!isSearchMode && displayInvoices.length < currentFilterTotal && (
+        <Button
+          variant="outlined"
+          color="inherit"
+          onClick={() => setPageSize((prev) => prev + 25)}
+          disabled={isFetching}
+          startIcon={isFetching ? <CircularProgress size={14} /> : undefined}
+          sx={{ minHeight: 44, borderRadius: "10px", fontWeight: 700, borderColor: "divider", fontVariantNumeric: "tabular-nums" }}
+        >
+          {t("invoices.ManageInvoiceViews.loadMoreInvoicesRemaining", { value: currentFilterTotal - displayInvoices.length })}
+        </Button>
+      )}
     </Box>
   );
 }
 
 // ============================================================================
-// PANE 2: ASSET TRACKING BOARD
-//  • "Cost for today" summary on top (what the customer would owe for the machines right now)
-//  • one compact row per machine; out/due dates only appear when they add information
-//    (a return date is shown — and can go overdue — ONLY if it is tracked on that line)
+// PANE 2: WHAT: the three boxes, who has it, each machine and the goods
 // ============================================================================
-const money = (n: number) =>
-  Number(n.toFixed(2)).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-
 export function ManageLedgerPanel({
   invoice,
   onOpenReturn,
+  onOpenMoney,
 }: {
   invoice: any;
   onOpenReturn: () => void;
+  onOpenMoney?: () => void;
 }) {
   const { t } = useTranslation();
+  const vaultMutation = useToggleVault();
+  const [giveBackOpen, setGiveBackOpen] = useState(false);
+  useEffect(() => setGiveBackOpen(false), [invoice?.invoice_id]);
   if (!invoice)
     return (
-      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 1.5, color: "#94a3b8" }}>
-        <DescriptionIcon sx={{ fontSize: 48, opacity: 0.3 }} />
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {t("invoices.ManageInvoiceViews.selectAnInvoiceFromThe")}
-        </Typography>
+      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 1.5, p: 2, color: "text.secondary", textAlign: "center" }}>
+        <Icon name="list" size={48} />
+        <Typography sx={{ fontWeight: 600, fontSize: 14 }}>{t("invoices.ManageInvoiceViews.selectAnInvoiceFromThe")}</Typography>
       </Box>
     );
 
-  const rawLines = invoice.InvoiceLines || invoice.invoice_lines || invoice.lines || [];
+  const lines = linesOf(invoice);
   const saleLines = normalizeSaleLines(invoice);
-  const isSaleOnly = invoice.bill_kind === "sale" || (rawLines.length === 0 && saleLines.length > 0);
-  const rawTraces = invoice.InvoiceTraces || invoice.InvoiceTrace || invoice.invoice_traces || invoice.traces || [];
-  const returnTraces = rawTraces.filter((tr: any) => tr.event_action === "RETURN_PROCESSED");
-  const summary = summariseInvoice(rawLines, undefined, {
+  const saleOnly = invoice.bill_kind === "sale" || (lines.length === 0 && saleLines.length > 0);
+  const returnTraces = returnTracesOf(invoice);
+  const summary = summariseInvoice(lines, undefined, {
     issuedAt: invoice.issued_date || invoice.createdAt,
     backAtFor: (line) => lastBackAt(line, iterationsFor(line.line_id, returnTraces)),
   });
+  const status = billStatus(invoice);
+  const canTakeBack = invoice.status === "Active" && !saleOnly;
+  const canGiveBack = status.id.state === "held" && invoice.status !== "Completed";
+  const name = customerName(invoice) || t("invoices.ManageInvoiceViews.unknown");
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, overflow: "hidden" }}>
-      {/* Board header */}
-      <Box sx={{ flexShrink: 0, px: 3, py: 2, bgcolor: "white", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-        <Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-              {isSaleOnly ? t("invoices.sale.itemsSold") : t("orders.assetTrackingBoard")}
-            </Typography>
-            {(invoice.bill_kind === "sale" || invoice.bill_kind === "mixed") && (
-              <Chip
-                size="small"
-                color="warning"
-                label={t(invoice.bill_kind === "sale" ? "invoices.sale.saleChip" : "invoices.sale.mixedChip")}
-                sx={{ height: 20, fontWeight: 800, fontSize: "0.68rem" }}
-              />
-            )}
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: "12px", display: "flex", flexDirection: "column", gap: "14px", "& > *": { flexShrink: 0 } }}>
+        <BillStatusBoxes
+          invoice={invoice}
+          size="big"
+          onPress={{
+            money: onOpenMoney,
+            machines: canTakeBack && status.machines.out > 0 ? onOpenReturn : undefined,
+            id: canGiveBack ? () => setGiveBackOpen(true) : undefined,
+          }}
+        />
+
+        <Box sx={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+          <LetterFace name={name} seed={invoice.Customer?.customer_id ?? invoice.customer_id} size={50} />
+          <Box sx={{ flex: "1 1 120px", minWidth: 0 }}>
+            <Typography sx={{ fontSize: 18, fontWeight: 800, overflowWrap: "break-word" }}>{name}</Typography>
+            <Meta parts={[invoice.Customer?.phone_number]} />
           </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: "tabular-nums" }}>
-            {t("invoices.lineItem", { count: isSaleOnly ? saleLines.length : rawLines.length })} · INV-{invoice.invoice_id}
-          </Typography>
+          <Box sx={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+            <Typography sx={{ fontSize: 13, color: "text.secondary" }}>{saleOnly ? t("invoices.billWindow.total") : t("orders.ledger.costToday")}</Typography>
+            <Typography data-testid="cost-today" sx={{ fontSize: 22, fontWeight: 800 }}>{rs(saleOnly ? invoiceTotals(invoice).total : summary.costToday)}</Typography>
+          </Box>
         </Box>
-        {invoice.status === "Active" && !isSaleOnly && (
-          <Button variant="contained" color="primary" size="small" startIcon={<AssignmentReturnedIcon />} disableElevation onClick={onOpenReturn} sx={{ fontWeight: 700, borderRadius: 2 }}>
-            {t("invoices.ManageInvoiceViews.processHandover")}
-          </Button>
-        )}
-      </Box>
 
-      <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", p: 2.5, display: "flex", flexDirection: "column", gap: 1.5, ...scroll, "& > *": { flexShrink: 0 } }}>
-        {!isSaleOnly && (
-          <>
-            {/* Cost for today */}
-            <Box sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: 3, p: 2, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
-              <Box>
-                <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", fontSize: "0.68rem" }}>
-                  {t("orders.ledger.costToday")}
-                </Typography>
-                <Typography sx={{ color: "text.primary", fontWeight: 900, fontSize: { xs: "1.6rem", md: "1.9rem" }, lineHeight: 1.15, fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums" }}>
-                  Rs. {money(summary.costToday)}
-                </Typography>
-                {summary.earliestOut && (
-                  <Typography variant="caption" sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums" }}>
-                    {t("orders.ledger.outSince", { date: formatDisplayDate(summary.earliestOut) })}
-                  </Typography>
-                )}
-              </Box>
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                {summary.outCount > 0 && <Chip size="small" color="warning" label={t("orders.ledger.machinesOut", { count: summary.outCount })} sx={{ fontWeight: 800 }} />}
-                {summary.returnedCount > 0 && <Chip size="small" color="success" variant="outlined" label={t("orders.ledger.machinesReturned", { count: summary.returnedCount })} sx={{ fontWeight: 800 }} />}
-                {summary.overdueCount > 0 && <Chip size="small" color="error" label={t("orders.ledger.overdueCount", { count: summary.overdueCount })} sx={{ fontWeight: 800 }} />}
-              </Box>
-            </Box>
-            {summary.lateFeeToday > 0 && (
-              <Typography variant="caption" sx={{ color: "#92400e", bgcolor: "#fffbeb", border: "1px solid #fde68a", borderRadius: 1.5, px: 1.5, py: 0.75, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                {t("orders.ledger.lateFeeNote", { amount: money(summary.lateFeeToday) })}
-              </Typography>
-            )}
+        <Box>
+          <Meta
+            parts={[
+              !saleOnly && summary.earliestOut && t("orders.ledger.outSince", { date: formatDisplayDate(summary.earliestOut) }),
+              summary.outCount > 0 && t("orders.ledger.machinesOut", { count: summary.outCount }),
+              summary.returnedCount > 0 && t("orders.ledger.machinesReturned", { count: summary.returnedCount }),
+              summary.overdueCount > 0 && t("orders.ledger.overdueCount", { count: summary.overdueCount }),
+            ]}
+          />
+          <Meta
+            parts={[
+              invoice.job_site && `${t("invoices.billWindow.jobSite")}: ${invoice.job_site}`,
+              invoice.customer_po && `${t("invoices.billWindow.po")}: ${invoice.customer_po}`,
+            ]}
+          />
+          {summary.lateFeeToday > 0 && <Meta parts={[t("orders.ledger.lateFeeNote", { amount: rs(summary.lateFeeToday) })]} />}
+          {summary.extraDaysToday > 0 && <Meta parts={[t("orders.ledger.extraDaysNote", { amount: rs(summary.extraDaysToday) })]} />}
+        </Box>
 
-            {summary.extraDaysToday > 0 && (
-              <Typography variant="caption" sx={{ color: "text.secondary", bgcolor: "action.hover", border: "1px solid", borderColor: "divider", borderRadius: 1.5, px: 1.5, py: 0.75, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                {t("orders.ledger.extraDaysNote", { amount: money(summary.extraDaysToday) })}
-              </Typography>
-            )}
-
-            <LedgerTable lines={rawLines} infos={summary.lines} returnTraces={returnTraces} issuedAt={invoice.issued_date || invoice.createdAt} />
-          </>
-        )}
-
-        <ItemsSoldSection invoice={invoice} hideHeading={isSaleOnly} />
+        <Machines invoice={invoice} lines={lines} info={summary.lines} />
+        <Goods invoice={invoice} onBeforeReturn={() => {}} />
 
         {/* Reviews thread — staff-only ratings + comments for this invoice */}
         <InvoiceReviewsSection invoiceId={invoice.invoice_id} />
       </Box>
+
+      {canTakeBack && (
+        <Box sx={{ flexShrink: 0, display: "flex", p: "12px", borderTop: "1px solid", borderColor: "divider" }}>
+          <BigAction data-testid="take-back-btn" icons={[<Icon key="w" name="what" size={28} />]} label={t("invoices.pay.takeBack")} onClick={onOpenReturn} />
+        </Box>
+      )}
+
+      <GiveBackDocDialog invoice={invoice} open={giveBackOpen} onClose={() => setGiveBackOpen(false)} onConfirm={() => vaultMutation.mutate(invoice.invoice_id)} />
     </Box>
   );
 }
@@ -538,10 +332,9 @@ function InvoiceReviewsSection({ invoiceId }: { invoiceId: number }) {
       disableGutters
       elevation={0}
       sx={{
-        mt: 1.5,
-        bgcolor: "white",
-        border: "1px solid #e2e8f0",
-        borderRadius: "10px !important",
+        border: "1px solid",
+        borderColor: "divider",
+        borderRadius: "12px !important",
         overflow: "hidden",
         "&:before": { display: "none" },
       }}
@@ -552,17 +345,15 @@ function InvoiceReviewsSection({ invoiceId }: { invoiceId: number }) {
           px: 2,
           py: 0.5,
           minHeight: 44,
-          "&.Mui-expanded": { minHeight: 44, borderBottom: "1px solid #f1f5f9" },
+          "&.Mui-expanded": { minHeight: 44, borderBottom: "1px solid", borderColor: "divider" },
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%", pr: 1 }}>
-          <Typography variant="overline" sx={{ fontWeight: 800, letterSpacing: 1.2, color: "#64748b", fontSize: "0.68rem" }}>
-            {t("orders.reviewsHeader").toUpperCase()}
-          </Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: 14 }}>{t("orders.reviewsHeader")}</Typography>
           <Chip
             size="small"
             label={t("invoices.entries", { count: reviews.length })}
-            sx={{ height: 18, fontSize: "0.65rem", fontWeight: 700, bgcolor: "#f1f5f9", color: "#475569" }}
+            sx={{ fontSize: 12, fontWeight: 700 }}
           />
         </Box>
       </AccordionSummary>

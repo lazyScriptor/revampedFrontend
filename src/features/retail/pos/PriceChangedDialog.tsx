@@ -41,7 +41,7 @@ export function PriceChangedDialog({ open, changes, onClose, onConfirm, submitti
                 secondary={`Rs ${c.from.toLocaleString()} → Rs ${c.to.toLocaleString()}`}
                 slotProps={{
                   primary: { sx: { fontWeight: 700 } },
-                  secondary: { sx: { fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "warning.dark" } },
+                  secondary: { sx: { fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "warning.dark" } },
                 }}
               />
             </ListItem>

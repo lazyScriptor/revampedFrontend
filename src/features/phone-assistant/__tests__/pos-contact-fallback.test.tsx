@@ -288,8 +288,8 @@ describe("POS phone contact fallback (A7)", () => {
   it("Manage Orders has no From contacts tab or review action", () => {
     wrap(<ManageSearchPanel onSelectInvoice={vi.fn()} />);
 
-    expect(screen.getByText("All (5)")).toBeInTheDocument();
-    expect(screen.getByText("Completed (3)")).toBeInTheDocument();
+    expect(screen.getByTestId("filter-all")).toHaveTextContent("All 5");
+    expect(screen.getByTestId("filter-done")).toHaveTextContent("Done 3");
     expect(screen.queryByText(/from contacts/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /mark reviewed/i })).not.toBeInTheDocument();
     expect(state.invoiceListCalls[0]).toEqual([1, 25, undefined]);

@@ -10,12 +10,13 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/features/retail/api/preferences.api", () => ({
-  // goods live on the Sell side of the till
-  fetchUiPreferences: vi.fn(async () => ({ "pos.catalogTab": "sell" })),
+  fetchUiPreferences: vi.fn(async () => ({})),
   putUiPreference: vi.fn(async () => ({})),
 }));
 
 const customerSearchSpy = vi.fn();
+// goods live on the Sell side of the till, which always opens on Rent
+const toSell = async () => fireEvent.click(await screen.findByRole("tab", { name: "Sell" }));
 vi.mock("@/features/invoices/hooks/usePosSearch", () => ({
   usePosCustomerSearch: (q: string) => {
     customerSearchSpy(q);
@@ -233,6 +234,7 @@ describe("POS Cart Lines, Approvals, Walk-in (F8), Credit, Sell & print (F9) & 4
     );
 
     // Tap SALI 6mm on Quick Pad
+    await toSell();
     fireEvent.click(await screen.findByTestId("quick-pad-btn-1006"));
     let line = await waitFor(() => {
       const s = selectSaleLines(usePosCartStore.getState().lines);
@@ -313,6 +315,7 @@ describe("POS Cart Lines, Approvals, Walk-in (F8), Credit, Sell & print (F9) & 4
     renderCatalogUi(<InvoicesRoute />);
 
     // Add serial item via quick pad -> Sell & print stays disabled until serial picked
+    await toSell();
     fireEvent.click(await screen.findByTestId("quick-pad-btn-5001"));
     fireEvent.click(await screen.findByText(/Pick serial \(0\/1\)/));
     fireEvent.click(await screen.findByText("MK-1002"));
@@ -346,6 +349,7 @@ describe("POS Cart Lines, Approvals, Walk-in (F8), Credit, Sell & print (F9) & 4
 
   it("handles 409 price_changed with confirm & same idempotency key, and 409 out_of_stock with 'Sell anyway' approval", async () => {
     renderCatalogUi(<InvoicesRoute />);
+    await toSell();
     await screen.findByTestId("quick-pad");
 
     act(() => {

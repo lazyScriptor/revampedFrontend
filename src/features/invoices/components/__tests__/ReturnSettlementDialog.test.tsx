@@ -32,19 +32,20 @@ const renderDialog = (invoice = mockInvoice) =>
   render(<ReturnSettlementDialog open onClose={vi.fn()} invoice={invoice} showToast={vi.fn()} />);
 
 const submitted = () => mockMutate.mock.calls[0][0].data;
+const takeBack = () => screen.getByTestId("confirm-take-back");
 
 describe("ReturnSettlementDialog (handover)", () => {
   beforeEach(() => mockMutate.mockClear());
 
   it("renders the title and each active line", () => {
     renderDialog();
-    expect(screen.getByText(/Equipment Handover/i)).toBeInTheDocument();
+    expect(screen.getByText(/Take back — INV-88/)).toBeInTheDocument();
     expect(screen.getByText(/Angle Grinder/i)).toBeInTheDocument();
   });
 
   it("submits everything as returned-in-good-condition by default, with the vault release flag", () => {
     renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: /Confirm Return/i }));
+    fireEvent.click(takeBack());
     const d = submitted();
     expect(mockMutate.mock.calls[0][0].id).toBe(88);
     expect(d.release_id_card).toBe(true);
@@ -54,33 +55,33 @@ describe("ReturnSettlementDialog (handover)", () => {
   it("the damaged quantity can be TYPED (cleared and retyped), not just stepped", async () => {
     const user = userEvent.setup();
     renderDialog();
-    const damaged = screen.getByRole("textbox", { name: /Damaged/i });
+    const damaged = screen.getByRole("textbox", { name: "Broken" });
     await user.clear(damaged);
     await user.type(damaged, "3");
-    fireEvent.click(screen.getByRole("button", { name: /Confirm Return/i }));
+    fireEvent.click(takeBack());
     expect(submitted().lines_returned[0]).toMatchObject({ good_qty: 1, defective_qty: 3 });
   });
 
-  it("returning can be typed too; damaged is capped at what is returning", async () => {
+  it("good and broken can both be typed; together they are capped at what is out", async () => {
     const user = userEvent.setup();
     renderDialog();
-    const returning = screen.getByRole("textbox", { name: /Returning now/i });
+    const returning = screen.getByRole("textbox", { name: "Good" });
     await user.clear(returning);
     await user.type(returning, "2");
-    const damaged = screen.getByRole("textbox", { name: /Damaged/i });
+    const damaged = screen.getByRole("textbox", { name: "Broken" });
     await user.clear(damaged);
-    await user.type(damaged, "9"); // more than the 2 coming back → clamped to 2
-    fireEvent.click(screen.getByRole("button", { name: /Confirm Return/i }));
-    expect(submitted().lines_returned[0]).toMatchObject({ good_qty: 0, defective_qty: 2 });
+    await user.type(damaged, "9"); // more than the 4 outside → 4, and nothing is left to be good
+    fireEvent.click(takeBack());
+    expect(submitted().lines_returned[0]).toMatchObject({ good_qty: 0, defective_qty: 4 });
   });
 
   it("cannot return more than is still out", async () => {
     const user = userEvent.setup();
     renderDialog();
-    const returning = screen.getByRole("textbox", { name: /Returning now/i });
+    const returning = screen.getByRole("textbox", { name: "Good" });
     await user.clear(returning);
     await user.type(returning, "99");
-    fireEvent.click(screen.getByRole("button", { name: /Confirm Return/i }));
+    fireEvent.click(takeBack());
     const l = submitted().lines_returned[0];
     expect(l.good_qty + l.defective_qty).toBe(4);
   });
@@ -89,22 +90,22 @@ describe("ReturnSettlementDialog (handover)", () => {
     const user = userEvent.setup();
     renderDialog();
     await user.type(screen.getByLabelText(/Collect now/i), "1250.50");
-    fireEvent.click(screen.getByRole("button", { name: /Confirm Return/i }));
+    fireEvent.click(takeBack());
     expect(submitted().final_payment_amount).toBe(1250.5);
   });
 
   it("the payment is Cash by default and can be marked as a transfer (so the cash locker does not count it)", async () => {
     renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: /Full balance/i }));
-    fireEvent.click(screen.getByRole("radio", { name: "Bank transfer" }));
-    fireEvent.click(screen.getByRole("button", { name: /Confirm Return/i }));
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bank" }));
+    fireEvent.click(takeBack());
     expect(submitted().payment_method).toBe("Transfer");
   });
 
   it("'Full balance' fills the amount still owed (invoice total − paid)", async () => {
     renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: /Full balance/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Confirm Return/i }));
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    fireEvent.click(takeBack());
     expect(submitted().final_payment_amount).toBe(1500); // 2000 − 500
     expect(submitted().payment_method).toBe("Cash");
   });
@@ -112,10 +113,10 @@ describe("ReturnSettlementDialog (handover)", () => {
   it("confirm is disabled when nothing is returning and no payment is entered", async () => {
     const user = userEvent.setup();
     renderDialog();
-    const returning = screen.getByRole("textbox", { name: /Returning now/i });
+    const returning = screen.getByRole("textbox", { name: "Good" });
     await user.clear(returning);
     await user.tab();
-    expect(screen.getByRole("button", { name: /Confirm Return/i })).toBeDisabled();
+    expect(takeBack()).toBeDisabled();
   });
 });
 

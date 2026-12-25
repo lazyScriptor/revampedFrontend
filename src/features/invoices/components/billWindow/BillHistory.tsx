@@ -83,8 +83,17 @@ export function History({ invoice, order }: { invoice: any; order?: number }) {
       }
       case "payment":
         return { icon: methodIcon(row.payment!.method), words: `${kindName(row.payment!)} ${signed(row.payment!.amount)}` };
-      case "cancelled":
-        return { icon: "x", words: `${t("invoices.billWindow.cancelled")} ${signed(row.payment!.amount)}` };
+      case "cancelled": {
+        const p = row.payment!;
+        const reason = (i18n.language?.startsWith("si") && p.reason.si) || p.reason.en;
+        return { icon: "x", words: [`${t("invoices.billWindow.cancelled")} ${signed(p.amount)}`, reason, p.reason.note].filter(Boolean).join(" · ") };
+      }
+      case "payRestored": {
+        const p = payloadOf(row.trace);
+        const amount = p.amount !== undefined ? signed(Number(p.amount)) : "";
+        const approved = p.approved_by_name ? `${t("invoices.pay.approvedBy")}: ${p.approved_by_name}` : "";
+        return { icon: "ok", words: [`${t("invoices.pay.restored")} ${amount}`.trim(), approved].filter(Boolean).join(" · ") };
+      }
       case "docBack":
         return { icon: docType ? DOC_ICONS[docType] : "nic", words: `${docName} · ${t("invoices.billWindow.givenBack")}` };
       case "docKept":

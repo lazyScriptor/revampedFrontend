@@ -143,6 +143,7 @@ describe("Slice 1 Reasons, Dates, Reviews, and Settings", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
     // Enter a future payment date -> submit blocked
+    fireEvent.click(screen.getByRole("button", { name: "Change the payment date" }));
     const dateInput = screen.getByLabelText("Payment date", { selector: "input" });
     fireEvent.change(dateInput, { target: { value: "2099-01-01" } });
     expect(screen.getByText("Future dates are not allowed")).toBeInTheDocument();
@@ -176,6 +177,7 @@ describe("Slice 1 Reasons, Dates, Reviews, and Settings", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "Returned on" }));
     const dateInput = screen.getByLabelText("Returned on", { selector: "input" });
     fireEvent.change(dateInput, { target: { value: "2026-11-23" } });
 

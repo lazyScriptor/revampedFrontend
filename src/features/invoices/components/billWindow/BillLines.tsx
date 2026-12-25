@@ -7,6 +7,7 @@ import { normalizeSaleLines } from "@/features/retail/api/pos.api";
 import { RETURN_OVERLAY_ID } from "@/features/retail/catalog/overlayIds";
 import { formatQty } from "@/features/retail/format";
 import { isFullyReturned, returnableLines, returnedOfLabel } from "@/features/retail/returns/returnsModel";
+import type { LineToday } from "@/features/invoices/lib/lineCost";
 import { lineValueSoFar } from "@/features/invoices/lib/invoiceTotals";
 import { handoversFor, outAtOf, outstandingFor, personName, priceParts, type PriceParts } from "./model";
 import { formatWhen } from "./formatWhen";
@@ -46,7 +47,7 @@ const STEP = {
   "&:not(:last-of-type)::after": { content: '""', position: "absolute", left: "7px", top: "19px", bottom: "1px", width: "2px", bgcolor: "divider" },
 } as const;
 
-export function Machines({ invoice, lines }: { invoice: any; lines: any[] }) {
+export function Machines({ invoice, lines, info }: { invoice: any; lines: any[]; /** Days and daily rate under each machine (the Bills page). */ info?: LineToday[] }) {
   const { t, i18n } = useTranslation();
   const when = (v: unknown) => formatWhen(v, i18n.language);
   if (lines.length === 0) return null;
@@ -119,6 +120,16 @@ export function Machines({ invoice, lines }: { invoice: any; lines: any[] }) {
                 </Box>
               )}
             </Box>
+            {info?.[i] && (
+              <Box data-testid="line-days" sx={{ mt: "10px" }}>
+                <Meta
+                  parts={[
+                    t("invoices.billWindow.days", { count: info[i].isActive ? info[i].daysOut : info[i].billedDays }),
+                    Number(line.locked_extra_daily_rate) > 0 && `${t("invoices.newBill.extra")} ${rs(Number(line.locked_extra_daily_rate))}`,
+                  ]}
+                />
+              </Box>
+            )}
             {parts && <Calculation parts={parts} />}
           </Box>
         );

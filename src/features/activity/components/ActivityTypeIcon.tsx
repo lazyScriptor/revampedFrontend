@@ -40,6 +40,7 @@ export function ActivityTypeIcon({
     case "invoice_deleted":
       return <DeleteOutlinedIcon fontSize={fontSize} />;
     case "invoice_restored":
+    case "payment_restored":
       return <RestoreIcon fontSize={fontSize} />;
     case "invoice_reopened":
       return <LockOpenIcon fontSize={fontSize} />;

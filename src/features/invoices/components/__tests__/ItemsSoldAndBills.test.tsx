@@ -124,7 +124,9 @@ describe("Bills: Items sold, Sale chip, bill_kind filter, and safe receipt", () 
   it("ManageSearchPanel shows Sale chip and filters by bill_kind", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     renderWithQuery(qc, <ManageSearchPanel onSelectInvoice={vi.fn()} />);
-    expect(screen.getAllByText("Sale").length).toBeGreaterThanOrEqual(2);
+    // the filter says it in words; the row says it with the basket mark
+    expect(screen.getByText("Sale")).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: /^Sale/ }).length).toBeGreaterThanOrEqual(1);
     const filterGroup = screen.getByRole("group", { name: "Bill kind" });
     fireEvent.click(filterGroup.querySelectorAll(".MuiChip-root")[2]);
     expect(listSpy).toHaveBeenLastCalledWith(1, 25, undefined, "sale");
@@ -134,12 +136,12 @@ describe("Bills: Items sold, Sale chip, bill_kind filter, and safe receipt", () 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     renderWithQuery(qc, <ManageLedgerPanel invoice={saleInvoice} onOpenReturn={vi.fn()} />);
     expect(screen.getByTestId("items-sold-section")).toBeTruthy();
-    expect(screen.getByText("Items sold")).toBeTruthy();
+    expect(screen.getByText("Goods")).toBeTruthy();
     expect(screen.getByText("SALI Steel Drill Bit 6mm")).toBeTruthy();
     expect(screen.getByText("Black tape")).toBeTruthy();
     expect(screen.getByTestId("sold-unlisted-badge").textContent).toBe("?");
     expect(screen.getByText(/Maharagama Site/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Process Handover/i })).toBeNull();
+    expect(screen.queryByTestId("take-back-btn")).toBeNull();
   });
 
   it("ReadOnlyInvoiceModal shows Sale chip and Items sold section", () => {

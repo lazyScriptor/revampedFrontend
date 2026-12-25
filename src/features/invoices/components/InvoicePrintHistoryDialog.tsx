@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -17,17 +17,14 @@ import {
   TableHead,
   TableRow,
   Paper,
-  Divider,
-  Tooltip,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import HistoryIcon from "@mui/icons-material/History";
-import PrintIcon from "@mui/icons-material/Print";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlined";
 import { useQuery } from "@tanstack/react-query";
+import { BigAction, DialogHead, dialogFoot, dialogPaper, Icon, NoButton } from "@/components/ui/pictures";
 import { api } from "@/lib/api";
 import { InvoiceReceipt, buildSnapshotReceiptProps } from "./InvoiceReceipt";
 import { handlePrintInvoice } from "../utils/thermalPrint";
@@ -148,49 +145,18 @@ export function InvoicePrintHistoryDialog({
 
   return (
     <>
-      <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            pb: 1.5,
-            borderBottom: "1px solid #e2e8f0",
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-            <Box
-              sx={{
-                width: 38,
-                height: 38,
-                borderRadius: "50%",
-                bgcolor: "#eff6ff",
-                color: "#2563eb",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <HistoryIcon />
-            </Box>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 800, fontSize: "1.1rem", color: "#0f172a" }}>
-                {t("invoices.InvoicePrintHistoryDialog.printAuditTrail", { effectiveInvoiceNumber })}
-              </Typography>
-              <Typography variant="caption" sx={{ color: "#64748b" }}>
-                {t("invoices.InvoicePrintHistoryDialog.completeLogOfPhysicalBills")}
-              </Typography>
-            </Box>
+      <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth slotProps={{ paper: dialogPaper }}>
+        <Box sx={{ display: "flex", alignItems: "center", borderBottom: "1px solid", borderColor: "divider", pr: "8px" }}>
+          <Box sx={{ flex: 1, minWidth: 0 }} title={t("invoices.InvoicePrintHistoryDialog.completeLogOfPhysicalBills")}>
+            <DialogHead picture={<Icon name="print" size={28} />} title={t("invoices.InvoicePrintHistoryDialog.printAuditTrail", { effectiveInvoiceNumber })} />
           </Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <IconButton size="small" onClick={() => refetch()} disabled={isFetching}>
-              <RefreshIcon sx={{ fontSize: 18 }} />
-            </IconButton>
-            <IconButton size="small" onClick={onClose}>
-              <CloseIcon sx={{ fontSize: 18 }} />
-            </IconButton>
-          </Box>
-        </DialogTitle>
+          <IconButton aria-label={t("common.retry")} onClick={() => refetch()} disabled={isFetching} sx={{ width: 44, height: 44 }}>
+            <RefreshIcon sx={{ fontSize: 20 }} />
+          </IconButton>
+          <IconButton aria-label={t("common.close")} onClick={onClose} sx={{ width: 44, height: 44 }}>
+            <Icon name="x" size={20} />
+          </IconButton>
+        </Box>
 
         <DialogContent sx={{ p: 2.5, minHeight: 320 }}>
           <ReturnSlipsSection invoiceId={invoiceId} active={open} />
@@ -340,10 +306,11 @@ export function InvoicePrintHistoryDialog({
                           startIcon={<VisibilityIcon sx={{ fontSize: 14 }} />}
                           onClick={() => setSelectedSnapshot(log)}
                           sx={{
-                            fontWeight: 700,
-                            fontSize: "0.72rem",
+                            minHeight: 44,
+                            fontWeight: 800,
+                            fontSize: 14,
                             textTransform: "none",
-                            borderRadius: 1.5,
+                            borderRadius: "12px",
                             borderColor: "#cbd5e1",
                             color: "#0f172a",
                           }}
@@ -359,10 +326,8 @@ export function InvoicePrintHistoryDialog({
           )}
         </DialogContent>
 
-        <DialogActions sx={{ p: 2, borderTop: "1px solid #e2e8f0" }}>
-          <Button onClick={onClose} sx={{ fontWeight: 700, color: "#64748b" }}>
-            {t("common.close")}
-          </Button>
+        <DialogActions sx={{ ...dialogFoot, pt: "12px", borderTop: "1px solid", borderColor: "divider" }}>
+          <NoButton onClick={onClose}>{t("common.close")}</NoButton>
         </DialogActions>
       </Dialog>
 
@@ -372,7 +337,7 @@ export function InvoicePrintHistoryDialog({
         onClose={() => setSelectedSnapshot(null)}
         maxWidth="md"
         fullWidth
-        PaperProps={{ sx: { borderRadius: 3 } }}
+        slotProps={{ paper: dialogPaper }}
       >
         <DialogTitle
           sx={{
@@ -395,7 +360,7 @@ export function InvoicePrintHistoryDialog({
                 })}
             </Typography>
           </Box>
-          <IconButton onClick={() => setSelectedSnapshot(null)}>
+          <IconButton aria-label={t("common.close")} onClick={() => setSelectedSnapshot(null)} sx={{ width: 44, height: 44 }}>
             <CloseIcon />
           </IconButton>
         </DialogTitle>
@@ -499,17 +464,15 @@ export function InvoicePrintHistoryDialog({
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 2, borderTop: "1px solid #e2e8f0", justifyContent: "space-between" }}>
-          <Button onClick={() => setSelectedSnapshot(null)}>{t("common.close")}</Button>
-          <Button
-            variant="contained"
-            startIcon={reprinting ? <CircularProgress size={16} color="inherit" /> : <PrintIcon />}
+        <DialogActions sx={{ ...dialogFoot, pt: "12px", borderTop: "1px solid", borderColor: "divider" }}>
+          <NoButton onClick={() => setSelectedSnapshot(null)}>{t("common.close")}</NoButton>
+          <BigAction
+            icons={[reprinting ? <CircularProgress key="busy" size={22} color="inherit" /> : <Icon key="print" name="print" size={26} />]}
+            label={t("invoices.InvoicePrintHistoryDialog.rePrintCopy")}
             onClick={handleReprint}
             disabled={reprinting}
-            sx={{ fontWeight: 800, bgcolor: "#0f172a" }}
-          >
-            {t("invoices.InvoicePrintHistoryDialog.rePrintCopy")}
-          </Button>
+            sx={{ fontSize: 17, whiteSpace: "normal" }}
+          />
         </DialogActions>
       </Dialog>
     </>

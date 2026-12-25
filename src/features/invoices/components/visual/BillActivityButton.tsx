@@ -5,7 +5,6 @@ import {
   Button,
   Dialog,
   DialogContent,
-  DialogTitle,
   IconButton,
   Tooltip,
   Typography,
@@ -13,7 +12,6 @@ import {
   useTheme,
 } from "@mui/material";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import CloseIcon from "@mui/icons-material/Close";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import { useTranslation } from "react-i18next";
@@ -21,6 +19,7 @@ import { eventSentence } from "@/features/activity/lib/eventSentence";
 import { useToggleCheckActivity } from "@/features/activity/hooks/useActivityHooks";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { formatDateTime } from "@/lib/dates";
+import { DialogHead, Icon } from "@/components/ui/pictures";
 
 interface BillActivityDialogBodyProps {
   events: any[];
@@ -95,10 +94,11 @@ function BillActivityDialogBody({ events, onLocalToggle }: BillActivityDialogBod
                   );
                 }}
                 sx={{
-                  minHeight: 40,
+                  minHeight: 44,
+                  borderRadius: "12px",
                   textTransform: "none",
-                  fontWeight: 700,
-                  fontSize: "13px",
+                  fontWeight: 800,
+                  fontSize: "14px",
                   flexShrink: 0,
                   whiteSpace: "nowrap",
                 }}
@@ -183,16 +183,13 @@ export function BillActivityButton({ events, invoiceNumber }: BillActivityButton
       </Tooltip>
 
       {open && (
-        <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
-          <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontWeight: 700, fontSize: "17px" }}>
-            <span>
-              {t("activity.billActivityTitle")}
-              {invoiceNumber ? ` · ${invoiceNumber}` : ""}
-            </span>
-            <IconButton onClick={() => setOpen(false)} aria-label={t("common.close")} sx={{ minWidth: 44, minHeight: 44 }}>
-              <CloseIcon />
-            </IconButton>
-          </DialogTitle>
+        <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: "18px", boxShadow: "none" } } }}>
+          <DialogHead
+            picture={<Icon name="list" size={28} />}
+            title={`${t("activity.billActivityTitle")}${invoiceNumber ? ` · ${invoiceNumber}` : ""}`}
+            closeLabel={t("common.close")}
+            onClose={() => setOpen(false)}
+          />
           <DialogContent dividers>
             <BillActivityDialogBody
               events={mergedEvents}

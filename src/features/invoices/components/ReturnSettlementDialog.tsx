@@ -1,32 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Box,
-  Typography,
-  Button,
-  CircularProgress,
-  FormControlLabel,
-  Switch,
-  Alert,
-  TextField,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
-import AssignmentReturnedOutlinedIcon from "@mui/icons-material/AssignmentReturnedOutlined";
-import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
-import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
-import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import { Dialog, DialogTitle, DialogContent, DialogActions, Box, Typography, Button, ButtonBase, CircularProgress, Switch, TextField, useMediaQuery, useTheme } from "@mui/material";
+import { BigAction, Icon, LetterFace, MoneyInput, NoteButtons, PaymentTiles, type IconName } from "@/components/ui/pictures";
+import { equipmentName } from "@/lib/equipmentName";
+import { formatCustomerDisplayName, resolveHeldDocument } from "./visual/heldDocument";
+import { DOC_ICONS } from "./billWindow/BillMoney";
 import { useProcessReturn } from "../hooks/useInvoiceHooks";
 import { HandoverLine, HandoverLineCard } from "./HandoverLineCard";
-import { PaymentMethodChips } from "./PaymentMethodChips";
 import type { PaymentMethod } from "../lib/paymentMethods";
 import { invoiceTotals } from "../lib/invoiceTotals";
-import { NumberInput } from "@/components/ui/NumberInput";
-import { todayLocalStr } from "@/lib/dates";
+import { formatDisplayDate, todayLocalStr } from "@/lib/dates";
 import { chargeableLateDays, elapsedDays, graceMinutesOf, isOpenEnded, lineOutAt, openEndedExtraDays, toYmd } from "../lib/lineCost";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
@@ -67,12 +49,13 @@ export const calcLateFee = (line: HandoverLine, handoverDate: string, now?: Date
 const money = (n: number) => Number(n.toFixed(2)).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: any) {
-  const { t } = useTranslation();
+  const { t, i18n: i18nLive } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const returnMutation = useProcessReturn();
 
   const [releaseId, setReleaseId] = useState(true);
+  const [dateOpen, setDateOpen] = useState(false);
   const [payment, setPayment] = useState<number | "">("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Cash");
   const [handoverDate, setHandoverDate] = useState(todayLocalStr());
@@ -117,6 +100,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
     setReleaseId(true);
     setHandoverDate(todayLocalStr());
     setDateReason(null);
+    setDateOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, invoice?.invoice_id]);
 
@@ -186,6 +170,17 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
   };
 
   if (!invoice) return null;
+  const faceName = formatCustomerDisplayName(invoice.Customer) || String(invoice.invoice_id);
+  const rawLines: any[] = invoice.InvoiceLines || invoice.invoice_lines || invoice.lines || [];
+  const equipmentOf = (lineId: number) => rawLines.find((l) => l.line_id === lineId)?.Equipment;
+  const idType = resolveHeldDocument(invoice).type;
+  const dateShown = handoverDate !== todayStr;
+  const sumRow = (icon: IconName, amount: string, words: string, colour: string, testId?: string) => (
+    <Box data-testid={testId} role="group" aria-label={words} title={words} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, color: colour, fontWeight: 800, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
+      <Icon name={icon} size={22} />
+      <span>{amount}</span>
+    </Box>
+  );
 
   return (
     <Dialog
@@ -194,196 +189,114 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
       maxWidth="sm"
       fullWidth
       fullScreen={isMobile}
-      slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 }, bgcolor: "#f8fafc", maxHeight: { xs: "100vh", sm: "92dvh" } } } }}
+      aria-labelledby="take-back-title"
+      slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: "18px" }, boxShadow: "none", maxHeight: { xs: "100%", sm: "92dvh" } } } }}
     >
-      <DialogTitle sx={{ bgcolor: "white", borderBottom: "1px solid #e2e8f0", p: { xs: 2, sm: 2.5 } }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: "50%", bgcolor: "#eff6ff", color: "primary.main", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <AssignmentReturnedOutlinedIcon />
-          </Box>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.2 }}>
-              {t("invoices.ReturnSettlementDialog.equipmentHandoverInv", { invoice_id: invoice.invoice_id })}
-            </Typography>
-            <Typography variant="caption" sx={{ color: "#475569", fontWeight: 600 }}>
-              {t("invoices.handover.subtitle")}
-            </Typography>
-          </Box>
-        </Box>
+      <DialogTitle id="take-back-title" sx={{ display: "flex", alignItems: "center", gap: "10px", borderBottom: "1px solid", borderColor: "divider", p: "12px 16px" }}>
+        <LetterFace name={faceName} seed={invoice.Customer?.customer_id} size={46} />
+        <Typography component="span" sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 19, fontVariantNumeric: "tabular-nums" }}>
+          {t("invoices.ReturnSettlementDialog.equipmentHandoverInv", { invoice_id: invoice.invoice_id })}
+        </Typography>
+        <ButtonBase focusRipple aria-label={t("invoices.handover.handoverDate")} aria-expanded={dateOpen} onClick={() => setDateOpen(!dateOpen)} sx={{ minHeight: 44, px: "10px", gap: "7px", borderRadius: "10px", bgcolor: "surface.muted", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
+          <Icon name="cal" size={20} />
+          {dateShown ? formatDisplayDate(handoverDate) : t("time.today")}
+        </ButtonBase>
       </DialogTitle>
 
-      <DialogContent dividers sx={{ p: { xs: 1.5, sm: 2 } }}>
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-          {/* when + shortcut */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", justifyContent: "space-between" }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <EventOutlinedIcon sx={{ color: "#7c3aed" }} />
-              <Typography sx={{ fontWeight: 800, fontSize: "0.85rem", color: "#0f172a" }}>{t("invoices.handover.handoverDate")}</Typography>
-              <TextField
-                type="date"
-                size="small"
-                value={handoverDate}
-                onChange={(e) => e.target.value && setHandoverDate(e.target.value)}
-                error={isFutureDate}
-                helperText={isFutureDate ? t("reasons.futureDateBlocked") : undefined}
-                slotProps={{ htmlInput: { max: todayStr, "aria-label": t("invoices.handover.handoverDate") } }}
-                sx={{ "& .MuiOutlinedInput-root": { bgcolor: "white" }, "& input": { color: "#0f172a", fontVariantNumeric: "tabular-nums" } }}
-              />
-            </Box>
-            {lines.length > 1 && totalReturning < totalRemaining && (
-              <Button size="small" variant="outlined" onClick={returnEverything} sx={{ textTransform: "none", fontWeight: 800 }}>
-                {t("invoices.handover.returnEverything")}
-              </Button>
-            )}
-          </Box>
+      <DialogContent dividers sx={{ p: "12px" }}>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {dateOpen && (
+            <TextField
+              type="date"
+              fullWidth
+              autoFocus
+              value={handoverDate}
+              onChange={(e) => e.target.value && setHandoverDate(e.target.value)}
+              error={isFutureDate}
+              helperText={isFutureDate ? t("reasons.futureDateBlocked") : undefined}
+              slotProps={{ htmlInput: { max: todayStr, "aria-label": t("invoices.handover.handoverDate") } }}
+            />
+          )}
 
           {isBackdated && (
-            <Box sx={{ bgcolor: "white", border: "1px solid #e2e8f0", borderRadius: 2.5, p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
+            <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: "14px", p: "12px", display: "flex", flexDirection: "column", gap: 1 }}>
               {returnPreview && returnPreview.difference > 0 && (
-                <Typography
-                  data-testid="return-late-fee-diff"
-                  variant="body2"
-                  sx={{ fontWeight: 800, color: "#0369a1", fontVariantNumeric: "tabular-nums" }}
-                >
-                  {t("reasons.lateFeeLessThanToday", {
-                    amount: Number(returnPreview.difference).toLocaleString(),
-                  })}
+                <Typography data-testid="return-late-fee-diff" sx={{ fontSize: 14, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+                  {t("reasons.lateFeeLessThanToday", { amount: Number(returnPreview.difference).toLocaleString() })}
                 </Typography>
               )}
               {returnPreview && returnPreview.extra_days_difference > 0 && (
-                <Typography
-                  data-testid="return-extra-days-diff"
-                  variant="body2"
-                  sx={{ fontWeight: 800, color: "#0369a1", fontVariantNumeric: "tabular-nums" }}
-                >
-                  {t("reasons.extraDaysLessThanToday", {
-                    amount: Number(returnPreview.extra_days_difference).toLocaleString(),
-                  })}
+                <Typography data-testid="return-extra-days-diff" sx={{ fontSize: 14, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+                  {t("reasons.extraDaysLessThanToday", { amount: Number(returnPreview.extra_days_difference).toLocaleString() })}
                 </Typography>
               )}
-              <ReasonChips
-                list="backdate"
-                value={dateReason}
-                onChange={setDateReason}
-                required
-                surface="light"
-                error={!isReasonValid(dateReason, true)}
-              />
+              <ReasonChips list="backdate" value={dateReason} onChange={setDateReason} required surface="light" error={!isReasonValid(dateReason, true)} />
             </Box>
           )}
 
-          {totalLateFees > 0 && (
-            <Alert severity="warning" icon={<WarningAmberIcon />} sx={{ borderRadius: 2 }}>
-              <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-                {t("invoices.ReturnSettlementDialog.estimatedLateFeesRs", { totalLateFees: totalLateFees.toLocaleString() })}
-              </Typography>
-            </Alert>
-          )}
-
-          {totalExtraDays > 0 && (
-            <Alert severity="info" sx={{ borderRadius: 2 }}>
-              <Typography variant="body2" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-                {t("invoices.ReturnSettlementDialog.estimatedExtraDaysRs", { total: totalExtraDays.toLocaleString() })}
-              </Typography>
-            </Alert>
+          {lines.length > 0 && totalReturning < totalRemaining && (
+            <Box sx={{ display: "flex" }}>
+              <BigAction tone="soft" data-testid="all-back" icons={[<Icon key="ok" name="ok" size={24} />]} label={t("invoices.status3.allBack")} onClick={returnEverything} sx={{ height: 48, fontSize: 16 }} />
+            </Box>
           )}
 
           {lines.map((line) => (
             <HandoverLineCard
               key={line.line_id}
               line={line}
+              shownName={equipmentName(equipmentOf(line.line_id), i18nLive.language) || line.equipment_name}
+              imageUrl={equipmentOf(line.line_id)?.image_url}
+              seed={rawLines.find((l) => l.line_id === line.line_id)?.equipment_id}
               daysLate={calcDaysLate(line, handoverDate)}
               lateFee={calcLateFee(line, handoverDate)}
               onChange={(u) => patchLine(line.line_id, u)}
             />
           ))}
 
-          {/* payment */}
-          <Box sx={{ bgcolor: "white", border: "1px solid #e2e8f0", borderRadius: 2.5, p: 2, display: "flex", flexDirection: "column", gap: 1.25 }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <PaymentsOutlinedIcon sx={{ color: "#0f766e" }} />
-                <Typography sx={{ fontWeight: 800, color: "#0f172a" }}>{t("invoices.handover.paymentTitle")}</Typography>
-              </Box>
-              <Box sx={{ textAlign: "right" }}>
-                <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, color: "#475569" }}>{t("invoices.handover.balanceAfter")}</Typography>
-                <Typography sx={{ fontWeight: 900, fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums", color: balanceAfter > 0 ? "#b91c1c" : "#15803d" }}>
-                  Rs. {money(balanceAfter)}
-                </Typography>
-                {totalLateFees > 0 && (
-                  <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, color: "#b45309", fontVariantNumeric: "tabular-nums" }}>
-                    {t("invoices.handover.inclLate", { fee: money(totalLateFees) })}
-                  </Typography>
-                )}
-                {totalExtraDays > 0 && (
-                  <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, color: "#475569", fontVariantNumeric: "tabular-nums" }}>
-                    {t("invoices.handover.inclExtraDays", { fee: money(totalExtraDays) })}
-                  </Typography>
-                )}
-              </Box>
+          {/* money */}
+          <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: "14px", p: "12px", display: "flex", flexDirection: "column", gap: "9px" }}>
+            {totalLateFees > 0 && sumRow("clock", `+${money(totalLateFees)}`, t("invoices.handover.inclLate", { fee: money(totalLateFees) }), "#B91C1C", "total-late")}
+            {totalExtraDays > 0 && sumRow("cal", `+${money(totalExtraDays)}`, t("invoices.handover.inclExtraDays", { fee: money(totalExtraDays) }), "text.primary", "total-extra")}
+            <Box data-testid="balance-after" sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, color: balanceAfter > 0 ? "#B91C1C" : "#047857", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+              <Box component="span" sx={{ fontSize: 14 }}>{t("invoices.handover.balanceAfter")}</Box>
+              <Box component="b" sx={{ fontSize: 28 }}>{money(balanceAfter)}</Box>
             </Box>
-            <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-              <NumberInput
-                value={payment}
-                onChange={setPayment}
-                decimals
-                size="small"
-                label={t("invoices.handover.collectNow")}
-                placeholder="0"
-                sx={{ flex: 1, minWidth: 180, "& .MuiOutlinedInput-root": { bgcolor: "white" }, "& input": { color: "#0f172a", fontWeight: 700, fontVariantNumeric: "tabular-nums" } }}
-              />
-              {balanceAfter > 0 && paymentNum !== balanceAfter && (
-                <Button size="small" variant="outlined" onClick={() => setPayment(Number(balanceAfter.toFixed(2)))} sx={{ textTransform: "none", fontWeight: 800 }}>
-                  {t("invoices.handover.fullBalance")}
-                </Button>
-              )}
-            </Box>
-            {paymentNum > 0 && (
-              <Box sx={{ mt: 1.25 }}>
-                <PaymentMethodChips label={t("invoices.handover.paidBy")} value={paymentMethod} onChange={setPaymentMethod} />
-              </Box>
-            )}
+            <MoneyInput
+              label={t("invoices.handover.collectNow")}
+              value={paymentNum}
+              onChange={(v) => setPayment(v || "")}
+              all={balanceAfter > 0 ? Number(balanceAfter.toFixed(2)) : undefined}
+            />
+            <NoteButtons onAdd={(n) => setPayment(paymentNum + n)} />
+            {paymentNum > 0 && <PaymentTiles label={t("invoices.handover.paidBy")} value={paymentMethod} onChange={setPaymentMethod} />}
           </Box>
 
-          {/* ID in the vault */}
+          {/* the ID kept at the shop */}
           {invoice.Customer?.is_id_retained_currently && (
-            <Box sx={{ bgcolor: "#fffbeb", border: "1px solid #fde68a", borderRadius: 2.5, p: 2, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-                <VerifiedUserOutlinedIcon sx={{ color: "#b45309" }} />
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: "#92400e" }}>
-                    {t("invoices.ReturnSettlementDialog.securityVaultAction")}
-                  </Typography>
-                  <Typography variant="caption" sx={{ color: "#92400e", fontWeight: 600 }}>
-                    {t("invoices.ReturnSettlementDialog.clientSIdIsCurrently")}
-                  </Typography>
-                </Box>
-              </Box>
-              <FormControlLabel
-                control={<Switch checked={releaseId} onChange={(e) => setReleaseId(e.target.checked)} color="warning" />}
-                label={
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: "#92400e" }}>
-                    {releaseId ? t("orders.releaseId") : t("invoices.ReturnSettlementDialog.keepInVault")}
-                  </Typography>
-                }
-              />
+            <Box sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px 12px", borderRadius: "14px", border: "2px solid", borderColor: releaseId ? "#047857" : "divider" }}>
+              <Icon name={idType ? DOC_ICONS[idType] : "nic"} size={32} />
+              <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 15 }}>{releaseId ? t("orders.releaseId") : t("invoices.ReturnSettlementDialog.keepInVault")}</Typography>
+              <Switch checked={releaseId} onChange={(e) => setReleaseId(e.target.checked)} color="success" slotProps={{ input: { role: "switch", "aria-label": t("orders.releaseId") } }} />
             </Box>
           )}
         </Box>
       </DialogContent>
 
-      <DialogActions sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: "white", borderTop: "1px solid #e2e8f0", gap: 1, flexWrap: "wrap" }}>
+      <DialogActions sx={{ p: "12px", gap: 1, flexWrap: "wrap", "& > :not(style) ~ :not(style)": { ml: 0 } }}>
         {!canConfirm && !returnMutation.isPending && (
-          <Typography variant="caption" sx={{ color: "#92400e", fontWeight: 700, mr: "auto" }}>
-            {t("invoices.handover.nothingToConfirm")}
-          </Typography>
+          <Typography sx={{ width: "100%", fontSize: 13, color: "#B45309", fontWeight: 700 }}>{t("invoices.handover.nothingToConfirm")}</Typography>
         )}
-        <Button onClick={onClose} disabled={returnMutation.isPending} color="inherit" sx={{ fontWeight: 700 }}>
-          {t("common.cancel")}
+        <Button onClick={onClose} disabled={returnMutation.isPending} color="inherit" sx={{ fontWeight: 800, minHeight: 62, minWidth: 72, borderRadius: "12px", fontSize: 16 }}>
+          {t("invoices.pay.no")}
         </Button>
-        <Button variant="contained" onClick={handleSubmit} disabled={!canConfirm} disableElevation sx={{ fontWeight: 800, px: 3 }}>
-          {returnMutation.isPending ? <CircularProgress size={20} /> : t("invoices.ReturnSettlementDialog.confirmReturn")}
-        </Button>
+        <BigAction
+          data-testid="confirm-take-back"
+          icons={[returnMutation.isPending ? <CircularProgress key="busy" size={22} color="inherit" /> : <Icon key="what" name="what" size={28} />]}
+          label={t("invoices.pay.takeBack")}
+          count={totalReturning}
+          disabled={!canConfirm}
+          onClick={handleSubmit}
+        />
       </DialogActions>
     </Dialog>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
   addActivityComment,
   checkActivityEvent,
@@ -269,8 +269,16 @@ export function useReturnDatePreview(
   return { data };
 }
 
+/** Everything that shows a bill's money: asked again after a payment is cancelled or brought back. */
+export function refreshAfterPaymentChange(queryClient: QueryClient, invoiceId: number) {
+  for (const queryKey of [["invoice", invoiceId], ["invoices"], ["invoice-search"], ["customers"], ["customer-invoices"], ["dashboard", "open-invoices"]]) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
+}
+
 export function useVoidPayment() {
   const [isPending, setIsPending] = useState(false);
+  const queryClient = useQueryClient();
 
   const mutate = useCallback(
     (
@@ -285,6 +293,7 @@ export function useVoidPayment() {
       voidInvoicePayment(vars.invoiceId, vars.paymentId, vars.reason)
         .then(() => {
           setIsPending(false);
+          refreshAfterPaymentChange(queryClient, vars.invoiceId);
           opts?.onSuccess?.();
         })
         .catch((err) => {
@@ -292,7 +301,7 @@ export function useVoidPayment() {
           opts?.onError?.(err);
         });
     },
-    [],
+    [queryClient],
   );
 
   return { mutate, isPending };

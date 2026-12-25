@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { invoiceStatusLabel } from "@/features/invoices/lib/invoiceStatus";
 import { Box, ButtonBase, Snackbar, Alert, IconButton, Typography, useMediaQuery } from "@mui/material";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -633,6 +632,13 @@ export default function InvoicesRoute() {
     paneRefs.current[1]?.querySelector("[data-ledger-scroll]")?.scrollTo?.({ top: 0, behavior: smooth ? "smooth" : "auto" });
   };
 
+  // The Money box on an opened bill leads to the money column.
+  const showMoney = () => {
+    setIsTerminalOpen(true);
+    if (isMobile) setActiveMobilePane(2);
+    else requestAnimationFrame(() => paneRefs.current[2]?.querySelector<HTMLElement>("[data-money-scroll]")?.focus());
+  };
+
   const pane1 = column(
     0,
     <>
@@ -683,7 +689,7 @@ export default function InvoicesRoute() {
             )
           ) : activeInvoice ? (
             <Typography sx={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-              INV-{activeInvoice.invoice_id} · {t(invoiceStatusLabel(activeInvoice.status))}
+              INV-{activeInvoice.invoice_id}
             </Typography>
           ) : null
         }
@@ -693,7 +699,7 @@ export default function InvoicesRoute() {
           <PosLedgerPanel cartItems={cartItems} setCartItems={setCartItems} showToast={showToast} />
         ) : (
           <LockWhileLoading locked={isInvoicePreview} loading={isInvoiceFetching}>
-            <ManageLedgerPanel invoice={activeInvoice} onOpenReturn={() => setIsReturnModalOpen(true)} />
+            <ManageLedgerPanel invoice={activeInvoice} onOpenReturn={() => setIsReturnModalOpen(true)} onOpenMoney={showMoney} />
           </LockWhileLoading>
         )}
       </Box>
@@ -758,7 +764,7 @@ export default function InvoicesRoute() {
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: `clamp(180px, 24cqw, 270px) minmax(0, 1fr) ${isTerminalOpen ? "clamp(260px, 32cqw, 328px)" : "70px"}`,
+              gridTemplateColumns: `clamp(210px, 24cqw, 270px) minmax(0, 1fr) ${isTerminalOpen ? "clamp(260px, 32cqw, 328px)" : "70px"}`,
               gridTemplateRows: "minmax(0, 1fr)",
               gap: "12px",
               height: "100%",

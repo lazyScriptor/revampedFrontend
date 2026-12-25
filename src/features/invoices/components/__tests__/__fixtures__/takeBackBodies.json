@@ -1,0 +1,474 @@
+{
+  "everything back, nothing paid": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 0,
+      "payment_method": "Cash",
+      "release_id_card": true,
+      "actual_return_date": "2026-12-25",
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": true,
+          "_orig_tracked": true,
+          "good_qty": 4,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 2,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        }
+      ]
+    }
+  },
+  "part back with broken ones": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 0,
+      "payment_method": "Cash",
+      "release_id_card": true,
+      "actual_return_date": "2026-12-25",
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": true,
+          "_orig_tracked": true,
+          "good_qty": 2,
+          "defective_qty": 1,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 0,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        }
+      ]
+    }
+  },
+  "all broken": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 0,
+      "payment_method": "Cash",
+      "release_id_card": true,
+      "actual_return_date": "2026-12-25",
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": true,
+          "_orig_tracked": true,
+          "good_qty": 0,
+          "defective_qty": 4,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 0,
+          "defective_qty": 2,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        }
+      ]
+    }
+  },
+  "typed amount by bank, ID stays": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 1250.5,
+      "payment_method": "Transfer",
+      "release_id_card": false,
+      "actual_return_date": "2026-12-25",
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": true,
+          "_orig_tracked": true,
+          "good_qty": 4,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 2,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        }
+      ]
+    }
+  },
+  "whole balance in cash": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 10500,
+      "payment_method": "Cash",
+      "release_id_card": true,
+      "actual_return_date": "2026-12-25",
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": true,
+          "_orig_tracked": true,
+          "good_qty": 4,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 2,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        }
+      ]
+    }
+  },
+  "money only": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 500,
+      "payment_method": "Card",
+      "release_id_card": true,
+      "actual_return_date": "2026-12-25",
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": true,
+          "_orig_tracked": true,
+          "good_qty": 0,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 0,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        }
+      ]
+    }
+  },
+  "late fee waived": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 8500,
+      "payment_method": "Cheque",
+      "release_id_card": true,
+      "actual_return_date": "2026-12-25",
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": true,
+          "good_qty": 4,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 2,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        }
+      ]
+    }
+  },
+  "past date with a reason": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 8300,
+      "payment_method": "Cash",
+      "release_id_card": true,
+      "actual_return_date": "2026-12-22",
+      "date_reason": {
+        "key": "forgot_to_enter",
+        "note": ""
+      },
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": true,
+          "_orig_tracked": true,
+          "good_qty": 4,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-22",
+          "actual_return_at": "2026-12-22T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 2,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-22",
+          "actual_return_at": "2026-12-22T06:30:00.000Z"
+        }
+      ]
+    }
+  },
+  "no ID kept": {
+    "id": 88,
+    "data": {
+      "invoice_id": 88,
+      "final_payment_amount": 0,
+      "payment_method": "Cash",
+      "release_id_card": true,
+      "actual_return_date": "2026-12-25",
+      "lines_returned": [
+        {
+          "line_id": 1,
+          "equipment_name": "Angle Grinder",
+          "borrow_qty": 4,
+          "remaining_qty": 4,
+          "locked_extra_rate": 100,
+          "expected_return": "2026-12-20",
+          "borrow_date": "2026-12-10",
+          "min_days": 1,
+          "open_ended": false,
+          "accrued_charge": 2000,
+          "out_at": "2026-12-10T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": true,
+          "_orig_tracked": true,
+          "good_qty": 4,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        },
+        {
+          "line_id": 2,
+          "equipment_name": "Mixer",
+          "borrow_qty": 2,
+          "remaining_qty": 2,
+          "locked_extra_rate": 250,
+          "expected_return": "2026-12-23",
+          "borrow_date": "2026-12-23",
+          "min_days": 1,
+          "open_ended": true,
+          "accrued_charge": 500,
+          "out_at": "2026-12-23T04:00:00.000Z",
+          "grace_minutes": 0,
+          "track_overdue": false,
+          "_orig_tracked": false,
+          "good_qty": 2,
+          "defective_qty": 0,
+          "actual_return_date": "2026-12-25",
+          "actual_return_at": "2026-12-25T06:30:00.000Z"
+        }
+      ]
+    }
+  }
+}

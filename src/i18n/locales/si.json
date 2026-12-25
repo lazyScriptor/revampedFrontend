@@ -126,7 +126,9 @@
         "info": "තොරතුරු",
         "matchesFormatted_one": "ගැලපීම් {{count, number}}ක්",
         "matchesFormatted_other": "ගැලපීම් {{count, number}}ක්",
-        "deactivate": "අක්‍රීය කරන්න"
+        "deactivate": "අක්‍රීය කරන්න",
+        "done": "හරි",
+        "skip": "පසුව"
     },
     "nav": {
         "dashboard": "ප්‍රධාන පුවරුව",
@@ -1105,9 +1107,9 @@
             "walkIn": "පැමිණි"
         },
         "ManageInvoiceViews": {
-            "selectAnInvoiceFromThe": "උපකරණ පුවරුව බැලීමට ලැයිස්තුවෙන් ඉන්වොයිසයක් තෝරන්න.",
+            "selectAnInvoiceFromThe": "බිලක් තෝරන්න",
             "processHandover": "භාරදීම සකසන්න",
-            "selectAnInvoiceToOpen": "මූල්‍ය පර්යන්තය විවෘත කිරීමට ඉන්වොයිසයක් තෝරන්න.",
+            "selectAnInvoiceToOpen": "බිලක් තෝරන්න",
             "expandTerminal": "පර්යන්තය විශාල කරන්න",
             "fullySettled": "✓ සම්පූර්ණයෙන් පියවා ඇත",
             "refund": "ආපසු ගෙවීම",
@@ -1320,10 +1322,10 @@
             "rateTheClientSReturn": "මෙම ඇණවුම සඳහා පාරිභෝගිකයා උපකරණ ආපසු දුන් තත්ත්වය සහ වේලාවට පැමිණීම ඇගයීමට ලක් කරන්න.",
             "securityVaultAction": "ආරක්ෂිත ගබඩාව පිළිබඳ ක්‍රියාව",
             "clientSIdIsCurrently": "පාරිභෝගිකයාගේ හැඳුනුම්පත දැනට රඳවා ඇත. ආපසු භාර ගත් පසු එය නිදහස් කරන්නද?",
-            "equipmentHandoverInv": "උපකරණ භාරදීම — INV-{{invoice_id}}",
+            "equipmentHandoverInv": "ආපසු ගන්න — INV-{{invoice_id}}",
             "estimatedLateFeesRs": "ඇස්තමේන්තුගත ප්‍රමාද ගාස්තු: Rs. {{totalLateFees}}",
             "rsInLateFeesWill": "ප්‍රමාද ගාස්තු ලෙස +Rs.{{totalLateFees}} එකතු වේ",
-            "handoverProcessedLedgerUpdated": "භාරදීම සකසන ලදී. ලෙජරය යාවත්කාලීන විය.",
+            "handoverProcessedLedgerUpdated": "ආපසු ගත්තා.",
             "returnFailed": "ආපසු භාර ගැනීම අසාර්ථක විය",
             "dLateRs": "දින {{daysLate}}ක් ප්‍රමාදයි · +Rs.{{lineLF}}",
             "restoreLateFees": "ප්‍රමාද ගාස්තු නැවත යොදන්න",
@@ -1606,6 +1608,68 @@
             "inShop": "කඩේ තියෙන ගණන",
             "given": "දුන්නා",
             "showOrder": "ලැයිස්තුව පෙන්වන්න"
+        },
+        "status3": {
+            "paid": "ගෙව්වා",
+            "toPay": "තව දිය යුතුයි",
+            "giveBack": "ආපසු දිය යුතුයි",
+            "nothingPaid": "තාම ගෙවලා නැහැ",
+            "outside": "එළියේ",
+            "ofOut": "{{total}} න් {{out}}",
+            "late": "පරක්කුයි",
+            "days_one": "දවස් {{count}}",
+            "days_other": "දවස් {{count}}",
+            "allBack": "ඔක්කොම ආවා",
+            "given": "දුන්නා",
+            "due": "ගේන්න ඕන දවස",
+            "goodsGiven": "බඩු දුන්නා",
+            "weHave": "අපි ළඟ",
+            "givenBack": "ආපහු දුන්නා",
+            "noneKept": "තියාගත්තේ නැහැ"
+        },
+        "pay": {
+            "take": "ගන්න",
+            "giveBack": "දෙන්න",
+            "amount": "ගාන",
+            "paidBy": "ගෙවන විදිහ",
+            "changeDate": "ගෙවපු දවස වෙනස් කරන්න",
+            "date": "ගෙවපු දවස",
+            "time": "වෙලාව",
+            "editTransport": "ප්‍රවාහන ගාන වෙනස් කරන්න",
+            "editDiscount": "වට්ටම වෙනස් කරන්න",
+            "finish": "බිල ඉවරයි",
+            "openAgain": "ආයෙත් අරින්න",
+            "takeBack": "ආපසු ගන්න",
+            "cancelThis": "මේ ගෙවීම අවලංගු කරන්න",
+            "undo": "ආයෙත් දාන්න",
+            "undoTitle": "ගෙවීම ආයෙත් දාන්න",
+            "adminPassword": "ඇඩ්මින් මුරපදය",
+            "showPassword": "මුරපදය පෙන්වන්න",
+            "hidePassword": "මුරපදය හංගන්න",
+            "restored": "ආයෙත් දැම්මා",
+            "restoredToast": "ගෙවීම ආයෙත් දැම්මා",
+            "approvedBy": "අනුමත කළේ",
+            "no": "එපා",
+            "cancelPayment": "ගෙවීම අවලංගු කරන්න"
+        },
+        "payErr": {
+            "passwordRequired": "ඇඩ්මින් මුරපදය ගහන්න",
+            "passwordWrong": "මුරපදය වැරදියි",
+            "passwordLocked": "වැරදි වාර වැඩියි. මිනිත්තු 10ක් ඉන්න",
+            "alreadyCancelled": "මේ ගෙවීම දැනටමත් අවලංගුයි",
+            "notCancelled": "මේ ගෙවීම අවලංගු කරලා නැහැ",
+            "refundDepends": "මේ ගෙවීමෙන් සල්ලි ආපහු දීලා. මුලින් ඒක අවලංගු කරන්න",
+            "refundExceeds": "මේ ආපසු දීම දැන් ගෙවලා තියෙන ගානට වඩා වැඩියි",
+            "walletLow": "ඉතුරු සල්ලි මදි",
+            "completed": "මේ බිල ඉවරයි. මුලින් ආයෙත් අරින්න",
+            "inSettlement": "මේ ගෙවීම ගණන් බේරීමක කොටසක්. ඒ බේරීම අවලංගු කරන්න"
+        },
+        "CompletionRating": {
+            "title": "පාරිභෝගිකයාට තරු දෙන්න",
+            "subtitle": "මේ කුලිය කොහොමද? ඔබේ තරු පාරිභෝගිකයාගේ විශ්වාස ලකුණු වෙනස් කරයි.",
+            "selectRating": "තරුවක් ඔබන්න",
+            "alreadyRated": "මේ බිලට දැනටමත් තරු දීලා.",
+            "saved": "තරු සුරැකුවා."
         }
     },
     "orders": {
@@ -5824,7 +5888,8 @@
             "review": "සමාලෝචනය",
             "customer_payment": "පාරිභෝගික පියවීම",
             "call_promise_missed": "පොරොන්දුව මගහැරුණා",
-            "system": "පද්ධතිය"
+            "system": "පද්ධතිය",
+            "payment_restored": "ගෙවීම ආයෙත් දැම්මා"
         },
         "groups": {
             "payments": "ගෙවීම්",
@@ -5899,7 +5964,6 @@
         "futureDateBlocked": "අනාගත දින භාවිතා කළ නොහැක",
         "enteredOn": "ඇතුළත් කළේ {{date}}",
         "voidPayment": "ගෙවීම අවලංගු කරන්න",
-        "voidPaymentTitle": "රු. {{amount}} ගෙවීම අවලංගු කරන්න",
         "paymentVoided": "ගෙවීම අවලංගු කරන ලදී",
         "lateFeeLessThanToday": "ප්‍රමාද ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",
         "extraDaysLessThanToday": "අමතර දින ගාස්තුව අදට වඩා රු. {{amount}} අඩුයි",

@@ -126,7 +126,9 @@
         "info": "Info",
         "matchesFormatted_one": "{{count, number}} match",
         "matchesFormatted_other": "{{count, number}} matches",
-        "deactivate": "Deactivate"
+        "deactivate": "Deactivate",
+        "done": "Done",
+        "skip": "Skip"
     },
     "nav": {
         "dashboard": "Dashboard",
@@ -1105,9 +1107,9 @@
             "walkIn": "Walk-in"
         },
         "ManageInvoiceViews": {
-            "selectAnInvoiceFromThe": "Select an invoice from the list to view its asset board.",
+            "selectAnInvoiceFromThe": "Pick a bill",
             "processHandover": "Process Handover",
-            "selectAnInvoiceToOpen": "Select an invoice to open the Financial Terminal.",
+            "selectAnInvoiceToOpen": "Pick a bill",
             "expandTerminal": "Expand Terminal",
             "fullySettled": "✓ Fully Settled",
             "refund": "Refund",
@@ -1320,10 +1322,10 @@
             "rateTheClientSReturn": "Rate the client's return condition and punctuality for this order.",
             "securityVaultAction": "Security Vault Action",
             "clientSIdIsCurrently": "Client's ID is currently retained. Release upon return?",
-            "equipmentHandoverInv": "Equipment Handover — INV-{{invoice_id}}",
+            "equipmentHandoverInv": "Take back — INV-{{invoice_id}}",
             "estimatedLateFeesRs": "Estimated Late Fees: Rs. {{totalLateFees}}",
             "rsInLateFeesWill": "+Rs.{{totalLateFees}} in late fees will be applied",
-            "handoverProcessedLedgerUpdated": "Handover processed. Ledger updated.",
+            "handoverProcessedLedgerUpdated": "Taken back.",
             "returnFailed": "Return failed",
             "dLateRs": "{{daysLate}}d late · +Rs.{{lineLF}}",
             "restoreLateFees": "Restore late fees",
@@ -1606,6 +1608,68 @@
             "inShop": "How many are in the shop",
             "given": "Given",
             "showOrder": "Show the order"
+        },
+        "status3": {
+            "paid": "Paid",
+            "toPay": "To pay",
+            "giveBack": "Give back",
+            "nothingPaid": "Nothing paid yet",
+            "outside": "Outside",
+            "ofOut": "{{out}} of {{total}}",
+            "late": "Late",
+            "days_one": "{{count}} day",
+            "days_other": "{{count}} days",
+            "allBack": "All back",
+            "given": "Given",
+            "due": "Due",
+            "goodsGiven": "Goods given",
+            "weHave": "We have it",
+            "givenBack": "Given back",
+            "noneKept": "None kept"
+        },
+        "pay": {
+            "take": "Take",
+            "giveBack": "Give back",
+            "amount": "Amount",
+            "paidBy": "Paid by",
+            "changeDate": "Change the payment date",
+            "date": "Payment date",
+            "time": "Time",
+            "editTransport": "Edit Transport",
+            "editDiscount": "Edit Discount",
+            "finish": "Finish",
+            "openAgain": "Open again",
+            "takeBack": "Take back",
+            "cancelThis": "Cancel this payment",
+            "undo": "Undo",
+            "undoTitle": "Undo the cancel",
+            "adminPassword": "Admin password",
+            "showPassword": "Show password",
+            "hidePassword": "Hide password",
+            "restored": "Brought back",
+            "restoredToast": "Payment brought back",
+            "approvedBy": "Approved by",
+            "no": "No",
+            "cancelPayment": "Cancel payment"
+        },
+        "payErr": {
+            "passwordRequired": "Type an admin password",
+            "passwordWrong": "Wrong password",
+            "passwordLocked": "Too many wrong tries. Wait 10 minutes",
+            "alreadyCancelled": "This payment is already cancelled",
+            "notCancelled": "This payment is not cancelled",
+            "refundDepends": "Money was given back from this payment. Cancel that refund first",
+            "refundExceeds": "This refund is more than the customer has paid now",
+            "walletLow": "Not enough money in the wallet",
+            "completed": "This bill is finished. Open it again first",
+            "inSettlement": "This payment is part of a settlement. Cancel the settlement"
+        },
+        "CompletionRating": {
+            "title": "Rate this customer",
+            "subtitle": "How was this rental? Your rating updates the customer's Trust Score.",
+            "selectRating": "Tap a star",
+            "alreadyRated": "This invoice already has a customer rating.",
+            "saved": "Customer rating saved."
         }
     },
     "orders": {
@@ -5824,7 +5888,8 @@
             "review": "Review",
             "customer_payment": "Customer settlement",
             "call_promise_missed": "Promise missed",
-            "system": "System"
+            "system": "System",
+            "payment_restored": "Payment brought back"
         },
         "groups": {
             "payments": "Payments",
@@ -5898,8 +5963,7 @@
         "paymentDate": "Payment date",
         "futureDateBlocked": "Future dates are not allowed",
         "enteredOn": "entered {{date}}",
-        "voidPayment": "Void payment",
-        "voidPaymentTitle": "Void payment of {{amount}}",
+        "voidPayment": "Cancel payment",
         "paymentVoided": "Payment voided",
         "lateFeeLessThanToday": "Late fee Rs {{amount}} less than today",
         "extraDaysLessThanToday": "Extra days Rs {{amount}} less than today",

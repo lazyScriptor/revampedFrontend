@@ -4,35 +4,32 @@ import { invoiceTotals } from "../lib/invoiceTotals";
 import { todayLocalStr } from "@/lib/dates";
 import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
-import { useActivitySettings, useInvoiceActivity, useVoidPayment } from "@/features/activity/hooks/useActivityHooks";
+import { useInvoiceActivity, useVoidPayment } from "@/features/activity/hooks/useActivityHooks";
 import {
-  alpha,
   Box,
   Button,
+  ButtonBase,
   Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   FormControlLabel,
   IconButton,
   ListItemIcon,
   Menu,
   MenuItem,
+  Switch,
+  TextField,
   Tooltip,
   Typography,
-  useTheme,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import HistoryIcon from "@mui/icons-material/History";
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 
 import { Can } from "@/components/auth/Can";
+import { BigAction, ColumnHeader, Icon, MoneyInput, NoteButtons, PaymentTiles, DialogHead, dialogFoot, dialogPaper, NoButton } from "@/components/ui/pictures";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { WhatsAppButton } from "@/features/whatsapp/components/WhatsAppButton";
 import { suggestedTemplate } from "@/features/whatsapp/lib/whatsapp";
 import {
@@ -42,23 +39,35 @@ import {
   useToggleVault,
   useUpdateFees,
 } from "../hooks/useInvoiceHooks";
-import { invoiceStatusColor, invoiceStatusLabel, moneyState, unitsOut } from "../lib/invoiceStatus";
+import { moneyState, unitsOut } from "../lib/invoiceStatus";
+import { paymentErrorText } from "../lib/paymentErrors";
 import { DeleteInvoiceDialog } from "./DeleteInvoiceDialog";
 import { InvoicePrintHistoryDialog } from "./InvoicePrintHistoryDialog";
 import { ReceiptPrintDialog } from "./ReceiptPrintDialog";
+import { GiveBackDocDialog } from "./GiveBackDocDialog";
+import { UndoPaymentDialog } from "./UndoPaymentDialog";
+import { DOC_ICONS, methodIcon, Money, Payments, signed, useMethodName } from "./billWindow/BillMoney";
+import type { PaymentRow } from "./billWindow/model";
 import { CompletionRatingDialog } from "@/features/reviews/components/CompletionRatingDialog";
-import { BillPaperSummary, type HighlightSegment } from "./visual/BillPaperSummary";
-import { HeldDocumentCard } from "./visual/HeldDocumentCard";
-import { CollectRefundCard, type PaymentMode } from "./visual/CollectRefundCard";
-import { InlineMoneyLedger, buildMoneyLedgerEntries } from "./visual/InlineMoneyLedger";
 import { BillActivityButton } from "./visual/BillActivityButton";
-import { CloseInvoiceCard } from "./visual/CloseInvoiceCard";
-import { formatCustomerDisplayName, resolveHeldDocument } from "./visual/heldDocument";
-import { resolveReasonLabel } from "./visual/reasonLabel";
+import { formatCustomerDisplayName, heldDocumentLabelKey, resolveHeldDocument } from "./visual/heldDocument";
 
-const MONO = "'JetBrains Mono', monospace";
 const rs = (n: number) => `Rs. ${Number(n || 0).toLocaleString()}`;
-const num = { fontFamily: MONO, fontVariantNumeric: "tabular-nums" } as const;
+const num = { fontVariantNumeric: "tabular-nums" } as const;
+const TILE = {
+  display: "flex",
+  alignItems: "center",
+  gap: "9px",
+  minHeight: 54,
+  px: "10px",
+  borderRadius: "12px",
+  border: "2px solid",
+  borderColor: "divider",
+  textAlign: "left",
+  "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" },
+} as const;
+
+type PayMode = "collect" | "refund";
 
 interface ManageFinancialPanelProps {
   invoice: any;
@@ -87,16 +96,15 @@ export function ManageFinancialPanel({
   onToggleCollapse,
   onInvoiceDeleted,
 }: ManageFinancialPanelProps) {
-  const { t, i18n } = useTranslation();
-  const theme = useTheme();
-  const { data: activitySettings } = useActivitySettings();
+  const { t } = useTranslation();
+  const canEdit = useAuthStore((st) => st.hasPermission)("invoice:edit");
   const paymentMutation = useAddPayment();
   const vaultMutation = useToggleVault();
   const feesMutation = useUpdateFees();
   const completeMutation = useCompleteInvoice();
   const reopenMutation = useReopenInvoice();
 
-  const [mode, setMode] = useState<PaymentMode>("collect");
+  const [mode, setMode] = useState<PayMode>("collect");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("Cash");
   const [paymentDate, setPaymentDate] = useState(todayLocalStr());
@@ -106,14 +114,16 @@ export function ManageFinancialPanel({
   const [editing, setEditing] = useState<null | "discount" | "transport">(null);
   const [feeDraft, setFeeDraft] = useState("");
   const [discountReason, setDiscountReason] = useState<ReasonValue | null>(null);
-  const [voidTarget, setVoidTarget] = useState<{ id: number; amount: number } | null>(null);
+  const [voidTarget, setVoidTarget] = useState<{ id: number; amount: number; method: string } | null>(null);
   const [voidReason, setVoidReason] = useState<ReasonValue | null>(null);
   const voidMutation = useVoidPayment();
+  const methodName = useMethodName();
   const { data: invoiceActivity } = useInvoiceActivity(invoice?.invoice_id);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [releaseId, setReleaseId] = useState(true);
-  const [justCompleted, setJustCompleted] = useState(false);
-  const [highlightedSegment, setHighlightedSegment] = useState<HighlightSegment>(null);
+  const [undoTarget, setUndoTarget] = useState<PaymentRow | null>(null);
+  const [giveBackOpen, setGiveBackOpen] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [printOpen, setPrintOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -142,37 +152,21 @@ export function ManageFinancialPanel({
     setConfirmOpen(false);
     setRatingOpen(false);
     setReleaseId(true);
-    setJustCompleted(false);
-    setHighlightedSegment(null);
+    setVoidTarget(null);
+    setUndoTarget(null);
+    setGiveBackOpen(false);
+    setDateOpen(false);
   }, [invoiceId, refundDueNow]);
-
-  const border = (theme.palette as any).border?.subtle || theme.palette.divider;
 
   // ── nothing selected ──
   if (!invoice) {
     return (
       <Box
         onClick={isCollapsed ? onToggleCollapse : undefined}
-        sx={{
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          bgcolor: "background.paper",
-          color: "text.disabled",
-          cursor: isCollapsed ? "pointer" : "default",
-        }}
+        sx={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, p: 2, color: "text.secondary", textAlign: "center", cursor: isCollapsed ? "pointer" : "default" }}
       >
-        {isCollapsed ? (
-          <ChevronLeftIcon />
-        ) : (
-          <Box sx={{ textAlign: "center", p: 3 }}>
-            <AccountBalanceWalletOutlinedIcon sx={{ fontSize: 40, mb: 1 }} />
-            <Typography sx={{ fontSize: "14px", fontWeight: 600 }}>
-              {t("invoices.ManageInvoiceViews.selectAnInvoiceToOpen")}
-            </Typography>
-          </Box>
-        )}
+        <Icon name={isCollapsed ? "cash" : "list"} size={isCollapsed ? 26 : 44} />
+        {!isCollapsed && <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{t("invoices.ManageInvoiceViews.selectAnInvoiceToOpen")}</Typography>}
       </Box>
     );
   }
@@ -180,7 +174,7 @@ export function ManageFinancialPanel({
   // ── figures (unchanged math) ──
   const payments: any[] = (invoice.Payments || []).filter((p: any) => !p.is_voided);
   const paid = payments.reduce((s, p) => s + Number(p.payment_amount || 0), 0);
-  const { subTotal, transport, discount, lateFees, total, mixed, rent, items, returned } = invoiceTotals(invoice);
+  const { transport, discount, total } = invoiceTotals(invoice);
   const money = moneyState(total, paid);
   const out = unitsOut(invoice.InvoiceLines || []);
   const dayRateOut = (invoice.InvoiceLines || []).reduce(
@@ -199,57 +193,26 @@ export function ManageFinancialPanel({
   const activityEvents = invoiceActivity?.events || invoice.activity_events || [];
 
   const hero = {
-    owes: { label: t("invoices.FinancialPanel.customerOwes"), color: theme.palette.error.main },
-    refund: { label: t("invoices.FinancialPanel.refundDue"), color: theme.palette.warning.dark },
-    settled: {
-      label: isCompleted ? t("invoices.FinancialPanel.closed") : t("invoices.FinancialPanel.settled"),
-      color: theme.palette.success.dark,
-    },
+    owes: { label: t("invoices.billWindow.owes"), color: "#B91C1C" },
+    refund: { label: t("invoices.billWindow.refund"), color: "#B91C1C" },
+    settled: { label: t("invoices.billWindow.allPaid"), color: "#047857" },
   }[money.state];
-
-  const statusColorKey = invoiceStatusColor(invoice.status);
-  const statusPalette =
-    statusColorKey === "success"
-      ? theme.palette.success
-      : statusColorKey === "warning"
-        ? theme.palette.warning
-        : theme.palette.info;
 
   // ── collapsed rail ──
   if (isCollapsed) {
     return (
       <Box
         onClick={onToggleCollapse}
-        sx={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          py: 3,
-          gap: 3,
-          cursor: "pointer",
-          bgcolor: "background.paper",
-          "&:hover": { bgcolor: "action.hover" },
-        }}
+        sx={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", py: 2, gap: 2, cursor: "pointer", "&:hover": { bgcolor: "action.hover" } }}
       >
         <Tooltip title={t("invoices.ManageInvoiceViews.expandTerminal")} placement="left">
-          <IconButton aria-label={t("invoices.ManageInvoiceViews.expandTerminal")} sx={{ minWidth: 44, minHeight: 44 }}>
-            <ChevronLeftIcon />
+          <IconButton aria-label={t("invoices.ManageInvoiceViews.expandTerminal")} sx={{ width: 44, height: 44 }}>
+            <Box component="span" sx={{ display: "grid", transform: "rotate(180deg)" }}><Icon name="go" size={20} /></Box>
           </IconButton>
         </Tooltip>
-        <Typography
-          sx={{
-            writingMode: "vertical-rl",
-            transform: "rotate(180deg)",
-            fontWeight: 700,
-            letterSpacing: 1,
-            fontSize: "14px",
-            color: hero.color,
-            whiteSpace: "nowrap",
-            ...num,
-          }}
-        >
-          {hero.label} · {rs(money.amount)}
+        <Icon name="cash" size={24} />
+        <Typography sx={{ writingMode: "vertical-rl", transform: "rotate(180deg)", fontWeight: 800, fontSize: 14, color: hero.color, whiteSpace: "nowrap", ...num }}>
+          {hero.label}{money.state === "settled" ? "" : ` · ${rs(money.amount)}`}
         </Typography>
       </Box>
     );
@@ -344,7 +307,6 @@ export function ManageFinancialPanel({
       { id: invoiceId, release_id_card: idHeld && releaseId },
       {
         onSuccess: () => {
-          setJustCompleted(true);
           showToast(t("invoices.FinancialPanel.completedToast"), "success");
           setConfirmOpen(false);
           setRatingOpen(true);
@@ -359,7 +321,6 @@ export function ManageFinancialPanel({
   const reopen = () =>
     reopenMutation.mutate(invoiceId, {
       onSuccess: () => {
-        setJustCompleted(false);
         showToast(t("invoices.FinancialPanel.reopenedToast"), "success");
       },
       onError: (e: any) => showToast(e?.message || t("errors.unexpected"), "error"),
@@ -373,276 +334,249 @@ export function ManageFinancialPanel({
         : 0;
 
   const discountEditNeedsReason = editing === "discount" && (Number(feeDraft) > 0 || Number(feeDraft) !== discount);
-  const resolvedDiscountReasonLabel = resolveReasonLabel(
-    invoice.discount_reason_key,
-    "discount",
-    activitySettings,
-    i18n.language,
-    invoice.discount_reason_label,
-  );
-  const discountReasonText =
-    discount > 0 && resolvedDiscountReasonLabel
-      ? `${t("reasons.reasonLabel")}: ${resolvedDiscountReasonLabel}${invoice.discount_reason_note ? ` — ${invoice.discount_reason_note}` : ""}`
-      : null;
+  const numericAmount = Number(amount) || 0;
+  const canSubmit =
+    !paymentMutation.isPending && numericAmount > 0 && !isPaymentFuture && (!paymentNeedsReason || isReasonValid(paymentReason, true));
+  const changeMode = (next: PayMode) => {
+    setMode(next);
+    setAmount("");
+    setPaymentReason(null);
+    setDateOpen(false);
+    setPaymentDate(todayStr);
+  };
 
-  const ledgerEntries = buildMoneyLedgerEntries(invoice, t, isCompleted);
+  // Why the bill cannot be finished yet, in words.
+  const blockers = [
+    out > 0 ? t("invoices.FinancialPanel.itemsOut", { count: out }) : "",
+    money.state === "owes" ? t("invoices.FinancialPanel.collectFirst", { amount: rs(money.amount) }) : "",
+    money.state === "refund" ? t("invoices.FinancialPanel.refundFirst", { amount: rs(money.amount) }) : "",
+  ].filter(Boolean);
+  const docName = docInfo.type ? t(heldDocumentLabelKey(docInfo.type)) : t("invoices.VisualPanel.doc.none");
+  const everKept = idHeld || Boolean(docInfo.type) || Boolean(docInfo.returnedAt);
+  const toggleDoc = () => vaultMutation.mutate(invoiceId);
+
+  const feeTiles = [
+    { key: "transport" as const, icon: "truck" as const, label: t("invoices.transport"), value: transport, sign: "+", edit: t("invoices.pay.editTransport") },
+    { key: "discount" as const, icon: "cut" as const, label: t("common.discount"), value: discount, sign: "−", edit: t("invoices.pay.editDiscount") },
+  ];
+  const editingTile = feeTiles.find((f) => f.key === editing);
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0, bgcolor: alpha(theme.palette.text.primary, 0.025) }}>
-      {/* Header */}
-      <Box
-        sx={{
-          flexShrink: 0,
-          display: "flex",
-          alignItems: "center",
-          gap: 1,
-          px: 2,
-          py: 1,
-          bgcolor: "background.paper",
-          borderBottom: `1px solid ${border}`,
-        }}
-      >
-        <Typography sx={{ fontWeight: 700, fontSize: "15px", color: "text.primary", ...num }}>
-          INV-{invoiceId}
-        </Typography>
-        <Box
-          sx={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 0.6,
-            px: 1,
-            py: "3px",
-            borderRadius: "6px",
-            bgcolor: alpha(statusPalette.main, 0.12),
-            color: statusPalette.dark,
-          }}
-        >
-          <Box aria-hidden sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: statusPalette.main }} />
-          <Typography component="span" sx={{ fontSize: "12.5px", fontWeight: 700, lineHeight: 1.3 }}>
-            {t(invoiceStatusLabel(invoice.status))}
-          </Typography>
-        </Box>
-        <Box sx={{ flexGrow: 1 }} />
-        <IconButton
-          onClick={onToggleCollapse}
-          aria-label={t("invoices.FinancialPanel.collapse")}
-          sx={{ minWidth: 44, minHeight: 44 }}
-        >
-          <ChevronRightIcon fontSize="small" />
-        </IconButton>
-      </Box>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+      <ColumnHeader
+        icon="cash"
+        title={t("invoices.newBill.much")}
+        right={
+          <IconButton onClick={onToggleCollapse} aria-label={t("invoices.FinancialPanel.collapse")} sx={{ width: 44, height: 44, mr: "-8px", color: "inherit" }}>
+            <Icon name="go" size={20} />
+          </IconButton>
+        }
+      />
 
-      {/* Scrollable body */}
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: "auto",
-          p: 1.5,
-          display: "flex",
-          flexDirection: "column",
-          gap: 1.5,
-          "& > *": { flexShrink: 0 },
-        }}
-      >
-        {/* 1. Visual Bill Paper Totals + Inline Transaction Ledger inside the same card */}
-        <BillPaperSummary
-          subTotal={subTotal}
-          mixed={mixed}
-          rent={rent}
-          items={items}
-          returned={returned}
-          transport={transport}
-          discount={discount}
-          discountReasonText={discountReasonText}
-          discountHint={t("invoices.FinancialPanel.discountHint")}
-          lateFees={lateFees}
-          total={total}
-          paid={paid}
-          balanceState={money.state}
-          balanceAmount={money.amount}
-          balanceLabel={hero.label}
-          completed={isCompleted}
-          justCompleted={justCompleted}
-          highlighted={highlightedSegment}
-          balanceTestId="money-hero"
-          editable={!isCompleted}
-          editingField={editing}
-          onStartEdit={startEdit}
-          feeEditor={
-            editing
-              ? {
-                  field: editing,
-                  value: editing === "discount" ? discount : transport,
-                  draft: feeDraft,
-                  onDraftChange: setFeeDraft,
-                  onSave: saveFee,
-                  onCancel: () => setEditing(null),
-                  saving: feesMutation.isPending,
-                  saveDisabled: discountEditNeedsReason && !isReasonValid(discountReason, true),
-                  quickAmounts: editing === "transport" ? [0, 500, 1000, 2000] : [0, 100, 500, 1000],
-                  extraContent: discountEditNeedsReason ? (
-                    <ReasonChips
-                      list="discount"
-                      value={discountReason}
-                      onChange={setDiscountReason}
-                      required
-                      error={!isReasonValid(discountReason, true)}
-                      dayRate={dayRateOut}
-                      onQuickAmount={(a) => setFeeDraft(String(a))}
-                    />
-                  ) : undefined,
-                }
-              : null
-          }
-          footer={
-            <InlineMoneyLedger
-              entries={ledgerEntries}
-              activeSegment={highlightedSegment}
-              onHighlight={setHighlightedSegment}
-              onRequestVoid={
-                !isCompleted
-                  ? (paymentId, amt) => {
-                      setVoidReason(null);
-                      setVoidTarget({ id: paymentId, amount: amt });
-                    }
-                  : undefined
-              }
-            />
-          }
-        />
+      <Box data-money-scroll tabIndex={-1} sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: "12px", display: "flex", flexDirection: "column", gap: "14px", outline: "none", "& > *": { flexShrink: 0 } }}>
+        <Money invoice={invoice} />
 
-        {/* 2. Kept Identity Document Card (3D flip + Give back confirmation) */}
-        <HeldDocumentCard
-          type={docInfo.type}
-          held={docInfo.held}
-          legacyFallback={docInfo.legacyFallback}
-          customerName={customerName || undefined}
-          documentNumber={invoice.Customer?.nic_number || null}
-          keptAt={invoice.issued_date || invoice.createdAt || null}
-          returnedAt={docInfo.returnedAt}
-          onToggleHeld={() => vaultMutation.mutate(invoiceId)}
-          togglePending={vaultMutation.isPending}
-          readOnly={isCompleted}
-        />
-
-        {/* 3. Collect vs Refund (impossible to mix up) */}
+        {/* take money / give money back */}
         {!isCompleted && (
-          <CollectRefundCard
-            mode={mode}
-            onModeChange={(next) => {
-              setMode(next);
-              setAmount("");
-              setPaymentReason(null);
-            }}
-            paid={paid}
-            amount={amount}
-            onAmountChange={setAmount}
-            suggested={suggested}
-            method={method}
-            onMethodChange={setMethod}
-            paymentDate={paymentDate}
-            todayStr={todayStr}
-            onPaymentDateChange={setPaymentDate}
-            paymentTime={paymentTime}
-            onPaymentTimeChange={setPaymentTime}
-            paymentReason={paymentReason}
-            onPaymentReasonChange={setPaymentReason}
-            isPaymentFuture={isPaymentFuture}
-            paymentNeedsReason={paymentNeedsReason}
-            isPending={paymentMutation.isPending}
-            onSubmit={submitPayment}
-          />
+          <Box data-testid="collect-refund-card" data-mode={mode} sx={{ display: "flex", flexDirection: "column", gap: "9px", p: "10px", borderRadius: "14px", border: "2px solid", borderColor: mode === "refund" ? "#B91C1C" : "#047857" }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "7px" }}>
+              {(["collect", "refund"] as const).map((m) => (
+                <ButtonBase
+                  key={m}
+                  focusRipple
+                  data-testid={`mode-btn-${m}`}
+                  aria-pressed={mode === m}
+                  disabled={m === "refund" && paid <= 0}
+                  onClick={() => changeMode(m)}
+                  sx={{
+                    ...TILE,
+                    justifyContent: "center",
+                    minHeight: 48,
+                    fontWeight: 800,
+                    fontSize: 15,
+                    bgcolor: mode === m ? (m === "refund" ? "#B91C1C" : "#047857") : "transparent",
+                    borderColor: mode === m ? "transparent" : "divider",
+                    color: mode === m ? "#fff" : "text.primary",
+                    "&.Mui-disabled": { opacity: 0.45 },
+                  }}
+                >
+                  <Icon name={m === "refund" ? "drawerOut" : "drawerIn"} size={24} />
+                  {m === "refund" ? t("invoices.pay.giveBack") : t("invoices.pay.take")}
+                </ButtonBase>
+              ))}
+            </Box>
+            <MoneyInput
+              label={t("invoices.pay.amount")}
+              value={numericAmount}
+              onChange={(v) => setAmount(v ? String(v) : "")}
+              all={suggested || undefined}
+            />
+            <NoteButtons onAdd={(n) => setAmount(String(numericAmount + n))} />
+            {numericAmount > 0 && <PaymentTiles label={t("invoices.pay.paidBy")} value={method} onChange={setMethod} />}
+            {mode === "collect" && !dateOpen && (
+              <ButtonBase focusRipple onClick={() => setDateOpen(true)} aria-label={t("invoices.pay.changeDate")} sx={{ alignSelf: "flex-start", minHeight: 44, gap: "7px", px: "4px", borderRadius: "8px", fontWeight: 700, fontSize: 14, color: "text.secondary" }}>
+                <Icon name="cal" size={20} />
+                {t("time.today")}
+              </ButtonBase>
+            )}
+            {mode === "collect" && dateOpen && (
+              <Box sx={{ display: "grid", gridTemplateColumns: isPaymentBackdated ? "1fr 1fr" : "1fr", gap: "7px" }}>
+                <TextField
+                  type="date"
+                  size="small"
+                  label={t("invoices.pay.date")}
+                  value={paymentDate}
+                  onChange={(e) => e.target.value && setPaymentDate(e.target.value)}
+                  error={isPaymentFuture}
+                  helperText={isPaymentFuture ? t("reasons.futureDateBlocked") : undefined}
+                  slotProps={{ htmlInput: { max: todayStr, "aria-label": t("invoices.pay.date") }, inputLabel: { shrink: true } }}
+                />
+                {isPaymentBackdated && (
+                  <TextField
+                    type="time"
+                    size="small"
+                    label={t("invoices.pay.time")}
+                    value={paymentTime}
+                    onChange={(e) => setPaymentTime(e.target.value)}
+                    slotProps={{ htmlInput: { "aria-label": t("invoices.pay.time") }, inputLabel: { shrink: true } }}
+                  />
+                )}
+              </Box>
+            )}
+            {paymentNeedsReason && (
+              <ReasonChips
+                list={mode === "refund" ? "refund" : "backdate"}
+                value={paymentReason}
+                onChange={setPaymentReason}
+                required
+                error={!isReasonValid(paymentReason, true)}
+              />
+            )}
+            <Box sx={{ display: "flex" }}>
+              <BigAction
+                data-testid="payment-confirm-btn"
+                tone={mode === "refund" ? "out" : "in"}
+                icons={[<Icon key="d" name={mode === "refund" ? "drawerOut" : "drawerIn"} size={26} />]}
+                label={mode === "refund" ? `${t("invoices.pay.giveBack")} ${rs(numericAmount)}` : `${t("invoices.pay.take")} ${rs(numericAmount)}`}
+                disabled={!canSubmit}
+                onClick={submitPayment}
+                sx={{ fontSize: 17 }}
+              />
+            </Box>
+          </Box>
         )}
 
-        {/* 4. Close the Invoice (checklist + document handover + celebratory Complete) */}
-        <CloseInvoiceCard
-          isCompleted={isCompleted}
-          canComplete={canComplete}
-          outCount={out}
-          moneyState={money.state}
-          moneyAmount={money.amount}
-          idHeld={idHeld}
-          heldDocType={docInfo.type}
-          releaseId={releaseId}
-          onReleaseIdChange={setReleaseId}
-          onRequestComplete={() => setConfirmOpen(true)}
-          onReopen={reopen}
-          reopenPending={reopenMutation.isPending}
+        {/* transport and discount */}
+        {!isCompleted && (
+          <Box sx={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+              {feeTiles.map((f) => (
+                <ButtonBase
+                  key={f.key}
+                  focusRipple
+                  data-testid={`fee-${f.key}`}
+                  aria-label={f.edit}
+                  aria-expanded={editing === f.key}
+                  onClick={() => (editing === f.key ? setEditing(null) : startEdit(f.key))}
+                  sx={{ ...TILE, borderColor: editing === f.key ? "text.primary" : "divider" }}
+                >
+                  <Icon name={f.icon} size={24} />
+                  <Box component="span" sx={{ minWidth: 0 }}>
+                    <Box component="span" sx={{ display: "block", fontSize: 13, color: "text.secondary", overflowWrap: "anywhere" }}>{f.label}</Box>
+                    <Box component="b" sx={{ display: "block", fontSize: 17, ...num }}>{f.value ? `${f.sign}${f.value.toLocaleString()}` : "0"}</Box>
+                  </Box>
+                </ButtonBase>
+              ))}
+            </Box>
+            {editingTile && (
+              <Box data-testid={`fee-editor-${editingTile.key}`} sx={{ display: "flex", flexDirection: "column", gap: "9px" }}>
+                <MoneyInput label={editingTile.label} value={Number(feeDraft) || 0} onChange={(v) => setFeeDraft(String(v))} />
+                <NoteButtons onAdd={(n) => setFeeDraft(String((Number(feeDraft) || 0) + n))} />
+                {discountEditNeedsReason && (
+                  <ReasonChips
+                    list="discount"
+                    value={discountReason}
+                    onChange={setDiscountReason}
+                    required
+                    error={!isReasonValid(discountReason, true)}
+                    dayRate={dayRateOut}
+                    onQuickAmount={(a) => setFeeDraft(String(a))}
+                  />
+                )}
+                <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
+                  <Button color="inherit" onClick={() => setEditing(null)} sx={{ minHeight: 44, fontWeight: 600 }}>
+                    {t("common.cancel")}
+                  </Button>
+                  <Button
+                    variant="contained"
+                    disableElevation
+                    onClick={saveFee}
+                    disabled={feesMutation.isPending || (discountEditNeedsReason && !isReasonValid(discountReason, true))}
+                    sx={{ minHeight: 44, fontWeight: 700 }}
+                  >
+                    {t("common.save")}
+                  </Button>
+                </Box>
+              </Box>
+            )}
+          </Box>
+        )}
+
+        {/* the document kept at the shop */}
+        {(everKept || !isCompleted) && (
+          <Box data-testid="held-document-card" data-state={idHeld ? "kept" : everKept ? "returned" : "none"} sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px", borderRadius: "14px", border: "1px solid", borderColor: "divider" }}>
+            <Icon name={docInfo.type ? DOC_ICONS[docInfo.type] : "nic"} size={32} />
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography sx={{ fontWeight: 800 }}>{docName}</Typography>
+              <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
+                {idHeld ? t("invoices.status3.weHave") : everKept ? t("invoices.status3.givenBack") : t("invoices.status3.noneKept")}
+                {docInfo.legacyFallback ? ` · ${t("invoices.VisualPanel.doc.typeNotRecorded")}` : ""}
+              </Typography>
+            </Box>
+            {!isCompleted && (
+              <Switch
+                checked={idHeld}
+                disabled={vaultMutation.isPending}
+                onChange={() => (idHeld ? setGiveBackOpen(true) : toggleDoc())}
+                slotProps={{ input: { role: "switch", "aria-label": idHeld ? t("invoices.VisualPanel.doc.giveBackBtn") : t("invoices.VisualPanel.doc.keepAgainBtn") } }}
+              />
+            )}
+          </Box>
+        )}
+
+        <Payments
+          invoice={invoice}
+          onCancel={
+            !isCompleted && canEdit
+              ? (row) => {
+                  setVoidReason(null);
+                  setVoidTarget({ id: row.paymentId as number, amount: row.amount, method: row.method });
+                }
+              : undefined
+          }
+          onUndo={!isCompleted && canEdit ? setUndoTarget : undefined}
         />
 
-        {/* 5. Print bill (visible & inviting) + WhatsApp + Bill Activity popup button + More */}
+        {/* print, send, history, more */}
         <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-          <Button
-            variant="outlined"
-            startIcon={<PrintOutlinedIcon />}
-            onClick={() => setPrintOpen(true)}
-            data-testid="print-bill-btn"
-            sx={{
-              flex: "1 1 140px",
-              minHeight: 44,
-              borderRadius: "10px",
-              fontWeight: 700,
-              fontSize: "14px",
-              textTransform: "none",
-              bgcolor: "background.paper",
-              color: "text.primary",
-              borderColor: (theme.palette as any).border?.strong || theme.palette.divider,
-              "&:hover": {
-                borderColor: "primary.main",
-                bgcolor: alpha(theme.palette.primary.main, 0.06),
-              },
-            }}
-          >
-            {t("invoices.FinancialPanel.printBill")}
-          </Button>
-
+          <ButtonBase focusRipple data-testid="print-bill-btn" onClick={() => setPrintOpen(true)} sx={{ ...TILE, flex: "1 1 120px", justifyContent: "center", fontWeight: 800, fontSize: 14 }}>
+            <Icon name="print" size={24} />
+            {t("invoices.billWindow.printBill")}
+          </ButtonBase>
           {printCount > 0 && (
             <Tooltip title={t("invoices.ManageInvoiceViews.viewBillPrintHistory")}>
-              <Button
-                variant="outlined"
-                onClick={() => setHistoryOpen(true)}
-                data-testid="print-count-btn"
-                sx={{
-                  minHeight: 44,
-                  px: 1.25,
-                  borderRadius: "10px",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  textTransform: "none",
-                  bgcolor: "background.paper",
-                  color: "text.secondary",
-                  borderColor: border,
-                  ...num,
-                }}
-              >
+              <ButtonBase focusRipple data-testid="print-count-btn" onClick={() => setHistoryOpen(true)} sx={{ ...TILE, fontWeight: 700, fontSize: 13, color: "text.secondary", ...num }}>
                 {t("invoices.VisualPanel.printedCount", { count: printCount })}
-              </Button>
+              </ButtonBase>
             </Tooltip>
           )}
-
-          <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexShrink: 0 }}>
-            <WhatsAppButton invoiceId={invoiceId} templateKey={suggestedTemplate(invoice.status)} size="medium" />
-
-            {/* Bill Activity popup trigger right next to WhatsApp */}
-            <BillActivityButton events={activityEvents} invoiceNumber={`INV-${invoiceId}`} />
-
-            <Tooltip title={t("invoices.FinancialPanel.more")}>
-              <IconButton
-                onClick={(e) => setMenuAnchor(e.currentTarget)}
-                aria-label={t("invoices.FinancialPanel.more")}
-                sx={{
-                  minWidth: 44,
-                  minHeight: 44,
-                  border: `1px solid ${border}`,
-                  borderRadius: "10px",
-                  bgcolor: "background.paper",
-                }}
-              >
-                <MoreHorizIcon />
-              </IconButton>
-            </Tooltip>
-          </Box>
+          <WhatsAppButton invoiceId={invoiceId} templateKey={suggestedTemplate(invoice.status)} size="medium" />
+          <BillActivityButton events={activityEvents} invoiceNumber={`INV-${invoiceId}`} />
+          <Tooltip title={t("invoices.FinancialPanel.more")}>
+            <IconButton onClick={(e) => setMenuAnchor(e.currentTarget)} aria-label={t("invoices.FinancialPanel.more")} sx={{ width: 44, height: 44, border: "1px solid", borderColor: "divider", borderRadius: "10px" }}>
+              <Icon name="more" size={22} />
+            </IconButton>
+          </Tooltip>
 
           <Menu
             anchorEl={menuAnchor}
@@ -682,35 +616,56 @@ export function ManageFinancialPanel({
         </Box>
       </Box>
 
-      {/* Confirm close dialog */}
-      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>{t("invoices.FinancialPanel.confirmTitle", { id: invoiceId })}</DialogTitle>
-        <DialogContent>
-          <Typography sx={{ fontSize: "14px", color: "text.secondary", lineHeight: 1.45 }}>
-            {t("invoices.FinancialPanel.confirmBody")}
+      {/* finish, or open again */}
+      <Box sx={{ flexShrink: 0, p: "12px", borderTop: "1px solid", borderColor: "divider", display: "flex", flexDirection: "column", gap: "7px" }}>
+        {isCompleted ? (
+          <Typography sx={{ fontSize: 14, fontWeight: 700, color: "#047857", display: "flex", alignItems: "center", gap: "6px" }}>
+            <Icon name="ok" size={18} />
+            {t("invoices.FinancialPanel.invoiceClosed")}
           </Typography>
+        ) : (
+          blockers.map((b) => (
+            <Typography key={b} data-testid="finish-blocker" sx={{ fontSize: 13, fontWeight: 700, color: "#B45309", ...num }}>
+              {b}
+            </Typography>
+          ))
+        )}
+        <Box sx={{ display: "flex" }}>
+          {isCompleted ? (
+            <BigAction tone="soft" data-testid="reopen-btn" label={t("invoices.pay.openAgain")} disabled={reopenMutation.isPending} onClick={reopen} />
+          ) : (
+            <BigAction data-testid="finish-btn" icons={[<Icon key="ok" name="ok" size={26} />]} label={t("invoices.pay.finish")} disabled={!canComplete} onClick={() => setConfirmOpen(true)} />
+          )}
+        </Box>
+      </Box>
+
+      <GiveBackDocDialog invoice={invoice} open={giveBackOpen} onClose={() => setGiveBackOpen(false)} onConfirm={toggleDoc} />
+      <UndoPaymentDialog
+        invoiceId={invoiceId}
+        payment={undoTarget}
+        onClose={() => setUndoTarget(null)}
+        onRestored={() => {
+          setUndoTarget(null);
+          showToast(t("invoices.pay.restoredToast"), "success");
+        }}
+      />
+
+      {/* Confirm close dialog */}
+      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} maxWidth="xs" fullWidth aria-labelledby="finish-bill-title" slotProps={{ paper: dialogPaper }}>
+        <DialogHead id="finish-bill-title" picture={<Icon name="ok" size={30} />} title={t("invoices.FinancialPanel.confirmTitle", { id: invoiceId })} />
+        <DialogContent>
+          <Typography sx={{ fontSize: 14, color: "text.secondary", lineHeight: 1.45 }}>{t("invoices.FinancialPanel.confirmBody")}</Typography>
           {idHeld && (
             <FormControlLabel
-              sx={{ mt: 1 }}
+              sx={{ mt: 1.5, mx: 0, width: "100%", minHeight: 52, px: "6px", borderRadius: "12px", bgcolor: "surface.muted", fontWeight: 700 }}
               control={<Checkbox checked={releaseId} onChange={(e) => setReleaseId(e.target.checked)} />}
               label={t("invoices.FinancialPanel.releaseIdToo")}
             />
           )}
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setConfirmOpen(false)} color="inherit" sx={{ minHeight: 44, textTransform: "none", fontWeight: 600 }}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            onClick={complete}
-            variant="contained"
-            color="success"
-            disableElevation
-            disabled={completeMutation.isPending}
-            sx={{ minHeight: 44, textTransform: "none", fontWeight: 700 }}
-          >
-            {t("invoices.FinancialPanel.complete")}
-          </Button>
+        <DialogActions sx={dialogFoot}>
+          <NoButton onClick={() => setConfirmOpen(false)}>{t("invoices.pay.no")}</NoButton>
+          <BigAction tone="in" label={t("invoices.FinancialPanel.complete")} onClick={complete} disabled={completeMutation.isPending} sx={{ fontSize: 17, whiteSpace: "normal" }} />
         </DialogActions>
       </Dialog>
 
@@ -723,30 +678,24 @@ export function ManageFinancialPanel({
       />
       <DeleteInvoiceDialog open={deleteOpen} onClose={() => setDeleteOpen(false)} invoice={invoice} onDeleted={onInvoiceDeleted} />
 
-      {/* Void payment dialog */}
-      <Dialog open={!!voidTarget} onClose={() => setVoidTarget(null)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>
-          {t("reasons.voidPaymentTitle", { amount: rs(voidTarget?.amount || 0) })}
-        </DialogTitle>
-        <DialogContent>
-          <Box sx={{ pt: 1 }}>
-            <ReasonChips
-              list="void"
-              value={voidReason}
-              onChange={setVoidReason}
-              required
-              error={!isReasonValid(voidReason, true)}
-            />
-          </Box>
+      {/* Cancel a payment */}
+      <Dialog open={!!voidTarget} onClose={() => setVoidTarget(null)} maxWidth="xs" fullWidth aria-labelledby="cancel-payment-title" slotProps={{ paper: dialogPaper }}>
+        <DialogHead id="cancel-payment-title" title={t("invoices.pay.cancelPayment")} closeLabel={t("common.close")} onClose={() => setVoidTarget(null)} />
+        <DialogContent sx={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          {voidTarget && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: "10px", fontWeight: 800, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
+              <Icon name={methodIcon(voidTarget.method)} size={28} />
+              <Box component="span" sx={{ flex: 1 }}>{methodName(voidTarget.method)}</Box>
+              <Box component="b" data-testid="cancel-amount" sx={{ fontSize: 24 }}>{signed(voidTarget.amount).replace(/^([+−])/, "$1Rs. ")}</Box>
+            </Box>
+          )}
+          <ReasonChips list="void" value={voidReason} onChange={setVoidReason} required error={!isReasonValid(voidReason, true)} />
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setVoidTarget(null)} color="inherit" sx={{ minHeight: 44, textTransform: "none", fontWeight: 600 }}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            variant="contained"
-            color="error"
-            disableElevation
+        <DialogActions sx={dialogFoot}>
+          <NoButton onClick={() => setVoidTarget(null)}>{t("invoices.pay.no")}</NoButton>
+          <BigAction
+            tone="out"
+            label={t("invoices.pay.cancelPayment")}
             disabled={!voidTarget || !isReasonValid(voidReason, true) || voidMutation.isPending}
             onClick={() => {
               if (!voidTarget || !voidReason) return;
@@ -757,14 +706,12 @@ export function ManageFinancialPanel({
                     showToast(t("reasons.paymentVoided"), "success");
                     setVoidTarget(null);
                   },
-                  onError: (err: any) => showToast(err?.message || t("errors.unexpected"), "error"),
+                  onError: (err: any) => showToast(paymentErrorText(err, t), "error"),
                 },
               );
             }}
-            sx={{ minHeight: 44, textTransform: "none", fontWeight: 700 }}
-          >
-            {t("reasons.voidPayment")}
-          </Button>
+            sx={{ fontSize: 17, whiteSpace: "normal" }}
+          />
         </DialogActions>
       </Dialog>
 

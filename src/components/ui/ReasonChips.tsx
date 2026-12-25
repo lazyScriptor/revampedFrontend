@@ -103,33 +103,17 @@ export function ReasonChips({
               onClick={() => handleSelect(opt.key)}
               aria-pressed={selected}
               sx={{
-                minHeight: 36,
-                fontWeight: selected ? 800 : 600,
-                fontSize: "0.78rem",
-                borderRadius: 2,
-                bgcolor: selected
-                  ? "#f59e0b"
-                  : isDark
-                    ? "#1e293b"
-                    : "#f8fafc",
-                color: selected
-                  ? "#0f172a"
-                  : isDark
-                    ? "#e2e8f0"
-                    : "#0f172a",
-                border: "1px solid",
-                borderColor: selected
-                  ? "#d97706"
-                  : isDark
-                    ? "#334155"
-                    : "#cbd5e1",
-                "&:hover": {
-                  bgcolor: selected
-                    ? "#d97706"
-                    : isDark
-                      ? "#334155"
-                      : "#f1f5f9",
-                },
+                height: "auto",
+                minHeight: 44,
+                fontWeight: selected ? 800 : 700,
+                fontSize: 14,
+                borderRadius: "12px",
+                border: "2px solid",
+                borderColor: selected ? "primary.main" : isDark ? "#334155" : "#cbd5e1",
+                bgcolor: selected ? "primary.main" : isDark ? "#1e293b" : "#ffffff",
+                color: selected ? "primary.contrastText" : isDark ? "#e2e8f0" : "#0f172a",
+                "& .MuiChip-label": { whiteSpace: "normal", py: "6px" },
+                "&:hover": { bgcolor: selected ? "primary.dark" : isDark ? "#334155" : "#f1f5f9" },
               }}
             />
           );

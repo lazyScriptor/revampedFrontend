@@ -8,10 +8,9 @@ import { WhatsAppButton } from "@/features/whatsapp/components/WhatsAppButton";
 import { suggestedTemplate } from "@/features/whatsapp/lib/whatsapp";
 import type { TemplateKey } from "@/features/whatsapp/api/whatsapp.api";
 import { useInvoiceDetails } from "@/features/invoices/hooks/useInvoiceHooks";
-import { summariseInvoice } from "@/features/invoices/lib/lineCost";
+import { BillStatusBoxes } from "./BillStatusBoxes";
 import { ReceiptPrintDialog } from "./ReceiptPrintDialog";
 import { BillBody, customerNameOf } from "./billWindow/BillBody";
-import { linesOf } from "./billWindow/model";
 import { Tag } from "./billWindow/parts";
 
 export interface ReadOnlyInvoiceModalProps {
@@ -44,8 +43,6 @@ function BillWindow({ open, onClose, invoice: given, onOpenInvoice, whatsAppTemp
 
   const customer = head.Customer || head.customer;
   const name = customerNameOf(customer) || t("invoices.ReadOnlyInvoiceModal.customer");
-  const done = head.status === "Completed";
-  const late = !done && summariseInvoice(linesOf(head), undefined, { issuedAt: head.issued_date }).overdueCount > 0;
   const hasPhone = Boolean(customer?.phone_number);
   const printCount = Number(invoice?.print_count) || 0;
   const openLabel = t("dashboard.openInvoices.openInvoice", "Open invoice");
@@ -95,9 +92,6 @@ function BillWindow({ open, onClose, invoice: given, onOpenInvoice, whatsAppTemp
           {(head.bill_kind === "sale" || head.bill_kind === "mixed") && (
             <Tag tone="plain">{head.bill_kind === "sale" ? t("invoices.sale.saleChip") : t("invoices.sale.mixedChip")}</Tag>
           )}
-          <Tag tone={done ? "back" : late ? "late" : "out"} icon={done ? "ok" : undefined}>
-            {done ? t("invoices.billWindow.done") : late ? t("invoices.billWindow.late") : t("invoices.billWindow.open")}
-          </Tag>
           <IconButton
             aria-label={t("invoices.billWindow.close")}
             onClick={onClose}
@@ -106,6 +100,12 @@ function BillWindow({ open, onClose, invoice: given, onOpenInvoice, whatsAppTemp
             <Icon name="x" size={23} />
           </IconButton>
         </Box>
+
+        {invoice && (
+          <Box sx={{ px: 2, pt: "12px", flexShrink: 0 }}>
+            <BillStatusBoxes invoice={invoice} size="big" />
+          </Box>
+        )}
 
         {invoice ? (
           <BillBody invoice={invoice} narrow={narrow} onClose={onClose} />

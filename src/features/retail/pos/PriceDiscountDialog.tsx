@@ -233,7 +233,7 @@ export function PriceDiscountDialog({ open, line, onClose, onApply }: Props) {
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
             {t("orders.ledger.colTotal")}
           </Typography>
-          <Typography variant="subtitle1" sx={{ fontWeight: 900, fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums" }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>
             Rs. {computeSaleLineTotal(line.qty, parsedPrice || 0, discountRs).toLocaleString()}
           </Typography>
         </Box>
