@@ -92,7 +92,7 @@ export function Columns({ columns, max, tick, onPress, minHeight = 40 }: Columns
                       sx={{
                         position: "absolute",
                         bottom: `calc(${pc(bottom) + (down ? 0 : height)}% + 2px)`,
-                        ...(i < 2 ? { left: 0 } : i > columns.length - 3 ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }),
+                        ...(columns.length > 10 && i < 2 ? { left: 0 } : columns.length > 10 && i > columns.length - 3 ? { right: 0 } : { left: "50%", transform: "translateX(-50%)" }),
                         fontSize: 12,
                         fontWeight: 800,
                         color: "text.primary",

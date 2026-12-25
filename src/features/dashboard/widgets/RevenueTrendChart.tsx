@@ -76,7 +76,7 @@ export default function RevenueTrendChart() {
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <MonthCalendar days={days} today={today} />
           </Box>
-          <Box sx={{ display: "flex", gap: "6px", "@container (min-width: 440px)": { flexDirection: "column", width: 128 } }}>{tiles}</Box>
+          <Box sx={{ display: "flex", gap: "6px", "@container (min-width: 440px)": { flexDirection: "column", justifyContent: "center", width: 128, "& > *": { flex: "0 0 auto", minHeight: 0 }, "& [aria-hidden]": { display: "none" } } }}>{tiles}</Box>
         </Box>
       )}
     </Box>

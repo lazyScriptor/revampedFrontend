@@ -28,8 +28,8 @@ export function CountCard({ widgetKey, value, colour, wholeShop, picture, onSeeL
       sx={{ width: "100%", height: "100%", minHeight: 44, display: "flex", flexDirection: "column", gap: "6px", borderRadius: "12px", "&:hover": { bgcolor: "action.hover" }, "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary" } }}
     >
       <Box component="span" sx={{ display: "flex", alignItems: "center", gap: "10px", color: colour ?? "text.primary" }}>
-        <Box component="span" aria-hidden="true" sx={{ display: "flex", "& svg": { fontSize: size } }}>{picture}</Box>
-        <Box component="span" sx={{ fontSize: size, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap", ...nums }}>{value}</Box>
+        <Box component="span" aria-hidden="true" sx={{ display: "flex", "& svg": { fontSize: size }, "@container (max-width: 210px)": { display: "none" } }}>{picture}</Box>
+        <Box component="span" sx={{ fontSize: size, "@container (max-width: 210px)": { fontSize: "min(24px, 14cqw)" }, fontWeight: 800, lineHeight: 1.1, whiteSpace: "nowrap", ...nums }}>{value}</Box>
       </Box>
       <Box component="span" sx={{ display: "flex", alignItems: "center", gap: "4px", fontSize: 13, fontWeight: 700, color: "text.secondary" }}>
         {t("dashboard.simple.seeList")}

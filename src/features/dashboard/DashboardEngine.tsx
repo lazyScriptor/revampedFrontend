@@ -38,6 +38,17 @@ import type {
   WidgetDefinition,
 } from "@/features/dashboard/types";
 
+/** On a phone the two money cards need the full width. */
+const MOBILE_WIDE = ["revenue_kpi", "net_profit_kpi"];
+
+/** Phone heights of the cards whose pictures or rows need more than the usual room. */
+const MOBILE_HEIGHT: Record<string, number> = {
+  revenue_trend_chart: 440,
+  returns_today: 460,
+  open_money: 600,
+  open_returns: 520,
+};
+
 const WidgetSkeleton: React.FC = () => (
   <Skeleton variant="rectangular" width="100%" height="100%" sx={{ borderRadius: "16px" }} />
 );
@@ -248,10 +259,11 @@ const DashboardEngine: React.FC = () => {
       {/* Name and date, then the filters in one row */}
       <Box
         sx={{
-          display: "flex",
-          alignItems: { xs: "stretch", lg: "center" },
-          flexDirection: { xs: "column", lg: "row" },
-          justifyContent: "space-between",
+          display: "grid",
+          // On a phone the button sits by the name, so the filters get the whole next row.
+          gridTemplateColumns: { xs: "minmax(0, 1fr) auto", lg: "minmax(0, 1fr) auto auto" },
+          gridTemplateAreas: { xs: '"name button" "filters filters"', lg: '"name filters button"' },
+          alignItems: "center",
           gap: "8px",
           px: { xs: "12px", md: "24px" },
           py: "8px",
@@ -262,7 +274,7 @@ const DashboardEngine: React.FC = () => {
           minWidth: 0,
         }}
       >
-        <Box sx={{ minWidth: 0, flexShrink: 0 }}>
+        <Box sx={{ minWidth: 0, gridArea: "name" }}>
           <Typography noWrap component="h1" sx={{ fontSize: 16, fontWeight: 800, lineHeight: 1.3 }}>
             {userDisplayName ? t("dashboard.welcomeBackName", { name: userDisplayName }) : t("dashboard.title")}
           </Typography>
@@ -271,22 +283,22 @@ const DashboardEngine: React.FC = () => {
           </Typography>
         </Box>
 
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px", minWidth: 0 }}>
+        <Box sx={{ gridArea: "filters", display: "flex", justifyContent: "flex-end", minWidth: 0 }}>
           <MasterFilterBar />
+        </Box>
           <Button
             variant={isEditMode ? "contained" : "outlined"}
             color={isEditMode ? "primary" : "secondary"}
             startIcon={<Settings />}
             onClick={toggleEditMode}
             disableElevation
-            sx={{ minHeight: 44, flexShrink: 0, borderRadius: "10px", textTransform: "none", fontWeight: 700, whiteSpace: "nowrap", ml: "auto", "& .MuiButton-startIcon": { mr: { xs: 0, sm: "8px" } } }}
+            sx={{ minHeight: 44, flexShrink: 0, borderRadius: "10px", textTransform: "none", fontWeight: 700, whiteSpace: "nowrap", gridArea: "button", "& .MuiButton-startIcon": { mr: { xs: 0, sm: "8px" } } }}
             aria-label={isEditMode ? t("dashboard.doneEditing") : t("dashboard.customize")}
           >
             <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
               {isEditMode ? t("dashboard.doneEditing") : t("dashboard.customize")}
             </Box>
           </Button>
-        </Box>
       </Box>
 
       {/* Main Content Area */}
@@ -331,10 +343,10 @@ const DashboardEngine: React.FC = () => {
               {sortedVisibleLayout.map((item) => {
                 const isKpi = item.h <= 1 && item.w <= 1;
                 const desktopSpan = Math.min(4, Math.max(1, item.w));
-                const wide = item.w > 1 || item.i === "net_profit_kpi"; // the sum needs the full width on a phone
+                const wide = item.w > 1 || MOBILE_WIDE.includes(item.i);
                 const mobileSpan = isKpi ? (wide ? 2 : 1) : 2;
                 const desktopHeight = item.h * 140 + Math.max(0, item.h - 1) * 16;
-                const mobileHeight = isKpi ? 160 : Math.max(290, Math.min(560, item.h * 100));
+                const mobileHeight = MOBILE_HEIGHT[item.i] ?? (isKpi ? 160 : Math.max(290, Math.min(560, item.h * 100)));
 
                 return (
                   <Box
@@ -369,8 +381,8 @@ const DashboardEngine: React.FC = () => {
             >
               {visibleLayout.map((item) => {
                 const isKpi = item.h <= 1 && item.w <= 1;
-                const colSpan = isKpi ? (item.w > 1 || item.i === "net_profit_kpi" ? 2 : 1) : 2;
-                const cardHeight = isKpi ? 200 : item.h >= 3 ? 380 : 325;
+                const colSpan = isKpi ? (item.w > 1 || MOBILE_WIDE.includes(item.i) ? 2 : 1) : 2;
+                const cardHeight = MOBILE_HEIGHT[item.i] ?? (isKpi ? 160 : item.h >= 3 ? 440 : 340);
 
                 return (
                   <Box

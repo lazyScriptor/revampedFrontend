@@ -87,6 +87,7 @@ export interface ReturnsData {
   total: number;
   overdueCount: number;
   callCounts?: Partial<Record<CallFilterKey, number>>;
+  callFilterCounts?: Partial<Record<CallFilterKey, number>>;
 }
 
 export interface MaintenanceItem {

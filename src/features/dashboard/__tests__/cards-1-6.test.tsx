@@ -53,10 +53,10 @@ describe("figures", () => {
     const days = fillDays(kpis.revenueTrend, "Asia/Colombo");
     expect(days).toHaveLength(31);
     expect(days[0].date).toBe("2026-01-31");
-    expect(days.at(-1)!.date).toBe("2026-03-02");
+    expect(days[days.length - 1].date).toBe("2026-03-02");
     expect(days.find((d) => d.date === "2026-02-28")!.value).toBe(-500);
     expect(days.find((d) => d.date === "2026-02-11")!.value).toBe(0);
-    expect(fillDays([], "UTC").at(-1)!.date).toBe("2026-03-01");
+    expect(fillDays([], "UTC")[30].date).toBe("2026-03-01");
   });
 
   it("compares the latest day with money against the first, as before", () => {

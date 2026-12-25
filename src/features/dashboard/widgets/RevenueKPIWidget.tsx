@@ -22,7 +22,7 @@ export default function RevenueKPIWidget() {
   const days = data ? fillDays(data.revenueTrend ?? [], timeZone) : [];
   const change = trendChange(data?.revenueTrend);
   const amount = data && (
-    <Typography sx={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap", ...nums }}>{full(data.totalRevenue)}</Typography>
+    <Typography sx={{ fontSize: 26, "@container (max-width: 240px)": { fontSize: 22 }, fontWeight: 800, lineHeight: 1.15, whiteSpace: "nowrap", ...nums }}>{full(data.totalRevenue)}</Typography>
   );
 
   return (
@@ -47,13 +47,13 @@ export default function RevenueKPIWidget() {
         </Box>
       }
     >
-      <Box sx={{ height: "100%", display: "flex", flexDirection: "column", gap: "2px" }}>
+      <Box sx={{ height: "100%", display: "flex", flexDirection: "column", "& p": { flexShrink: 0 } }}>
         {amount}
-        <Box sx={{ display: "flex", justifyContent: "space-between", gap: "6px", flexWrap: "wrap", overflow: "hidden", maxHeight: 36 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", gap: "6px", flexWrap: "wrap", columnGap: "6px", rowGap: 0, flexShrink: 0 }}>
           <Change change={change} />
-          <Typography component="span" sx={{ fontSize: 12, color: "text.secondary", ml: "auto" }}>{t("dashboard.simple.lastDays", { count: 30 })}</Typography>
+          <Typography component="span" sx={{ fontSize: 12, color: "text.secondary", ml: "auto", lineHeight: 1.4 }}>{t("dashboard.simple.lastDays", { count: 30 })}</Typography>
         </Box>
-        <Box sx={{ flex: 1, minHeight: 24, maxHeight: 160, mt: "auto" }}>
+        <Box sx={{ flex: 1, minHeight: 14, maxHeight: 160, mt: "auto" }}>
           <DayColumns days={days} today={today} mini />
         </Box>
       </Box>

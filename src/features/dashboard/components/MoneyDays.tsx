@@ -21,7 +21,7 @@ export function DayColumns({ days, today, mini = false }: { days: Day[]; today: 
   const middle = Math.floor(days.length / 2);
   return (
     <Columns
-      minHeight={mini ? 24 : 90}
+      minHeight={mini ? 14 : 90}
       tick={mini ? undefined : short}
       columns={days.map((d, i) => ({
         key: d.date,

@@ -66,23 +66,28 @@ export function DashCard({ icon, title, covers, wholeShop, hint, loading, error,
   };
 
   const head = (inBig: boolean) => (
-    <Box sx={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0, minHeight: 44, pl: inBig ? "16px" : "12px", pr: "4px", borderBottom: inBig ? 1 : 0, borderColor: "divider" }}>
-      <Box component="span" aria-hidden="true" sx={{ display: "flex", color: "text.primary", "& svg": { fontSize: 22 } }}>{icon}</Box>
-      <Tooltip title={hint ?? title}>
-        <Typography id={inBig ? titleId : undefined} component="h2" noWrap sx={{ fontSize: inBig ? 18 : 15, fontWeight: 800, minWidth: 0 }}>
-          {title}
-        </Typography>
-      </Tooltip>
-      <Box sx={{ ml: "auto", minWidth: 0, overflow: "hidden" }}>
-        <TimeMarker covers={covers} wholeShop={wholeShop} />
+    <Box sx={{ containerType: "inline-size", flexShrink: 0, borderBottom: inBig ? 1 : 0, borderColor: "divider" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: "8px", minHeight: 44, pl: inBig ? "16px" : "12px", pr: "4px", "@container (max-width: 260px)": { pl: "10px", pr: 0, gap: "6px" } }}>
+        <Box component="span" aria-hidden="true" sx={{ display: "flex", color: "text.primary", "& svg": { fontSize: 22 }, "@container (max-width: 260px)": { "& svg": { fontSize: 18 } } }}>{icon}</Box>
+        {/* A narrow card puts the time under the title, so neither is cut. */}
+        <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "8px", "@container (max-width: 260px)": { flexDirection: "column", alignItems: "flex-start", gap: 0 } }}>
+          <Tooltip title={hint ?? title}>
+            <Typography id={inBig ? titleId : undefined} component="h2" noWrap sx={{ fontSize: inBig ? 18 : 15, fontWeight: 800, minWidth: 0, maxWidth: "100%", lineHeight: 1.35, "@container (max-width: 260px)": { fontSize: 14 } }}>
+              {title}
+            </Typography>
+          </Tooltip>
+          <Box sx={{ ml: "auto", minWidth: 0, maxWidth: "100%", overflow: "hidden", "@container (max-width: 260px)": { ml: 0 } }}>
+            <TimeMarker covers={covers} wholeShop={wholeShop} />
+          </Box>
+        </Box>
+        <IconButton
+          onClick={() => setOpen(!inBig)}
+          aria-label={inBig ? t("common.close", "Close") : t("dashboard.openInvoices.expand", "Expand")}
+          sx={{ width: 44, height: 44, flexShrink: 0, "@container (max-width: 260px)": { width: 36 } }}
+        >
+          {inBig ? <CloseIcon fontSize="small" /> : <OpenInFullOutlinedIcon sx={{ fontSize: 17 }} />}
+        </IconButton>
       </Box>
-      <IconButton
-        onClick={() => setOpen(!inBig)}
-        aria-label={inBig ? t("common.close", "Close") : t("dashboard.openInvoices.expand", "Expand")}
-        sx={{ width: 44, height: 44, flexShrink: 0 }}
-      >
-        {inBig ? <CloseIcon fontSize="small" /> : <OpenInFullOutlinedIcon sx={{ fontSize: 17 }} />}
-      </IconButton>
     </Box>
   );
 
