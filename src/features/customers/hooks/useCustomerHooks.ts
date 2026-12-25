@@ -10,6 +10,9 @@ export interface CustomerFilters {
     status?: 'Active' | 'Blacklisted' | '';
     id_retained?: 'true' | 'false' | '';
     has_parent?: 'true' | 'false' | '';
+    tier?: string;
+    sort_by?: string;
+    sort_dir?: 'asc' | 'desc';
 }
 
 // 1. Fetch all with pagination, search, and faceted filters
@@ -24,6 +27,9 @@ const fetchCustomers = async (
     if (filters.status) params.status = filters.status;
     if (filters.id_retained) params.id_retained = filters.id_retained;
     if (filters.has_parent) params.has_parent = filters.has_parent;
+    if (filters.tier) params.tier = filters.tier;
+    if (filters.sort_by) params.sort_by = filters.sort_by;
+    if (filters.sort_dir) params.sort_dir = filters.sort_dir;
 
     const response = await api.get('/customers', { params });
     return {

@@ -1,8 +1,10 @@
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import type { GridSortModel } from "@mui/x-data-grid";
 import { useCustomerList, useCustomerStats } from "@/features/customers/hooks/useCustomerHooks";
 import type { CustomerFilters } from "@/features/customers/hooks/useCustomerHooks";
+import { TierFilterChips } from "@/features/customers/components/TierFilterChips";
 import { CustomerTable } from "@/features/customers/components/CustomerTable";
 import { CustomerFormDialog } from "@/features/customers/components/CustomerFormDialog";
 import { CustomerBulkEditDialog } from "@/features/customers/components/CustomerBulkEditDialog";
@@ -65,6 +67,12 @@ export default function CustomersRoute() {
   const [status, setStatus] = useState<"" | "Active" | "Blacklisted">("");
   const [idRetained, setIdRetained] = useState<"" | "true">("");
   const [hasParent, setHasParent] = useState<"" | "true">("");
+  // Tier filter: "" | "unranked" | "1".."6". The dashboard widget links here with ?tier=N.
+  const [tier, setTier] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("tier") ?? "";
+  });
+  const [sortModel, setSortModel] = useState<GridSortModel>([]);
 
   const filters: CustomerFilters = useMemo(
     () => ({
@@ -73,15 +81,18 @@ export default function CustomersRoute() {
       status: status || undefined,
       id_retained: idRetained || undefined,
       has_parent: hasParent || undefined,
+      tier: tier || undefined,
+      sort_by: sortModel[0]?.field === "tier_level" ? "tier_level" : undefined,
+      sort_dir: sortModel[0]?.field === "tier_level" ? (sortModel[0].sort ?? "asc") : undefined,
     }),
-    [debouncedSearch, type, status, idRetained, hasParent],
+    [debouncedSearch, type, status, idRetained, hasParent, tier, sortModel],
   );
 
   // Reset to page 1 and clear selection whenever any filter changes
   useEffect(() => {
     setPaginationModel((m) => (m.page === 0 ? m : { ...m, page: 0 }));
     setSelectedIds([]);
-  }, [debouncedSearch, type, status, idRetained, hasParent]);
+  }, [debouncedSearch, type, status, idRetained, hasParent, tier]);
 
   const { data: response, isLoading, isError, error } = useCustomerList(
     paginationModel.page + 1,
@@ -93,7 +104,7 @@ export default function CustomersRoute() {
   const totalRowCount = response?.totalItems || 0;
 
   const activeFilterCount =
-    (type ? 1 : 0) + (status ? 1 : 0) + (idRetained ? 1 : 0) + (hasParent ? 1 : 0);
+    (type ? 1 : 0) + (status ? 1 : 0) + (idRetained ? 1 : 0) + (hasParent ? 1 : 0) + (tier ? 1 : 0);
 
   const clearFilters = () => {
     setSearchInput("");
@@ -101,6 +112,7 @@ export default function CustomersRoute() {
     setStatus("");
     setIdRetained("");
     setHasParent("");
+    setTier("");
   };
 
   const { data: statsData } = useCustomerStats();
@@ -350,6 +362,19 @@ export default function CustomersRoute() {
             ]}
           />
 
+          {/* Tier chips (horizontal scroll on mobile) */}
+          <TierFilterChips value={tier} onChange={setTier} dense />
+          <Can perform="config:manage">
+            <Button
+              size="small"
+              color="inherit"
+              onClick={() => navigate({ to: "/settings/customers/tiers" as any })}
+              sx={{ textTransform: "none", fontWeight: 700 }}
+            >
+              {t("customers.tiers.settingsLink")}
+            </Button>
+          </Can>
+
           {/* Toggle chips */}
           <Chip
             label={t("customers.idInVault")}
@@ -432,6 +457,8 @@ export default function CustomersRoute() {
               setPaginationModel(model);
               setSelectedIds([]);
             }}
+            sortModel={sortModel}
+            onSortModelChange={setSortModel}
             onEdit={handleOpenEdit}
             onSettle={(row) =>
               navigate({

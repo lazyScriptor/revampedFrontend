@@ -34,6 +34,7 @@ import type { PhoneContactMatch } from "@/features/phone-assistant/api/phoneAssi
 import { useTranslation } from "react-i18next";
 import { isContactSearch, MIN_CONTACT_SEARCH_DIGITS } from "@/lib/phoneSearch";
 import { CustomerPriceLevelChip, PosWalkInButton } from "@/features/retail/pos/PosWalkInControl";
+import { CustomerBadge } from "@/features/customers/components/CustomerBadge";
 import { usePosCartStore } from "../store/posCartStore";
 import { Icon, LetterFace } from "@/components/ui/pictures";
 import { focusRing, LinkButton, money, NUM, PickTile, RED, WARN, AMBER } from "./newBill/shared";
@@ -228,6 +229,10 @@ export function PosCustomerPanel({
   }, [activeRow, listId]);
 
   const stars = selectedCustomer?.rating ? Number(selectedCustomer.rating) : 5;
+  // The full record has the newest figures; the picked search row shows at once.
+  const badgeCustomer = selectedCustomer && { ...selectedCustomer, ...(selectedCustomerDetails?.customer_id === selectedCustomer.customer_id ? selectedCustomerDetails : {}) };
+  // 5 stars is only where every new customer starts.
+  const notRated = badgeCustomer?.is_rated === false;
   const linkedHint = t(
     relationshipOptions.some((o) => o.relation === "parent") && relationshipOptions.some((o) => o.relation === "worker")
       ? "invoices.PosCustomerPanel.linkedBoth"
@@ -340,6 +345,9 @@ export function PosCustomerPanel({
                   <Box component="span" sx={{ display: "block", fontSize: 13, color: "text.secondary", ...NUM }}>
                     {option.phone_number || option.nic_number || t("invoices.PosCustomerPanel.noNic")}
                   </Box>
+                  <Box component="span" sx={{ display: "block", mt: "3px", "&:empty": { display: "none" } }}>
+                    <CustomerBadge customer={option} placement="pos" />
+                  </Box>
                 </Box>
               </ButtonBase>
             ))}
@@ -404,6 +412,9 @@ export function PosCustomerPanel({
             <Box sx={{ flex: "1 1 100px", minWidth: 0, pr: "52px" }}>
               <Typography sx={{ fontWeight: 700, fontSize: 18, overflowWrap: "anywhere" }}>{displayName(selectedCustomer)}</Typography>
               <Typography sx={{ fontSize: 13, color: "text.secondary", ...NUM }}>{selectedCustomer.phone_number}</Typography>
+              {notRated ? (
+                <Typography data-testid="not-rated" sx={{ fontSize: 13, color: "text.secondary", mt: "3px" }}>{t("customers.badge.notRated")}</Typography>
+              ) : (
               <Box
                 role="img"
                 aria-label={`${t("invoices.newBill.trust")} ${stars.toFixed(1)} / 5`}
@@ -416,6 +427,10 @@ export function PosCustomerPanel({
                   </Box>
                 ))}
                 <Box component="span" sx={{ ml: "4px", fontSize: 13, color: "text.secondary", ...NUM }}>{stars.toFixed(1)}</Box>
+              </Box>
+              )}
+              <Box sx={{ mt: "6px", "&:empty": { display: "none" } }}>
+                <CustomerBadge customer={badgeCustomer} placement="pos" />
               </Box>
             </Box>
             <Tooltip title={t("invoices.PosCustomerPanel.removeSelection")}>

@@ -38,6 +38,11 @@ const ICONS = {
   basket: line(<path d="M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6" />),
   drawerIn: fill(<path fillRule="evenodd" d="M10.5 2h3v5H17l-5 5.5L7 7h3.5zM2 14h20v8H2zm7 3v2h6v-2z" />),
   drawerOut: fill(<path fillRule="evenodd" d="M12 1.5l5 5.5h-3.5v5h-3V7H7zM2 14h20v8H2zm7 3v2h6v-2z" />),
+  crown: fill(<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5zM5 19.5h14V22H5z" />),
+  repeat: line(<path d="M4 11V9a3 3 0 0 1 3-3h12M16 2.5 19.5 6 16 9.5M20 13v2a3 3 0 0 1-3 3H5M8 21.5 4.5 18 8 14.5" />),
+  seed: line(<path d="M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 7-8 7zM12 15c0-3-2.5-5.5-7.5-5.5C4.5 13.5 7 15 12 15z" />),
+  shield: line(<path d="M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z" />),
+  bolt: fill(<path d="M13 2 4 14h6l-1 8 9-12h-6z" />),
 };
 
 export type IconName = keyof typeof ICONS;

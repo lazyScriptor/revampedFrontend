@@ -37,6 +37,8 @@ import type {
 import { LastCallLine } from "../components/LastCallLine";
 import { RowCallControls } from "../components/RowCallControls";
 import { InfoTipButton } from "../components/InfoTipButton";
+import { TierBadge } from "@/features/customers/components/TierBadge";
+import { TierFilterChips } from "@/features/customers/components/TierFilterChips";
 import { WhatsAppButton } from "@/features/whatsapp/components/WhatsAppButton";
 import { dashboardTones } from "@/features/dashboard/_tokens";
 
@@ -103,6 +105,7 @@ export default function CollectionsReportPage() {
   const [ratingFilter, setRatingFilter] = useState<number | undefined>(
     searchParams.rating ? Number(searchParams.rating) : undefined,
   );
+  const [tierFilter, setTierFilter] = useState<string>(searchParams.tier ? String(searchParams.tier) : "");
   const [callState, setCallState] = useState<"" | "not_called" | "no_answer" | "promised" | "promise_missed">(
     searchParams.call_state || "",
   );
@@ -135,6 +138,7 @@ export default function CollectionsReportPage() {
       overdue_only: overdueOnly || undefined,
       balance_min: balanceMin ? Number(balanceMin) : undefined,
       rating: ratingFilter,
+      tier: tierFilter || undefined,
       call_state: callState || undefined,
       blacklisted: blacklisted || undefined,
       sort_by: sortModel[0]?.field || "balance",
@@ -157,6 +161,7 @@ export default function CollectionsReportPage() {
       overdueOnly,
       balanceMin,
       ratingFilter,
+      tierFilter,
       callState,
       blacklisted,
       sortModel,
@@ -386,6 +391,17 @@ export default function CollectionsReportPage() {
               )}
             </Box>
           </Box>
+        </Box>
+      ),
+    },
+    {
+      field: "tier",
+      headerName: t("customers.tiers.columnHeader"),
+      width: 140,
+      sortable: true,
+      renderCell: ({ row }) => (
+        <Box sx={{ display: "flex", alignItems: "center", height: "100%" }}>
+          <TierBadge customer={row as any} size="sm" placement="reports" showUnranked />
         </Box>
       ),
     },
@@ -819,6 +835,7 @@ export default function CollectionsReportPage() {
               onClick={() => setRatingFilter(ratingFilter === star ? undefined : star)}
             />
           ))}
+          <TierFilterChips value={tierFilter} onChange={setTierFilter} dense />
           <Chip
             size="small"
             clickable

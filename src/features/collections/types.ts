@@ -113,6 +113,8 @@ export interface CollectionsQueryParams {
   overdue_only?: boolean;
   balance_min?: number;
   rating?: number;
+  /** "" | "unranked" | "1" | "1,2" */
+  tier?: string;
   call_state?: "not_called" | "no_answer" | "promised" | "promise_missed" | "";
   blacklisted?: boolean;
   sort_by?: string;
@@ -136,6 +138,18 @@ export interface CollectionCustomerRow {
   nic_number?: string | null;
   phone_number?: string | null;
   rating?: number | null;
+  tier_level?: number | null;
+  tier_name?: string | null;
+  tier_color?: string | null;
+  tier_icon?: string | null;
+  tier_pinned?: boolean;
+  tier_auto_name?: string | null;
+  tier_metric_value?: number | null;
+  tier_bill_count?: number | null;
+  tier_since?: string | null;
+  tier_window_days?: number;
+  tier_metric?: "paid" | "billed";
+  tier_override_reason?: string | null;
   is_blacklisted?: boolean;
   status_label?: "Good" | "Watch" | "Blacklisted";
   revenue: number;

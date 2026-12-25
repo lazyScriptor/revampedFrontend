@@ -37,6 +37,7 @@ import {
   PhoneAssistantSettingsPage,
   ActivityPage,
   ActivitySettingsPage,
+  CustomerTiersSettingsPage,
   MobileSignPage,
   PairDevicePage,
   DeviceHomePage,
@@ -432,6 +433,14 @@ const activitySettingsRoute = createRoute({
   component: () => <ActivitySettingsPage />,
 });
 
+// Customer tiers settings (Settings → Customers → Tiers)
+const customerTiersSettingsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/settings/customers/tiers",
+  beforeLoad: () => requirePermission("config:manage"),
+  component: () => <CustomerTiersSettingsPage />,
+});
+
 // Permissions Matrix (Admin only)
 const permissionsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
@@ -508,6 +517,7 @@ const routeTree = rootRoute.addChildren([
     phoneAssistantSettingsRoute,
     activityRoute,
     activitySettingsRoute,
+    customerTiersSettingsRoute,
     permissionsRoute,
     adminUsersRoute,
     adminRolesRoute,

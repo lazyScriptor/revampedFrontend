@@ -11,6 +11,7 @@ import { Icon, LetterFace, MachinePicture } from "@/components/ui/pictures";
 import { useDates } from "../../components/useDates";
 import { ROW, ROW_ACTIONS } from "../../components/rows";
 import { C, nums } from "../../components/look";
+import { CustomerBadge } from "@/features/customers/components/CustomerBadge";
 import { PaymentReturnIcons } from "./PaymentReturnIcons";
 
 interface OpenInvoiceRowProps {
@@ -60,6 +61,7 @@ export const OpenInvoiceRowItem: React.FC<OpenInvoiceRowProps> = ({ row, view, o
         <Box sx={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
           <Typography noWrap sx={{ fontWeight: 800, fontSize: 14, minWidth: 0 }}>{name}</Typography>
           <Typography component="span" sx={{ fontSize: 12, fontWeight: 700, color: "text.secondary", ...nums }}>{`INV-${row.invoice_id}`}</Typography>
+          <CustomerBadge customer={row.customer.badge} placement="dashboard" small showOwed={false} />
           {isHighRisk && (
             <Box component="span" sx={{ fontSize: 12, fontWeight: 800, color: C.out, bgcolor: C.outSoft, borderRadius: "6px", px: "6px" }}>
               {t("dashboard.openInvoices.owesAndOut", "Owes + items out")}

@@ -1,3 +1,4 @@
+import type { CustomerBadgeData } from "@/features/customers/components/CustomerBadge";
 import type { CallFilterKey, LastCallSummary } from "@/features/collections/types";
 
 // ============================================================================
@@ -80,6 +81,7 @@ export interface ReturnItem {
   borrow_quantity: number;
   days_overdue: number;
   last_call?: LastCallSummary | null;
+  badge?: CustomerBadgeData | null;
 }
 
 export interface ReturnsData {
@@ -137,6 +139,7 @@ export interface OpenInvoiceRow {
     customer_id: number;
     name: string;
     phone_number: string | null;
+    badge?: CustomerBadgeData | null;
   };
   live_total: number;
   paid: number;

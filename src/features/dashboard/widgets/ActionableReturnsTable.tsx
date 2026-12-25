@@ -18,6 +18,7 @@ import { WIDGET_META } from "../components/widgetMeta";
 import { useDates } from "../components/useDates";
 import { ROW, ROW_ACTIONS } from "../components/rows";
 import { C, nums } from "../components/look";
+import { CustomerBadge } from "@/features/customers/components/CustomerBadge";
 
 /** The server sends at most this many, oldest first. */
 const SERVER_LIMIT = 60;
@@ -65,7 +66,10 @@ const ActionableReturnsTable: React.FC = () => {
       <Box sx={{ ...ROW, ...(isLate(item) ? { borderColor: "#B91C1C55" } : {}) }}>
         <LetterFace name={name} seed={item.customer_id ?? name} size={40} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography noWrap sx={{ fontWeight: 800, fontSize: 14 }}>{name}</Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+            <Typography noWrap sx={{ fontWeight: 800, fontSize: 14, minWidth: 0 }}>{name}</Typography>
+            <CustomerBadge customer={item.badge} placement="dashboard" small />
+          </Box>
           <Box sx={{ display: "flex", alignItems: "center", gap: "6px", minWidth: 0, my: "2px" }}>
             <MachinePicture name={item.equipment_name} size={24} />
             <Typography noWrap sx={{ fontSize: 13, fontWeight: 600, minWidth: 0, ...nums }}>

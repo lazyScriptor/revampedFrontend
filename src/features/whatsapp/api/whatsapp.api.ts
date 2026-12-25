@@ -1,3 +1,4 @@
+import type { CustomerTierFields } from "@/features/customers/api/customerTiers.api";
 import { api } from "@/lib/api";
 
 export type Language = "en" | "si";
@@ -50,7 +51,7 @@ export interface ComposedMessage {
 export interface WorklistItem {
   invoice_id: number;
   invoice_number: string;
-  customer: { customer_id: number; name: string; phone: PhoneInfo; opted_out: boolean };
+  customer: { customer_id: number; name: string; phone: PhoneInfo; opted_out: boolean; rating?: number | null } & CustomerTierFields;
   total: number;
   balance: number | null;
   due_date: string | null;

@@ -48,6 +48,8 @@ import {
 } from "../hooks/useCustomerHooks";
 import { useDebounce } from "@/features/invoices/hooks/usePosSearch";
 import { CustomerCallsTab } from "./CustomerCallsTab";
+import { TierBadge } from "./TierBadge";
+import { CustomerTierCard } from "./CustomerTierCard";
 import { Trans, useTranslation } from "react-i18next";
 
 interface CustomerFormDialogProps {
@@ -80,10 +82,14 @@ export function CustomerFormDialog({
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const isEditing = !!initialData;
   const [activeTab, setActiveTab] = useState<"details" | "calls">("details");
+  const [tierSnapshot, setTierSnapshot] = useState<any>(initialData ?? null);
 
   useEffect(() => {
-    if (open) setActiveTab("details");
-  }, [open, initialData?.customer_id]);
+    if (open) {
+      setActiveTab("details");
+      setTierSnapshot(initialData ?? null);
+    }
+  }, [open, initialData]);
 
   const createMutation = useCreateCustomer();
   const updateMutation = useUpdateCustomer();
@@ -368,6 +374,7 @@ export function CustomerFormDialog({
                 }}
               />
             )}
+            <TierBadge customer={tierSnapshot || initialData} size="sm" />
             {initialData.is_id_retained_currently && (
               <Chip
                 size="small"
@@ -432,6 +439,13 @@ export function CustomerFormDialog({
             >
               {mutationError}
             </Alert>
+          )}
+
+          {isEditing && initialData?.customer_id && (
+            <CustomerTierCard
+              customer={tierSnapshot || initialData}
+              onCustomerUpdated={(updated) => setTierSnapshot(updated)}
+            />
           )}
 
           {/* ── Section: Customer Type chooser ─────────────────────────────── */}
