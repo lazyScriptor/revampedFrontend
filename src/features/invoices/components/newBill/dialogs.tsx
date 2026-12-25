@@ -111,8 +111,8 @@ export function AfterGiveDialog({ open, onClose, onPrint, invoice }: { open: boo
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth slotProps={paper}>
       <DialogTitle component="h2" sx={{ textAlign: "center", fontSize: 20, fontWeight: 800 }}>
-        {sale ? t("retail.pos.saleCompleted") : t("pages.Invoices.dispatchedSuccessfully")}
-        <Typography sx={{ fontSize: 14, color: "text.secondary", ...NUM }}>{t("pages.Invoices.invoiceIsNowActive", { invoice_id: invoice?.invoice_id })}</Typography>
+        {t("invoices.newBill.given")}
+        <Typography sx={{ fontSize: 14, color: "text.secondary", ...NUM }}>INV-{invoice?.invoice_id}</Typography>
       </DialogTitle>
       <DialogContent sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
         <Box aria-hidden="true" sx={{ display: "flex", alignItems: "center", gap: "14px", p: "8px" }}>

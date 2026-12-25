@@ -43,6 +43,8 @@ interface PosCheckoutPanelProps {
   onHeldDocumentTypeChange?: (value: HeldDocumentType) => void;
   /** The grey Give button was pressed: which column is missing something, and what. */
   onBlocked?: (column: 0 | 1 | 2, message: string) => void;
+  /** One column at a time: there is nothing to collapse. */
+  hideCollapse?: boolean;
 }
 
 export function PosCheckoutPanel({
@@ -62,6 +64,7 @@ export function PosCheckoutPanel({
   heldDocumentType: controlledDocType,
   onHeldDocumentTypeChange,
   onBlocked,
+  hideCollapse,
 }: PosCheckoutPanelProps) {
   const { t, i18n } = useTranslation();
   const [announced, setAnnounced] = useState("");
@@ -129,7 +132,16 @@ export function PosCheckoutPanel({
     }));
   };
 
+  // The wallet is the chosen way of paying.
+  const walletUsed = fees.advance > 0 && fees.advance_payment_method === "WalletDeposit";
+
+  // Tapping it again takes the wallet off.
   const handleApplyWallet = () => {
+    if (walletUsed) {
+      setAdvanceTouched(true);
+      setFees((prev: any) => ({ ...prev, advance: 0, advance_payment_method: "Cash" }));
+      return;
+    }
     if (selectedCustomer?.deposit_balance) {
       setAdvanceTouched(true);
       const maxApplicable = Math.min(Number(selectedCustomer.deposit_balance), grandTotal);
@@ -180,7 +192,6 @@ export function PosCheckoutPanel({
   const customerName = formatCustomerDisplayName(selectedCustomer);
   const wallet = Number(selectedCustomer?.deposit_balance) || 0;
   const mixedOrFee = isMixed || fees.transport > 0 || fees.discount > 0;
-  const walletUsed = fees.advance > 0 && fees.advance_payment_method === "WalletDeposit";
 
   // ── Collapsed sidebar strip ──────────────────────────────────────────────────
   if (isCollapsed) {
@@ -224,9 +235,11 @@ export function PosCheckoutPanel({
                 {dated}
               </ButtonBase>
             )}
-            <IconButton color="inherit" onClick={onToggleCollapse} aria-label={t("invoices.FinancialPanel.collapse")} sx={{ width: 44, height: 44, mr: "-8px" }}>
-              <ChevronRightIcon fontSize="small" />
-            </IconButton>
+            {!hideCollapse && (
+              <IconButton onClick={onToggleCollapse} aria-label={t("invoices.FinancialPanel.collapse")} sx={{ width: 44, height: 44, mr: "-8px", color: "inherit" }}>
+                <ChevronRightIcon fontSize="small" />
+              </IconButton>
+            )}
           </>
         }
       />
@@ -235,7 +248,7 @@ export function PosCheckoutPanel({
         <SaleCheckoutSection isSubmitting={isSubmitting} billDate={billDate} onBillDateChange={onBillDateChange} onSellAndPrint={(params) => onConfirmSale?.(params)} />
       ) : (
         <>
-          <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: "12px", display: "flex", flexDirection: "column", gap: "10px", "& > *": { flexShrink: 0 } }}>
+          <Box sx={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", p: "12px", display: "flex", flexDirection: "column", gap: "10px", "& > *": { flexShrink: 0 } }}>
             {onBillDateChange && billDate !== null && (
               <BillDateControl value={billDate} onChange={onBillDateChange} onApplyToLines={onApplyBillDateToLines} hasLines={cartItems.length > 0} />
             )}
@@ -284,13 +297,15 @@ export function PosCheckoutPanel({
                 </ButtonBase>
               )}
             </Box>
+            {/* The box and the notes are for money handed over: with the wallet chosen they start afresh,
+                so wallet money is never turned into cash by adding to it. */}
             <MoneyInput
               label={isMixed ? t("retail.pos.itemsPlusDeposit") : t("invoices.newBill.paidNow")}
-              value={fees.advance}
+              value={walletUsed ? 0 : fees.advance}
               all={grandTotal}
               onChange={(v) => handleFeeChange("advance", String(v))}
             />
-            <NoteButtons onAdd={(n) => handleFeeChange("advance", String((Number(fees.advance) || 0) + n))} />
+            <NoteButtons onAdd={(n) => handleFeeChange("advance", String((walletUsed ? 0 : Number(fees.advance) || 0) + n))} />
             {fees.advance > 0 && !walletUsed && (
               <PaymentTiles
                 label={t("invoices.PosCheckoutPanel.advancePaidBy")}

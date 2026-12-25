@@ -209,9 +209,15 @@ beforeEach(() => {
 const searchBox = () => document.querySelector("[data-scan]") as HTMLInputElement;
 const addMachineFromCatalog = async () => {
   fireEvent.focus(searchBox());
+  await openSide("Rent");
   fireEvent.click(await screen.findByRole("group", { name: "Hammer Drill" }));
 };
-const addItem = async () => fireEvent.click(await screen.findByTestId("quick-pad-btn-4001"));
+// machines are on the Rent side, goods on the Sell side
+const openSide = async (name: "Rent" | "Sell") => fireEvent.click(await screen.findByRole("tab", { name }));
+const addItem = async () => {
+  await openSide("Sell");
+  fireEvent.click(await screen.findByTestId("quick-pad-btn-4001"));
+};
 const rentals = () => selectRentalLines(usePosCartStore.getState().lines);
 const sales = () => selectSaleLines(usePosCartStore.getState().lines);
 

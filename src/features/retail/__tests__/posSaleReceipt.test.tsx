@@ -10,7 +10,8 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("@/features/retail/api/preferences.api", () => ({
-  fetchUiPreferences: vi.fn(async () => ({})),
+  // goods live on the Sell side of the till
+  fetchUiPreferences: vi.fn(async () => ({ "pos.catalogTab": "sell" })),
   putUiPreference: vi.fn(async () => ({})),
 }));
 

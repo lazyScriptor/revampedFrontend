@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { invoiceStatusLabel } from "@/features/invoices/lib/invoiceStatus";
-import { Box, Snackbar, Alert, IconButton, Typography, useMediaQuery } from "@mui/material";
+import { Box, ButtonBase, Snackbar, Alert, IconButton, Typography, useMediaQuery } from "@mui/material";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -267,7 +267,6 @@ export default function InvoicesRoute() {
 
       refreshInvoiceData();
       setLastDispatchedInvoice(hydratedInvoice);
-      showToast(t("pages.Invoices.invoiceCreatedSuccessfully"), "success");
       setIsConfirmDispatchOpen(false);
 
       if (shouldAutoPrint) {
@@ -404,7 +403,6 @@ export default function InvoicesRoute() {
       setPriceChanges(null);
       setPendingMixedPrint(null);
       setLastDispatchedInvoice(hydratedInvoice);
-      showToast(t("pages.Invoices.invoiceCreatedSuccessfully"), "success");
       setIsConfirmDispatchOpen(false);
 
       if (shouldAutoPrint) {
@@ -553,7 +551,6 @@ export default function InvoicesRoute() {
       setPriceChanges(null);
       setPendingSaleParams(null);
       setLastDispatchedInvoice(hydratedInvoice);
-      showToast(t("retail.pos.saleCompletedToast"), "success");
 
       setTimeout(() => {
         const cust = hydratedInvoice.Customer || st.selectedCustomer;
@@ -615,11 +612,17 @@ export default function InvoicesRoute() {
         paneRefs.current[index] = el;
       }}
       data-testid={`pos-column-${index}`}
-      sx={{ display: "flex", flexDirection: "column", flex: 1, height: "100%", minHeight: 0, minWidth: 0, overflow: "hidden", bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: "16px" }}
+      sx={{ position: "relative", display: "flex", flexDirection: "column", flex: 1, height: "100%", minHeight: 0, minWidth: 0, overflow: "hidden", bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: "16px" }}
     >
       {children}
     </Box>
   );
+
+  const orderCount = cartItems.reduce((n, l) => n + l.borrow_quantity, 0) + saleLines.length;
+  const showOrder = () => {
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    paneRefs.current[1]?.querySelector("[data-ledger-scroll]")?.scrollTo?.({ top: 0, behavior: smooth ? "smooth" : "auto" });
+  };
 
   const pane1 = column(
     0,
@@ -629,7 +632,7 @@ export default function InvoicesRoute() {
         title={dispatching ? t("invoices.newBill.who") : t("invoices.newBill.whose")}
         state={state(0, Boolean(selectedCustomer) && selectedCustomer?.status !== "Blacklisted")}
       />
-      <Box sx={{ flex: 1, overflowY: "auto", minHeight: 0, p: "12px" }}>
+      <Box sx={{ position: "relative", flex: 1, overflowY: "auto", minHeight: 0, p: "12px" }}>
         {dispatching ? (
           <PosCustomerPanel
             selectedCustomer={selectedCustomer}
@@ -650,13 +653,24 @@ export default function InvoicesRoute() {
       <ColumnHeader
         icon="what"
         title={t("invoices.newBill.what")}
-        state={state(1, activeItemCount > 0)}
+        state={dispatching && step === 1 ? "now" : "idle"}
         right={
           dispatching ? (
             activeItemCount > 0 && (
-              <IconButton color="inherit" aria-label={t("pages.Invoices.clearCart")} title={t("invoices.newBill.removeAll")} onClick={() => setIsClearCartOpen(true)} sx={{ width: 44, height: 44, mr: "-8px" }}>
-                <Icon name="x" size={22} />
-              </IconButton>
+              <>
+                <ButtonBase
+                  aria-label={`${t("invoices.newBill.showOrder")}: ${orderCount}`}
+                  onClick={showOrder}
+                  sx={{ minWidth: 44, height: 44, borderRadius: "22px", color: "inherit" }}
+                >
+                  <Box component="span" data-testid="order-count" sx={{ minWidth: 30, height: 30, px: "8px", borderRadius: "15px", bgcolor: "#047857", color: "#fff", fontSize: 15, fontWeight: 800, lineHeight: "30px", fontVariantNumeric: "tabular-nums" }}>
+                    {orderCount}
+                  </Box>
+                </ButtonBase>
+                <IconButton aria-label={t("pages.Invoices.clearCart")} title={t("invoices.newBill.removeAll")} onClick={() => setIsClearCartOpen(true)} sx={{ width: 44, height: 44, mr: "-8px", color: "inherit" }}>
+                  <Icon name="x" size={22} />
+                </IconButton>
+              </>
             )
           ) : activeInvoice ? (
             <Typography sx={{ fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
@@ -686,6 +700,7 @@ export default function InvoicesRoute() {
         fees={fees}
         setFees={setFees}
         isCollapsed={!isMobile && !isTerminalOpen}
+        hideCollapse={isMobile}
         onToggleCollapse={() => setIsTerminalOpen(!isTerminalOpen)}
         onConfirmDispatch={() => void requestDispatch()}
         onConfirmSale={(params) => void executeSaleCheckout(params)}
@@ -761,7 +776,7 @@ export default function InvoicesRoute() {
             {
               icon: "what",
               label: t("invoices.newBill.what"),
-              badge: dispatching ? cartItems.reduce((n, l) => n + l.borrow_quantity, 0) + saleLines.length || "" : "",
+              badge: dispatching ? orderCount || "" : "",
             },
             { icon: "cash", label: t("invoices.newBill.much"), badge: "" },
           ]}

@@ -189,7 +189,9 @@ describe("new bill: columns", () => {
     act(() => store().setSelectedCustomer(nimal));
     expect([0, 1, 2].map(columnState)).toEqual(["done", "now", "idle"]);
     addDrill();
-    expect([0, 1, 2].map(columnState)).toEqual(["done", "done", "now"]);
+    expect([0, 1, 2].map(columnState)).toEqual(["done", "idle", "now"]);
+    // the What column says how many instead of ticking
+    expect(screen.getByTestId("order-count")).toHaveTextContent("1");
   });
 
   it("uses the wallet for the paid-now amount", () => {
@@ -199,6 +201,42 @@ describe("new bill: columns", () => {
     fireEvent.click(screen.getByRole("button", { name: "Wallet 1,000" }));
     expect(store().fees).toMatchObject({ advance: 1000, advance_payment_method: "WalletDeposit" });
     expect(screen.getByTestId("checkout-balance")).toHaveTextContent("Left to pay500");
+  });
+
+  it("never adds cash onto wallet money, and a second tap takes the wallet off", () => {
+    renderRoute();
+    act(() => store().setSelectedCustomer({ ...nimal, deposit_balance: 740 }));
+    addDrill();
+    const wallet = () => screen.getByRole("button", { name: "Wallet 740" });
+    fireEvent.click(wallet());
+    expect(store().fees).toMatchObject({ advance: 740, advance_payment_method: "WalletDeposit" });
+    // the box is for money handed over, so it starts empty
+    expect(screen.getByRole("textbox", { name: "Paid now" })).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "+100" }));
+    expect(store().fees).toMatchObject({ advance: 100, advance_payment_method: "Cash" });
+
+    fireEvent.click(wallet());
+    fireEvent.change(screen.getByRole("textbox", { name: "Paid now" }), { target: { value: "5" } });
+    expect(store().fees).toMatchObject({ advance: 5, advance_payment_method: "Cash" });
+
+    fireEvent.click(wallet());
+    fireEvent.click(wallet());
+    expect(wallet()).toHaveAttribute("aria-pressed", "false");
+    expect(store().fees).toMatchObject({ advance: 0, advance_payment_method: "Cash" });
+  });
+
+  it("keeps the tapped picture under the finger when the order above it grows", () => {
+    renderRoute();
+    const scroller = document.querySelector("[data-ledger-scroll]") as HTMLElement;
+    Object.defineProperty(scroller, "scrollTop", { value: 0, writable: true });
+    const tile = screen.getByRole("group", { name: "Hammer Drill" });
+    const tops = [100, 480];
+    tile.getBoundingClientRect = () => ({ top: tops.shift() ?? 480 }) as DOMRect;
+    fireEvent.click(tile);
+    expect(scroller.scrollTop).toBe(380);
+    // a change on the order line itself scrolls nothing
+    fireEvent.click(screen.getByRole("button", { name: "Qty +" }));
+    expect(scroller.scrollTop).toBe(380);
   });
 
   it("clears the order from the What column", () => {

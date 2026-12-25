@@ -118,6 +118,7 @@ const showToast = vi.fn();
 beforeEach(() => {
   usePosCartStore.getState().resetAll();
   Object.keys(prefs).forEach((k) => delete prefs[k]);
+  prefs["pos.catalogTab"] = "sell";
   showToast.mockClear();
   catalogApi.fetchCatalogPayload.mockReset();
   catalogApi.lookupProduct.mockReset();
@@ -150,20 +151,22 @@ afterEach(() => {
 });
 
 describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
-  it("All/Rent/Sell tabs switch views, persist preference, show size chips, contractor prices, and Rentals first on All", async () => {
+  it("Rent/Sell switch views: Rent first (also for a saved \"all\"), persisted choice, size chips, contractor prices", async () => {
+    prefs["pos.catalogTab"] = "all";
     renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
 
-    // Open All tab first -> Rentals appear above Hardware / Sell
-    fireEvent.click(await screen.findByRole("tab", { name: "All" }));
+    // a saved "all" means Rent: machines, and nothing that belongs to Sell
     await waitFor(() => expect(screen.getByText("Concrete Mixer")).toBeTruthy());
-    expect(await screen.findByText("Hardware / Sell")).toBeTruthy();
-    const mixerEl = screen.getByText("Concrete Mixer");
-    const hwEl = screen.getByText("Hardware / Sell");
-    expect(mixerEl.compareDocumentPosition(hwEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "All" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Rent" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("quick-pad")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sundry" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Unlisted" })).toBeNull();
 
     // Switch to Sell tab -> persisted via useUiPreference, shows size chips
     fireEvent.click(screen.getByRole("tab", { name: "Sell" }));
     await waitFor(() => expect(prefs["pos.catalogTab"]).toBe("sell"));
+    await screen.findByTestId("size-chip-1006");
     expect(screen.getByTestId("size-chip-1006").textContent).toContain("6mm · Rs 160");
 
     // Selecting contractor customer switches displayed price to Contractor tier
@@ -177,6 +180,33 @@ describe("POS Sell Catalogue, Scanner, Quick Pad, Unlisted & Sundry", () => {
     const sales = selectSaleLines(usePosCartStore.getState().lines);
     expect(sales).toHaveLength(1);
     expect(sales[0]).toMatchObject({ product_id: 1006, unit_price: 140, price_source: "contractor", qty: 1 });
+  });
+
+  it("offers the matches of the other side with one button that keeps the search", async () => {
+    prefs["pos.catalogTab"] = "rent";
+    renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
+    await screen.findByText("Concrete Mixer");
+    const input = screen.getByRole("textbox") as HTMLInputElement;
+    expect(screen.queryByTestId("other-side")).toBeNull();
+    fireEvent.change(input, { target: { value: "hose" } });
+    const other = await screen.findByTestId("other-side");
+    expect(other.textContent).toMatch(/^Sell · \d+$/);
+    fireEvent.click(other);
+    await waitFor(() => expect(prefs["pos.catalogTab"]).toBe("sell"));
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("hose");
+  });
+
+  it("adds goods by their exact barcode typed on the Rent side", async () => {
+    prefs["pos.catalogTab"] = "rent";
+    renderCatalogUi(<PosLedgerPanel cartItems={[]} setCartItems={vi.fn()} showToast={showToast} />);
+    await screen.findByText("Concrete Mixer");
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "479099" } });
+    await waitFor(() => {
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(selectSaleLines(usePosCartStore.getState().lines).length).toBeGreaterThan(0);
+    });
+    expect(selectSaleLines(usePosCartStore.getState().lines)[0]).toMatchObject({ description: expect.stringContaining("Garden Hose") });
   });
 
   it("scanner adds single item and pack unit immediately", async () => {

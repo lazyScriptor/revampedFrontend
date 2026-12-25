@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Box, Button, Tab, Tabs, Typography } from "@mui/material";
+import { Box, Button, Tab, Tabs } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
-import { LEDGER_SCROLL } from "@/features/invoices/components/PosLedgerPanel";
+import { LEDGER_SCROLL, PICKER } from "@/features/invoices/components/PosLedgerPanel";
+import { useHoldUnderFinger } from "@/features/invoices/components/newBill/useHoldUnderFinger";
 import { useUiPreference } from "@/features/preferences/useUiPreference";
 import { usePosCartStore, selectSaleLines, selectSaleSubtotal, type SaleCartLine } from "@/features/invoices/store/posCartStore";
 import { lookupProduct } from "../api/catalog.api";
@@ -19,7 +20,7 @@ import { SellCatalogGrid } from "./SellCatalogGrid";
 import { SundryDialog } from "./SundryDialog";
 import { UnlistedItemDialog } from "./UnlistedItemDialog";
 
-export type PosCatalogTab = "all" | "rent" | "sell";
+export type PosCatalogTab = "rent" | "sell";
 
 interface Props {
   searchBar: ReactNode;
@@ -27,11 +28,15 @@ interface Props {
   setInputValue: (v: string) => void;
   rentalCount: number;
   rentalSubtotal: number;
-  renderRentalCatalog: (opts: { retailSection?: ReactNode }) => ReactNode;
+  renderRentalCatalog: () => ReactNode;
   /** The rental line cards. */
   rentalCards?: ReactNode;
   showToast: (msg: string, severity?: "error" | "success" | "warning") => void;
-  setRegisterEnterHandler?: (fn: () => boolean) => void;
+  setRegisterEnterHandler?: (fn: () => boolean | "codeOnly") => void;
+  /** Machines the typed search finds (0 while nothing is typed or the answer is on its way). */
+  rentalMatches?: number;
+  /** A scanned code that is a machine's own: adds it. */
+  addMachineByCode?: (code: string) => Promise<boolean>;
 }
 
 function CartGroupHeader({ icon, label, count, total, testId }: { icon: IconName; label: string; count: number; total: number; testId: string }) {
@@ -55,10 +60,14 @@ export function PosRetailLedgerHost({
   rentalCards,
   showToast,
   setRegisterEnterHandler,
+  rentalMatches = 0,
+  addMachineByCode,
 }: Props) {
   const { t } = useTranslation();
-  const { value: catalogTab, set: setCatalogTab } = useUiPreference<PosCatalogTab>("pos.catalogTab", "all");
-  const { catalog, index } = useRetailCatalog();
+  const { value: savedTab, set: setCatalogTab } = useUiPreference<string>("pos.catalogTab", "rent");
+  // "all" was a choice once: it means Rent now.
+  const catalogTab: PosCatalogTab = savedTab === "sell" ? "sell" : "rent";
+  const { index } = useRetailCatalog();
   const { settings } = useRetailSettings();
   const { warehouseId } = useStockLevels();
 
@@ -142,25 +151,40 @@ export function PosRetailLedgerHost({
       } catch {
         // Ignore lookup error and offer unlisted entry with the scanned code.
       }
+      if (await addMachineByCode?.(code)) return;
       openUnlisted("", code);
     })();
   });
 
-  // Allow Enter in search bar on Sell tab when a single exact product matches.
+  // Enter: on Sell a single match is added; on Rent an exact barcode or code of an item still adds it.
   useEffect(() => {
     if (!setRegisterEnterHandler) return;
     setRegisterEnterHandler(() => {
-      if (catalogTab !== "sell") return false;
-      const groups = searchGroups(index, inputValue.trim());
-      if (groups.length === 1 && groups[0].products.length === 1) {
-        handleAddProduct(groups[0].products[0], 1);
-        setInputValue("");
-        return true;
+      const q = inputValue.trim();
+      if (catalogTab === "sell") {
+        const groups = searchGroups(index, q);
+        if (groups.length === 1 && groups[0].products.length === 1) {
+          handleAddProduct(groups[0].products[0], 1);
+          setInputValue("");
+          return true;
+        }
+        return "codeOnly";
       }
-      return false;
+      const hit = q ? lookupLocal(index, q) : null;
+      if (!hit) return false;
+      handleAddProduct(hit.product, 1, hit.unit_id != null ? (hit.product.units?.find((u) => u.unit_id === hit.unit_id) ?? null) : null, q);
+      setInputValue("");
+      return true;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogTab, inputValue, index, rentalCount, priceLevel, warehouseId]);
+
+  const sellMatches = useMemo(() => {
+    const q = inputValue.trim();
+    if (!q || catalogTab === "sell") return 0;
+    return searchGroups(index, q, { limit: 40 }).reduce((n, g) => n + (g.matchedIds.size || g.products.length), 0);
+  }, [inputValue, catalogTab, index]);
+  const elsewhere = catalogTab === "rent" ? sellMatches : inputValue.trim() ? rentalMatches : 0;
 
   const cartQtyByProductId = useMemo(() => {
     const map = new Map<number, number>();
@@ -172,24 +196,18 @@ export function PosRetailLedgerHost({
     return map;
   }, [saleLines]);
 
-  // Typing searches what the switch shows; "All" searches machines and goods together.
   const sellSection = (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-      {catalogTab === "all" && catalog.products.length > 0 && (
-        <Typography component="h3" sx={{ fontSize: 14, fontWeight: 800 }}>
-          {t("retail.pos.hardwareSection")}
-        </Typography>
-      )}
-      <SellCatalogGrid
-        searchQuery={inputValue}
-        priceLevel={priceLevel}
-        warehouseId={warehouseId}
-        cartQtyByProductId={cartQtyByProductId}
-        onAddProduct={(p) => handleAddProduct(p, 1)}
-        onAddUnlisted={(prefill) => openUnlisted(prefill, null)}
-      />
-    </Box>
+    <SellCatalogGrid
+      searchQuery={inputValue}
+      priceLevel={priceLevel}
+      warehouseId={warehouseId}
+      cartQtyByProductId={cartQtyByProductId}
+      onAddProduct={(p) => handleAddProduct(p, 1)}
+      onAddUnlisted={(prefill) => openUnlisted(prefill, null)}
+    />
   );
+
+  const hold = useHoldUnderFinger(lines);
 
   const goods = saleLines.map((line) => (
     <SaleCartLineRow
@@ -205,7 +223,7 @@ export function PosRetailLedgerHost({
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      <Box sx={LEDGER_SCROLL}>
+      <Box {...hold} sx={LEDGER_SCROLL}>
         {mixed ? (
           <Box data-testid="mixed-cart" sx={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             <CartGroupHeader testId="cart-group-rent" icon="what" label={t("retail.pos.groupRent")} count={rentalCount} total={rentalSubtotal} />
@@ -219,8 +237,9 @@ export function PosRetailLedgerHost({
           rentalCards
         )}
 
-        {searchBar}
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
+        <Box sx={PICKER}>
+          {searchBar}
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
           <Tabs
             value={catalogTab}
             onChange={(_, v: PosCatalogTab) => setCatalogTab(v)}
@@ -234,25 +253,43 @@ export function PosRetailLedgerHost({
               "& .MuiTab-root.Mui-selected": { bgcolor: "background.paper", color: "text.primary" },
             }}
           >
-            <Tab value="all" label={t("common.all")} />
             <Tab value="rent" label={t("retail.pos.tabRent")} />
             <Tab value="sell" label={t("retail.pos.tabSell")} />
           </Tabs>
-          <Box sx={{ display: "flex", gap: "6px" }}>
-            <Button variant="outlined" color="secondary" onClick={() => setSundryOpen(true)} sx={smallButton}>
-              {t("retail.pos.sundryBtn")}
-            </Button>
-            <Button variant="outlined" color="secondary" startIcon={<Icon name="plus" size={16} />} onClick={() => openUnlisted(inputValue.trim(), null)} sx={smallButton}>
-              {t("retail.pos.unlistedBtn")}
-            </Button>
+            {elsewhere > 0 && (
+              <Button
+                variant="contained"
+                color="secondary"
+                disableElevation
+                data-testid="other-side"
+                startIcon={<Icon name={catalogTab === "rent" ? "basket" : "what"} size={18} />}
+                onClick={() => setCatalogTab(catalogTab === "rent" ? "sell" : "rent")}
+                sx={smallButton}
+              >
+                {t(catalogTab === "rent" ? "retail.pos.tabSell" : "retail.pos.tabRent")} · {elsewhere}
+              </Button>
+            )}
+            {catalogTab === "sell" && (
+              <Box sx={{ display: "flex", gap: "6px" }}>
+                <Button variant="outlined" color="secondary" onClick={() => setSundryOpen(true)} sx={smallButton}>
+                  {t("retail.pos.sundryBtn")}
+                </Button>
+                <Button variant="outlined" color="secondary" startIcon={<Icon name="plus" size={16} />} onClick={() => openUnlisted(inputValue.trim(), null)} sx={smallButton}>
+                  {t("retail.pos.unlistedBtn")}
+                </Button>
+              </Box>
+            )}
           </Box>
+
+          {catalogTab === "rent" ? (
+            renderRentalCatalog()
+          ) : (
+            <>
+              <PosQuickPad priceLevel={priceLevel} warehouseId={warehouseId} onAdd={(p, q) => handleAddProduct(p, q)} />
+              {sellSection}
+            </>
+          )}
         </Box>
-
-        <PosQuickPad priceLevel={priceLevel} warehouseId={warehouseId} onAdd={(p, q) => handleAddProduct(p, q)} />
-
-        {catalogTab === "rent" && renderRentalCatalog({})}
-        {catalogTab === "all" && renderRentalCatalog({ retailSection: sellSection })}
-        {catalogTab === "sell" && sellSection}
       </Box>
 
       <UnlistedItemDialog

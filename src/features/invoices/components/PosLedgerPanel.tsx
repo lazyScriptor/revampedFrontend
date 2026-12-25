@@ -1,6 +1,7 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { periodCharge } from "../lib/lineCost";
 import { Box } from "@mui/material";
+import { api } from "@/lib/api";
 
 import { usePosEquipmentCatalog, type CatalogEquipment } from "../hooks/usePosEquipmentCatalog";
 import { useCategoryOptions } from "@/features/equipment/hooks/useCategoryHooks";
@@ -11,6 +12,7 @@ import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { PosRetailLedgerHost } from "@/features/retail/pos/PosRetailLedgerHost";
 import { usePosCartStore } from "../store/posCartStore";
 import { RentalLine } from "./newBill/RentalLine";
+import { useHoldUnderFinger } from "./newBill/useHoldUnderFinger";
 
 // ─── CartItem and calculateLineMath ───────────────────────────────────────────
 // `track_overdue` controls whether late-fee tracking applies to this line.
@@ -112,7 +114,8 @@ function useRentalLedgerController({
   showToast,
   onCustomEnter,
 }: PosLedgerPanelProps & {
-  onCustomEnter?: () => boolean;
+  /** true = handled; "codeOnly" = the Sell side is open, so a machine is added only by its exact code. */
+  onCustomEnter?: () => boolean | "codeOnly";
 }) {
   const { t } = useTranslation();
   const [inputValue, setInputValue] = useState("");
@@ -194,10 +197,13 @@ function useRentalLedgerController({
 
   // Enter (or a barcode scanner's trailing Enter) adds the match when it is unambiguous.
   const handleSearchSubmit = () => {
-    if (onCustomEnter && onCustomEnter()) return;
+    const custom = onCustomEnter?.();
+    if (custom === true) return;
     // wait until the list really is the answer to what was typed — while a newer search is
     // in flight the old (placeholder) list is still on screen and must not be acted on
     if (catalog.isSettling || catalog.isFetching || catalog.isPlaceholderData || catalog.items.length !== 1) return;
+    // with the Sell side open a machine is out of sight: only its exact code adds it
+    if (custom === "codeOnly" && String(catalog.items[0].serial_number ?? "").toLowerCase() !== inputValue.trim().toLowerCase()) return;
     handleAddEquipment(catalog.items[0]);
     setInputValue("");
   };
@@ -269,7 +275,21 @@ function useRentalLedgerController({
       />
     ));
 
-  const renderRentalCatalog = (opts: { retailSection?: ReactNode } = {}) => (
+  // A scanned machine code (the scanner keeps Enter to itself, so it never reaches the search box).
+  const addMachineByCode = async (code: string) => {
+    try {
+      const body: any = await api.get("/equipment", { params: { search: code, limit: 5 } });
+      const found = ((body?.data ?? body)?.equipment ?? []).find(
+        (e: CatalogEquipment) => String(e.serial_number ?? "").toLowerCase() === code.trim().toLowerCase(),
+      );
+      if (found) handleAddEquipment(found);
+      return !!found;
+    } catch {
+      return false;
+    }
+  };
+
+  const renderRentalCatalog = () => (
     <EquipmentCatalog
       items={catalog.items}
       isLoading={catalog.isLoading}
@@ -288,7 +308,6 @@ function useRentalLedgerController({
       cartQtyById={cartQtyById}
       onAdd={handleAddEquipment}
       onClearFilters={clearCatalogFilters}
-      retailSection={opts.retailSection}
     />
   );
 
@@ -297,14 +316,19 @@ function useRentalLedgerController({
     setInputValue,
     catalog,
     handleSearchSubmit,
+    addMachineByCode,
     cartSubtotal,
     renderRentalCards,
     renderRentalCatalog,
   };
 }
 
+/** The search and pictures: at least a screen high, so the column can always scroll enough. */
+export const PICKER = { display: "flex", flexDirection: "column", gap: "10px", minHeight: "100%" } as const;
+
 /** The scrolling body both kinds of ledger share. */
 export const LEDGER_SCROLL = {
+  position: "relative",
   flex: 1,
   minHeight: 0,
   overflowY: "auto",
@@ -317,24 +341,27 @@ export const LEDGER_SCROLL = {
 
 function RentalOnlyPosLedgerPanel({ cartItems, setCartItems, showToast }: PosLedgerPanelProps) {
   const state = useRentalLedgerController({ cartItems, setCartItems, showToast });
+  const hold = useHoldUnderFinger(cartItems);
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      <Box sx={LEDGER_SCROLL}>
+      <Box {...hold} sx={LEDGER_SCROLL}>
         {state.renderRentalCards()}
-        <EquipmentSearchBar
-          value={state.inputValue}
-          onChange={state.setInputValue}
-          loading={state.catalog.isSettling || state.catalog.isFetching}
-          onSubmit={state.handleSearchSubmit}
-        />
-        {state.renderRentalCatalog()}
+        <Box sx={PICKER}>
+          <EquipmentSearchBar
+            value={state.inputValue}
+            onChange={state.setInputValue}
+            loading={state.catalog.isSettling || state.catalog.isFetching}
+            onSubmit={state.handleSearchSubmit}
+          />
+          {state.renderRentalCatalog()}
+        </Box>
       </Box>
     </Box>
   );
 }
 
 function RetailAwarePosLedgerPanel({ cartItems, setCartItems, showToast }: PosLedgerPanelProps) {
-  const customEnterRef = useRef<() => boolean>(() => false);
+  const customEnterRef = useRef<() => boolean | "codeOnly">(() => false);
 
   const state = useRentalLedgerController({
     cartItems,
@@ -361,6 +388,8 @@ function RetailAwarePosLedgerPanel({ cartItems, setCartItems, showToast }: PosLe
       rentalCount={cartItems.length}
       rentalSubtotal={state.cartSubtotal}
       renderRentalCatalog={state.renderRentalCatalog}
+      rentalMatches={state.inputValue.trim() && !state.catalog.isSettling && !state.catalog.isPlaceholderData ? (state.catalog.total ?? state.catalog.items.length) : 0}
+      addMachineByCode={state.addMachineByCode}
       rentalCards={state.renderRentalCards()}
       showToast={showToast}
       setRegisterEnterHandler={(fn) => {

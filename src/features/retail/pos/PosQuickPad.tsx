@@ -146,9 +146,8 @@ export function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
       <Box
         data-testid="quick-pad"
         sx={{
-          px: { xs: 1.5, sm: 2.5 },
-          pb: 1,
           flexShrink: 0,
+          minWidth: 0,
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.75 }}>
@@ -178,6 +177,7 @@ export function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
 
         <Box
           sx={{
+            position: "relative",
             display: "flex",
             gap: 0.75,
             overflowX: "auto",
@@ -196,6 +196,7 @@ export function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
                 tabIndex={0}
                 variant="outlined"
                 data-testid={`quick-pad-btn-${p.product_id}`}
+                data-add
                 onPointerDown={(e) => handlePointerDown(p, e.button)}
                 onPointerUp={clearPressTimer}
                 onPointerLeave={clearPressTimer}

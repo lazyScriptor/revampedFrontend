@@ -95,7 +95,6 @@ interface EquipmentCatalogProps {
   cartQtyById: Map<number, number>;
   onAdd: (item: CatalogEquipment) => void;
   onClearFilters: () => void;
-  retailSection?: React.ReactNode;
 }
 
 /** The machine pictures, with their filters. It scrolls with the column around it. */
@@ -103,7 +102,7 @@ export function EquipmentCatalog(props: EquipmentCatalogProps) {
   const {
     items, isLoading, isFetching, isError, onRetry, hasNextPage, isFetchingNextPage, fetchNextPage,
     categories, categoryId, onCategoryChange, inStockOnly, onInStockChange, searching,
-    cartQtyById, onAdd, onClearFilters, retailSection,
+    cartQtyById, onAdd, onClearFilters,
   } = props;
   const { t } = useTranslation();
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -123,7 +122,7 @@ export function EquipmentCatalog(props: EquipmentCatalogProps) {
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, overflowX: "auto", p: "2px", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
+      <Box sx={{ position: "relative", display: "flex", alignItems: "center", gap: 1, overflowX: "auto", p: "2px", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
         <Chip
           clickable
           aria-pressed={inStockOnly && !searching}
@@ -161,9 +160,6 @@ export function EquipmentCatalog(props: EquipmentCatalogProps) {
           ))}
         </TileGrid>
       ) : items.length === 0 ? (
-        retailSection && !isError ? (
-          <Typography sx={{ fontSize: 13, color: "text.secondary" }}>{t("invoices.EquipmentCatalog.noResults")}</Typography>
-        ) : (
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1.5, textAlign: "center", py: 3 }}>
             <Typography sx={{ fontWeight: 700, fontSize: 15 }}>
               {isError ? t("invoices.EquipmentCatalog.couldNotLoad") : t("invoices.EquipmentCatalog.noResults")}
@@ -180,7 +176,6 @@ export function EquipmentCatalog(props: EquipmentCatalogProps) {
               )
             )}
           </Box>
-        )
       ) : (
         <>
           <TileGrid>
@@ -201,7 +196,6 @@ export function EquipmentCatalog(props: EquipmentCatalogProps) {
           )}
         </>
       )}
-      {!isError && retailSection}
     </Box>
   );
 }

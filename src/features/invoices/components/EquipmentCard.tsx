@@ -23,6 +23,7 @@ export function EquipmentCard({ item, inCartQty, onAdd }: EquipmentCardProps) {
   return (
     <Box
       role="group"
+      data-add
       aria-label={item.equipment_name}
       aria-disabled={out || undefined}
       // the whole tile adds; an out-of-stock tap says why

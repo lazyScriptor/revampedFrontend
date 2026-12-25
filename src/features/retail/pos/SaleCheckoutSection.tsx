@@ -139,7 +139,7 @@ export function SaleCheckoutSection({ isSubmitting, billDate = null, onBillDateC
 
   return (
     <>
-      <Box sx={{ flexGrow: 1, minHeight: 0, overflowY: "auto", p: "12px", display: "flex", flexDirection: "column", gap: "10px", "& > *": { flexShrink: 0 } }}>
+      <Box sx={{ position: "relative", flexGrow: 1, minHeight: 0, overflowY: "auto", p: "12px", display: "flex", flexDirection: "column", gap: "10px", "& > *": { flexShrink: 0 } }}>
         {onBillDateChange && billDate !== null && (
           <BillDateControl value={billDate} onChange={onBillDateChange} hasLines={saleLines.length > 0} />
         )}

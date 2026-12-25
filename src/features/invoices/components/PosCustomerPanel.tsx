@@ -303,7 +303,10 @@ export function PosCustomerPanel({
             </span>
           </Tooltip>
         )}
-        <PosWalkInButton selectedCustomerId={selectedCustomer?.customer_id ?? null} onSelectCustomer={pick} />
+        {/* hidden once someone is chosen, but kept so F8 still works */}
+        <Box sx={{ display: searching ? "contents" : "none" }}>
+          <PosWalkInButton selectedCustomerId={selectedCustomer?.customer_id ?? null} onSelectCustomer={pick} />
+        </Box>
       </Box>
 
       {searching && (
@@ -319,7 +322,15 @@ export function PosCustomerPanel({
                 onClick={() => pick(option)}
                 sx={{ ...ROW, bgcolor: i === activeRow ? "surface.muted" : "transparent", "&:hover": { bgcolor: "surface.muted" }, ...focusRing }}
               >
-                <LetterFace name={displayName(option)} seed={option.customer_id} size={46} />
+                {/* the blocked mark sits on the face, so it never covers the number */}
+                <Box component="span" sx={{ position: "relative", flexShrink: 0, lineHeight: 0 }}>
+                  <LetterFace name={displayName(option)} seed={option.customer_id} size={46} />
+                  {option.status === "Blacklisted" && (
+                    <Box component="span" role="img" aria-label={t("invoices.PosCustomerPanel.blocked")} sx={{ position: "absolute", right: -6, bottom: -5, width: 24, height: 24, borderRadius: "50%", bgcolor: "background.paper", color: RED, display: "grid", placeItems: "center" }}>
+                      <Icon name="broke" size={18} />
+                    </Box>
+                  )}
+                </Box>
                 <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
                   <Box component="span" sx={{ display: "block", fontWeight: 700, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {displayName(option)}
@@ -328,11 +339,6 @@ export function PosCustomerPanel({
                     {option.phone_number || option.nic_number || t("invoices.PosCustomerPanel.noNic")}
                   </Box>
                 </Box>
-                {option.status === "Blacklisted" && (
-                  <Box component="span" role="img" aria-label={t("invoices.PosCustomerPanel.blocked")} sx={{ color: RED }}>
-                    <Icon name="broke" size={22} />
-                  </Box>
-                )}
               </ButtonBase>
             ))}
           </Box>
@@ -435,7 +441,9 @@ export function PosCustomerPanel({
             </Box>
           )}
 
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(64px, 1fr))", gap: "8px" }}>
+          {/* three across; with the wallet 2 × 2, or four across when they fit */}
+          <Box sx={{ containerType: "inline-size" }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: hasWallet ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))", gap: "8px", "@container (min-width: 290px)": hasWallet ? { gridTemplateColumns: "repeat(4, minmax(0, 1fr))" } : {} }}>
             {[...stats, ...(hasWallet ? [{ key: "wallet", icon: "cash" as const, value: money(Number(selectedCustomer.deposit_balance)), label: t("invoices.newBill.wallet") }] : [])].map((stat) => (
               <Box key={stat.key} data-testid={`stat-${stat.key}`} sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", minWidth: 0, p: "8px 4px", borderRadius: "10px", bgcolor: "surface.muted", textAlign: "center", fontWeight: 800, fontSize: 18, ...NUM }}>
                 <Icon name={stat.icon} size={20} />
@@ -443,6 +451,7 @@ export function PosCustomerPanel({
                 <Box component="small" sx={{ fontSize: 12, fontWeight: 600, color: "text.secondary" }}>{stat.label}</Box>
               </Box>
             ))}
+          </Box>
           </Box>
 
           {idInVault && (

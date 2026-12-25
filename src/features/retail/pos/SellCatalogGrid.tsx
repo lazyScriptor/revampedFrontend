@@ -111,6 +111,7 @@ export function SellCatalogGrid({
                 tabIndex={0}
                 variant="outlined"
                 data-testid={`sell-card-${lead.product_id}`}
+                data-add
                 onClick={() => onAddProduct(lead)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -279,6 +280,7 @@ export function SellCatalogGrid({
                         icon={<StockDot status={st} size={7} />}
                         label={`${sizeLabel} · Rs ${unit_price.toLocaleString()}${inCart > 0 ? ` (${inCart})` : ""}`}
                         data-testid={`size-chip-${p.product_id}`}
+                        data-add
                         sx={{
                           minHeight: 32,
                           fontWeight: 700,

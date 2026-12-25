@@ -1505,7 +1505,9 @@
             "removeAll": "Remove everything",
             "priceSlip": "Print a price slip",
             "trust": "Trust",
-            "inShop": "How many are in the shop"
+            "inShop": "How many are in the shop",
+            "given": "Given",
+            "showOrder": "Show the order"
         }
     },
     "orders": {
@@ -5357,8 +5359,8 @@
             "tabRent": "Rent",
             "tabSell": "Sell",
             "sundryBtn": "Sundry",
-            "unlistedBtn": "＋ Unlisted",
-            "addUnlistedBtn": "＋ Add to bill as unlisted",
+            "unlistedBtn": "Unlisted",
+            "addUnlistedBtn": "Add to bill as unlisted",
             "unlistedTitle": "Add as unlisted",
             "unlistedHint": "Unlisted item",
             "sundryTitle": "Add sundry item",
