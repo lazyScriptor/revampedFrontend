@@ -194,6 +194,15 @@ describe("new bill: columns", () => {
     expect(screen.getByTestId("order-count")).toHaveTextContent("1");
   });
 
+  it("shows paid and left before any money is taken, so the notes do not move", () => {
+    renderRoute();
+    expect(screen.queryByTestId("checkout-balance")).toBeNull();
+    act(() => store().setSelectedCustomer(nimal));
+    addDrill();
+    expect(store().fees.advance).toBe(0);
+    expect(screen.getByTestId("checkout-balance")).toHaveTextContent("Left to pay1,500");
+  });
+
   it("uses the wallet for the paid-now amount", () => {
     renderRoute();
     act(() => store().setSelectedCustomer({ ...nimal, deposit_balance: 1000 }));

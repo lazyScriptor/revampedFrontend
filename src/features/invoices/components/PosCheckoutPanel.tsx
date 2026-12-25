@@ -265,9 +265,10 @@ export function PosCheckoutPanel({
               {fees.transport > 0 && <SumRow label={t("invoices.transport")} value={`+${money(fees.transport)}`} />}
               {fees.discount > 0 && <SumRow label={t("common.discount")} value={`−${money(fees.discount)}`} />}
               <SumRow big testId="checkout-total" label={t("invoices.newBill.total")} value={money(grandTotal)} />
-              {fees.advance > 0 && (
+              {/* Always there once something is picked, so the notes below never move under a finger. */}
+              {(cartItems.length > 0 || fees.advance > 0) && (
                 <>
-                  <SumRow label={t("invoices.newBill.paidNow")} value={money(fees.advance)} colour={GREEN} />
+                  <SumRow label={t("invoices.newBill.paidNow")} value={money(fees.advance)} colour={fees.advance > 0 ? GREEN : undefined} />
                   <SumRow testId="checkout-balance" label={t("invoices.newBill.leftToPay")} value={money(balanceDue)} colour={balanceDue > 0 ? RED : GREEN} />
                 </>
               )}
