@@ -35,12 +35,19 @@ export function fillDays(trend: KPIData["revenueTrend"], timeZone?: string): Day
   return days;
 }
 
-/** Latest day with money against the first one, as the dashboard has always worked it out. */
-export function trendChange(trend: KPIData["revenueTrend"] | undefined): { pct: number; since: string } | null {
-  if (!trend?.length) return null;
-  const first = num(trend[0].revenue);
-  if (first <= 0) return null;
-  return { pct: ((num(trend[trend.length - 1].revenue) - first) / first) * 100, since: String(trend[0].date).slice(0, 10) };
+/** The latest day with money beside the first one. One day against one day, so no percent. */
+export interface Comparison {
+  on: string;
+  now: number;
+  since: string;
+  then: number;
+}
+
+export function trendChange(trend: KPIData["revenueTrend"] | undefined): Comparison | null {
+  if (!trend || trend.length < 2) return null;
+  const first = trend[0];
+  const last = trend[trend.length - 1];
+  return { on: String(last.date).slice(0, 10), now: num(last.revenue), since: String(first.date).slice(0, 10), then: num(first.revenue) };
 }
 
 export type MoneyPart = "in" | "spent" | "wear";

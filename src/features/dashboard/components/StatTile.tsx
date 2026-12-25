@@ -18,7 +18,7 @@ export function StatTile({ icon, value, label, colour, onPress, pressed }: StatT
     <>
       <Box component="span" aria-hidden="true" sx={{ display: "flex", color: colour ?? "text.secondary", "& svg": { fontSize: 18 } }}>{icon}</Box>
       <Box component="span" sx={{ fontSize: 17, fontWeight: 800, lineHeight: 1.15, color: colour ?? "text.primary", whiteSpace: "nowrap", ...nums }}>{value}</Box>
-      <Box component="span" sx={{ fontSize: 12, fontWeight: 600, color: "text.secondary", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Box>
+      <Box component="span" sx={{ fontSize: 12, fontWeight: 600, color: "text.secondary", maxWidth: "100%", lineHeight: 1.25, textAlign: "center" }}>{label}</Box>
     </>
   );
   const sx = { flex: 1, minWidth: 0, minHeight: 56, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", bgcolor: C.soft, borderRadius: "10px", p: "4px", border: "2px solid", borderColor: pressed ? "text.primary" : "transparent" } as const;

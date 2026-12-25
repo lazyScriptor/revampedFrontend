@@ -18,13 +18,17 @@ const SERVER_LIMIT = 30;
 
 type Status = MaintenanceItem["repair_status"];
 
-const STEPS: { status: Status; word: string; colour: string; icon: "clock" | "what" | "ok" }[] = [
-  { status: "Pending Assignment", word: "dashboard.simple.waiting", colour: C.out, icon: "clock" },
-  { status: "In Repair", word: "dashboard.simple.fixing", colour: C.warn, icon: "what" },
-  { status: "Partially Resolved", word: "dashboard.simple.partly", colour: C.in, icon: "ok" },
+const STEPS: { status: Status; word: string; none: string; colour: string; icon: "clock" | "what" | "ok" }[] = [
+  { status: "Pending Assignment", word: "dashboard.simple.waiting", none: "dashboard.simple.noneWaiting", colour: C.out, icon: "clock" },
+  { status: "In Repair", word: "dashboard.simple.fixing", none: "dashboard.simple.noneFixing", colour: C.warn, icon: "what" },
+  { status: "Partially Resolved", word: "dashboard.simple.partly", none: "dashboard.simple.nonePartly", colour: C.in, icon: "ok" },
 ];
 
 const stepOf = (status: Status) => STEPS.find((s) => s.status === status) ?? STEPS[1];
+
+/** The note the system writes itself on a return: shown as just the bill. Staff's words stay as written. */
+const AUTO_NOTE = /^Automatically logged during return for Invoice (INV-\d+)\. Needs inspection\.$/;
+const autoBill = (note: string | null | undefined) => note?.match(AUTO_NOTE)?.[1];
 
 const technician = (i: MaintenanceItem) => (i.tech_first_name ? `${i.tech_first_name} ${i.tech_last_name ?? ""}`.trim() : "");
 
@@ -78,11 +82,16 @@ const MaintenanceQueueWidget: React.FC = () => {
             <Box component="span" sx={{ color: who ? "text.primary" : "text.secondary" }}>{who || t("dashboard.simple.nobody")}</Box>
             <Box component="span" sx={{ color: "text.secondary" }}>{t("dashboard.simple.since", { date: format(item.reported_date) })}</Box>
           </Box>
-          {item.defect_description && (
+          {autoBill(item.defect_description) ? (
+            <Box sx={{ display: "flex", alignItems: "center", gap: "4px", fontSize: 13, color: "text.secondary", ...nums }}>
+              <Icon name="list" size={14} />
+              {autoBill(item.defect_description)}
+            </Box>
+          ) : item.defect_description ? (
             <Typography title={item.defect_description} sx={{ fontSize: 13, color: "text.secondary", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
               {item.defect_description}
             </Typography>
-          )}
+          ) : null}
         </Box>
       </Box>
     );
@@ -122,7 +131,7 @@ const MaintenanceQueueWidget: React.FC = () => {
       }
     >
       <ListLayout big={false} top={lane}>
-        {shown.length === 0 ? <Nothing icon={<Icon name="ok" size={32} />} words={t("dashboard.simple.noneHere")} /> : shown.map(row)}
+        {shown.length === 0 && only ? <Nothing words={t(stepOf(only).none)} /> : shown.map(row)}
       </ListLayout>
     </DashCard>
   );

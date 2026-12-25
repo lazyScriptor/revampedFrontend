@@ -49,6 +49,9 @@ const MOBILE_HEIGHT: Record<string, number> = {
   open_returns: 520,
 };
 
+/** Height of the toolbar a card gets while customising (44px and its line). */
+const EDIT_BAR = 45;
+
 const WidgetSkeleton: React.FC = () => (
   <Skeleton variant="rectangular" width="100%" height="100%" sx={{ borderRadius: "16px" }} />
 );
@@ -214,7 +217,7 @@ const DashboardEngine: React.FC = () => {
                   aria-label={t("dashboard.simple.width", { count: size })}
                   aria-pressed={active}
                   title={t("dashboard.simple.width", { count: size })}
-                  sx={{ width: 38, height: 40, flexShrink: 0, borderRadius: "8px", bgcolor: active ? "secondary.main" : "transparent", color: active ? "secondary.contrastText" : "text.secondary", "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary" } }}
+                  sx={{ width: 38, minWidth: 26, height: 40, flexShrink: 1, borderRadius: "8px", bgcolor: active ? "secondary.main" : "transparent", color: active ? "secondary.contrastText" : "text.secondary", "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary" } }}
                 >
                   <WidthBlocks w={size} />
                 </ButtonBase>
@@ -382,7 +385,8 @@ const DashboardEngine: React.FC = () => {
               {visibleLayout.map((item) => {
                 const isKpi = item.h <= 1 && item.w <= 1;
                 const colSpan = isKpi ? (item.w > 1 || MOBILE_WIDE.includes(item.i) ? 2 : 1) : 2;
-                const cardHeight = MOBILE_HEIGHT[item.i] ?? (isKpi ? 160 : item.h >= 3 ? 440 : 340);
+                // The toolbar is added on top, so nothing under it is cut.
+                const cardHeight = EDIT_BAR + (MOBILE_HEIGHT[item.i] ?? (isKpi ? 160 : item.h >= 3 ? 440 : 340));
 
                 return (
                   <Box
@@ -410,7 +414,8 @@ const DashboardEngine: React.FC = () => {
               layouts={desktopLayouts}
               breakpoints={{ lg: 1200, md: 900, sm: 600, xs: 0 }}
               cols={{ lg: 4, md: 4, sm: 4, xs: 4 }}
-              rowHeight={140}
+              // Every row grows by the toolbar, so each card keeps its usual room under it.
+              rowHeight={140 + EDIT_BAR}
               margin={[16, 16]}
               containerPadding={[0, 0]}
               dragConfig={{ enabled: isEditMode, handle: ".drag-handle" }}

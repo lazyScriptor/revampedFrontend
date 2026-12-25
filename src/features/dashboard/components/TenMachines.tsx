@@ -1,9 +1,11 @@
 import { Box } from "@mui/material";
+import { Tip } from "./Tip";
 
 /** Ten little machines, the working ones filled in the shop's colour. */
-export function TenMachines({ filled, size = 26 }: { filled: number; size?: number }) {
+export function TenMachines({ filled, size = 26, label }: { filled: number; size?: number; label: string }) {
   return (
-    <Box aria-hidden="true" sx={{ display: "flex", justifyContent: "space-between", gap: "2px", maxWidth: size * 12 }}>
+    <Tip title={label}>
+    <Box role="img" aria-label={label} tabIndex={0} sx={{ display: "flex", justifyContent: "space-between", gap: "2px", maxWidth: size * 12 }}>
       {Array.from({ length: 10 }, (_, i) => (
         <Box key={i} component="span" data-filled={i < filled} sx={{ display: "flex", flex: 1, maxWidth: size, color: i < filled ? "primary.main" : "#D5DCE6" }}>
           <svg width="100%" viewBox="0 0 64 64" fill="currentColor">
@@ -13,5 +15,6 @@ export function TenMachines({ filled, size = 26 }: { filled: number; size?: numb
         </Box>
       ))}
     </Box>
+    </Tip>
   );
 }

@@ -44,3 +44,19 @@ describe("dashboard card sizes", () => {
     expect(fixed.find((i) => i.i === "revenue_trend_chart")).toMatchObject({ w: 4, h: 3 });
   });
 });
+
+describe("adding a card", () => {
+  const list = (widget_key: string) => ({ ...serverKpiDef, widget_key, default_w: 6, default_h: 6 });
+
+  it("adds it two wide at the end, moving nothing, and it stays there on the next load", () => {
+    useDashboardStore.getState().loadConfig({ layout: [], savedFilters: null, widgetCatalog: [serverKpiDef as any] });
+    const before = useDashboardStore.getState().layout;
+    useDashboardStore.getState().toggleWidget(list("idle_machines") as any);
+    const after = useDashboardStore.getState().layout;
+    expect(after.slice(0, before.length)).toEqual(before);
+    const added = after[after.length - 1];
+    expect(added).toMatchObject({ i: "idle_machines", w: 2, h: 3 });
+    expect(added.y).toBeGreaterThanOrEqual(Math.max(...before.map((i) => i.y)));
+    expect(compactAndPackLayout(after).slice(-1)[0].i).toBe("idle_machines");
+  });
+});

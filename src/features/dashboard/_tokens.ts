@@ -51,7 +51,7 @@ export const dashboardTokens = {
   },
 } as const;
 
-// Tone presets — used by KPICard for semantic accent + soft chip backings.
+// Tone presets: semantic accent + soft chip backings.
 export const dashboardTones = {
   primary: { strong: "#F59E0B", soft: "#FEF3C7", on: "#92400E", light: "rgba(245, 158, 11, 0.08)" },
   accent:  { strong: "#10B981", soft: "#D1FAE5", on: "#065F46", light: "rgba(16, 185, 129, 0.08)" },

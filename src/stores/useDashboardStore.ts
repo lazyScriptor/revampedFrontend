@@ -82,14 +82,8 @@ export function normalizeLayoutItem(item: LayoutItem): LayoutItem {
 
 export function compactAndPackLayout(rawItems: LayoutItem[]): LayoutItem[] {
   const items = rawItems.map(normalizeLayoutItem);
-  const canonicalOrder = FRONTEND_DEFAULT_LAYOUT.map((d) => d.i);
-  // Sort items primarily by canonical ordering (KPIs -> Charts -> Tables), or by (y, x)
-  const sorted = [...items].sort((a, b) => {
-    const idxA = canonicalOrder.indexOf(a.i);
-    const idxB = canonicalOrder.indexOf(b.i);
-    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-    return a.y === b.y ? a.x - b.x : a.y - b.y;
-  });
+  // In the order they sit, so a dragged or newly added card stays where it was put.
+  const sorted = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
 
   const packed: LayoutItem[] = [];
   for (const item of sorted) {
@@ -104,6 +98,15 @@ export function compactAndPackLayout(rawItems: LayoutItem[]): LayoutItem[] {
 }
 
 let syncTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** The width and height a card is added with; the customise list shows the same width. */
+export function addedSize(def: WidgetDefinition): { w: number; h: number } {
+  const usual = FRONTEND_DEFAULT_LAYOUT.find((d) => d.i === def.widget_key);
+  // Frontend sizes, not the catalog's: the server catalog is still in 12-column units.
+  if (usual) return { w: usual.w, h: usual.h };
+  const w = def.default_w >= 2 ? 2 : 1;
+  return { w, h: w > 1 ? 3 : 1 };
+}
 
 interface DashboardStore {
   layout: LayoutItem[];
@@ -168,17 +171,22 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
       const remaining = layout.filter((item) => item.i !== def.widget_key);
       newLayout = compactAndPackLayout(remaining);
     } else {
-      // Re-attach into canonical section without gaps, avoiding orphaned placement at bottom
-      const defaultDef = FRONTEND_DEFAULT_LAYOUT.find((d) => d.i === def.widget_key);
-      const added: LayoutItem = {
-        i: def.widget_key,
-        x: defaultDef?.x ?? 0,
-        y: defaultDef?.y ?? 0,
-        // Frontend sizes, not the catalog's: the server catalog is still in 12-column units.
-        w: defaultDef?.w ?? Math.min(4, def.default_w),
-        h: defaultDef?.h ?? def.default_h,
-      };
-      newLayout = compactAndPackLayout([...layout, added]);
+      // A new card goes at the end, so nothing the person has arranged moves.
+      const size = addedSize(def);
+      const end = [...layout].sort((p, q) => p.y - q.y || p.x - q.x).pop();
+      let y = end?.y ?? 0;
+      let x = end ? end.x + end.w : 0;
+      const free = (cx: number, cy: number) =>
+        cx + size.w <= 4 &&
+        !layout.some((o) => cx < o.x + o.w && o.x < cx + size.w && cy < o.y + o.h && o.y < cy + size.h);
+      while (!free(x, y)) {
+        x += 1;
+        if (x + size.w > 4) {
+          x = 0;
+          y += 1;
+        }
+      }
+      newLayout = [...layout, { i: def.widget_key, x, y, ...size }];
     }
     set({ layout: newLayout });
     get()._debouncedSync();

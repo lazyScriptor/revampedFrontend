@@ -22,6 +22,9 @@ import ActionableReturnsTable from "../widgets/ActionableReturnsTable";
 import MaintenanceQueueWidget from "../widgets/MaintenanceQueueWidget";
 import OpenMoneyWidget from "../widgets/OpenMoneyWidget";
 import { bucketInFilter } from "../lib/figures";
+import OpenReturnsWidget from "../widgets/OpenReturnsWidget";
+import i18n from "@/i18n";
+import { useDates } from "../components/useDates";
 
 const wrap = (ui: React.ReactNode) =>
   render(
@@ -114,4 +117,52 @@ describe("money owed columns", () => {
     fireEvent.click(screen.getByTestId("call-filter"));
     expect(screen.getByRole("menuitemradio", { name: "Promised (3)" })).toBeTruthy();
   });
+});
+
+describe("empty lists name their filter", () => {
+  const nothing = {
+    summary: { money: { count: 0, owed: 0, owedWithItemsOut: 0, accruedCharges: 0 }, returns: { count: 0, unitsOut: 0, overdueCount: 0 }, both: { count: 0, owed: 0 } },
+    buckets: [],
+    rows: [],
+    totalCount: 0,
+  };
+
+  it("says all back only when nothing at all is filtered", async () => {
+    vi.mocked(api.fetchOpenInvoices).mockResolvedValue(nothing);
+    wrap(<OpenReturnsWidget />);
+    expect(await screen.findByText("None over 1 week")).toBeTruthy();
+    expect(screen.queryByText("All back")).toBeNull();
+    expect(screen.getByText("over 1 week")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "All time" }));
+    expect(await screen.findByText("All back")).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText("Only overdue"));
+    expect(await screen.findByText("Nothing late")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("call-filter"));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Promised/ }));
+    expect(await screen.findByText("None in this call group")).toBeTruthy();
+  });
+});
+
+it("shows only the bill for the automatic return note, and staff's words as written", async () => {
+  const note = "Automatically logged during return for Invoice INV-9. Needs inspection.";
+  vi.mocked(api.fetchMaintenanceQueue).mockResolvedValue({
+    items: [{ ...log(1, "In Repair", null), defect_description: note }, { ...log(2, "In Repair", null), defect_description: "See INV-9 hose" }],
+    total: 2,
+    pendingCount: 0,
+  });
+  wrap(<MaintenanceQueueWidget />);
+  expect(await screen.findByText("INV-9")).toBeTruthy();
+  expect(screen.queryByText(note)).toBeNull();
+  expect(screen.getByText("See INV-9 hose")).toBeTruthy();
+});
+
+it("names days and months from the locale files in Sinhala", async () => {
+  await i18n.changeLanguage("si");
+  const Probe = () => <p>{useDates().format("2026-12-25", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>;
+  wrap(<Probe />);
+  expect(screen.getByText("2026 දෙසැම්බර් 25, සිකුරාදා")).toBeTruthy();
+  await i18n.changeLanguage("en");
 });

@@ -3,7 +3,7 @@ import React from "react";
 import { Box, Typography, Switch, IconButton, Drawer, Button, Tooltip } from "@mui/material";
 import { Close, Check } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
-import { useDashboardStore } from "@/stores/useDashboardStore";
+import { addedSize, useDashboardStore } from "@/stores/useDashboardStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { WIDGET_META } from "./components/widgetMeta";
 import { WidthBlocks } from "./components/WidthBlocks";
@@ -80,7 +80,7 @@ const EditModePanel: React.FC = () => {
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography noWrap sx={{ fontWeight: 700, fontSize: 14 }}>{name}</Typography>
                   <Box sx={{ color: "text.secondary", display: "flex" }}>
-                    <WidthBlocks w={Math.min(4, placed?.w ?? (widget.default_w >= 2 ? 2 : 1))} />
+                    <WidthBlocks w={Math.min(4, placed?.w ?? addedSize(widget).w)} />
                   </Box>
                 </Box>
                 <Switch

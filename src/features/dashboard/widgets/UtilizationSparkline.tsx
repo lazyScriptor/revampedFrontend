@@ -25,12 +25,12 @@ export default function UtilizationSparkline() {
   const picture = (chartHeight: number | "auto") => (
     <Box sx={{ display: "flex", flexDirection: "column", gap: "8px", height: chartHeight === "auto" ? "100%" : "auto" }}>
       <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
-        <Typography sx={{ fontSize: 22, fontWeight: 800, ...nums }}>{t("dashboard.simple.ofTen", { n: filled })}</Typography>
-        <Typography sx={{ fontSize: 13, fontWeight: 700, color: "text.secondary", ...nums }}>
-          {rate}% · {t("dashboard.simple.ofOwned", { rented: plain(rented), owned: plain(owned) })}
+        <Typography sx={{ fontSize: 22, fontWeight: 800, ...nums }}>{t("dashboard.simple.ofWorking", { rented: plain(rented), owned: plain(owned) })}</Typography>
+        <Typography sx={{ fontSize: 18, fontWeight: 800, color: "text.secondary", ...nums }}>
+          {rate}%
         </Typography>
       </Box>
-      <TenMachines filled={filled} size={chartHeight === "auto" ? 28 : 56} />
+      <TenMachines filled={filled} size={chartHeight === "auto" ? 28 : 56} label={t("dashboard.simple.inTen", { n: filled })} />
       <Box sx={chartHeight === "auto" ? { flex: 1, minHeight: 70 } : { height: chartHeight }}>
         <Columns
           max={100}

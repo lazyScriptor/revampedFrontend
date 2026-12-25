@@ -126,7 +126,13 @@ const ActionableReturnsTable: React.FC = () => {
       }
     >
       {shown.length === 0 ? (
-        <Nothing icon={<Icon name="ok" size={36} />} words={t(only ? "dashboard.simple.noneHere" : "dashboard.simple.noneDue")} />
+        callFilter ? (
+          <Nothing words={t("dashboard.simple.noneCall")} />
+        ) : only ? (
+          <Nothing words={t(only === "late" ? "dashboard.simple.noneLate" : "dashboard.simple.noneDueToday")} />
+        ) : (
+          <Nothing icon={<Icon name="ok" size={36} />} words={t("dashboard.simple.noneDue")} />
+        )
       ) : big ? (
         shown.map((r) => <React.Fragment key={r.line_id}>{row(r)}</React.Fragment>)
       ) : (

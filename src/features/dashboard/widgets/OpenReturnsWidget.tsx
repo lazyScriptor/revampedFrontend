@@ -43,6 +43,13 @@ const OpenReturnsWidget: React.FC = () => {
   );
 
   const summary = data?.summary.returns;
+  const over = olderThanDays ? t(`dashboard.simple.over${olderThanDays}`) : "";
+  // What the headline number counts, so a filtered nought never reads as "none at all".
+  const counted = onlyOverdue
+    ? over
+      ? t("dashboard.simple.lateOver", { over })
+      : t("dashboard.simple.late")
+    : over || t("dashboard.simple.machinesOut");
   const rows = data?.rows ?? [];
   const row = (r: OpenInvoiceRow) => <OpenInvoiceRowItem row={r} view="returns" onRowClick={() => setSelectedInvoice(r)} />;
 
@@ -59,7 +66,7 @@ const OpenReturnsWidget: React.FC = () => {
                     <Typography component="span" sx={{ fontSize: 28, fontWeight: 800, color: C.warn, lineHeight: 1.1, ...nums }}>
                       {plain(summary.unitsOut)}
                     </Typography>
-                    <Typography component="span" sx={{ fontSize: 13, fontWeight: 700 }}>{t("dashboard.simple.machinesOut")}</Typography>
+                    <Typography component="span" sx={{ fontSize: 13, fontWeight: 700 }}>{counted}</Typography>
                   </Box>
                   <Box sx={{ display: "flex", gap: "8px", flexWrap: "wrap", fontSize: 13, fontWeight: 700, ...nums }}>
                     <Box component="span" sx={{ color: "text.secondary" }}>{t("dashboard.simple.bills", { count: summary.count })}</Box>
@@ -84,7 +91,16 @@ const OpenReturnsWidget: React.FC = () => {
       }
     >
       {rows.length === 0 ? (
-        data && <Nothing icon={<Icon name="ok" size={36} />} words={t(onlyOverdue ? "dashboard.simple.noneLate" : "dashboard.simple.allBack")} />
+        data &&
+        (callFilter ? (
+          <Nothing words={t("dashboard.simple.noneCall")} />
+        ) : over ? (
+          <Nothing words={t(onlyOverdue ? "dashboard.simple.noneLateOver" : "dashboard.simple.noneOver", { over })} />
+        ) : onlyOverdue ? (
+          <Nothing words={t("dashboard.simple.noneLate")} />
+        ) : (
+          <Nothing icon={<Icon name="ok" size={36} />} words={t("dashboard.simple.allBack")} />
+        ))
       ) : big ? (
         rows.map((r) => <React.Fragment key={r.invoice_id}>{row(r)}</React.Fragment>)
       ) : (

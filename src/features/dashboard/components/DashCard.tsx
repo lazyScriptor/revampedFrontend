@@ -72,7 +72,7 @@ export function DashCard({ icon, title, covers, wholeShop, hint, loading, error,
         {/* A narrow card puts the time under the title, so neither is cut. */}
         <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "8px", "@container (max-width: 260px)": { flexDirection: "column", alignItems: "flex-start", gap: 0 } }}>
           <Tooltip title={hint ?? title}>
-            <Typography id={inBig ? titleId : undefined} component="h2" noWrap sx={{ fontSize: inBig ? 18 : 15, fontWeight: 800, minWidth: 0, maxWidth: "100%", lineHeight: 1.35, "@container (max-width: 260px)": { fontSize: 14 } }}>
+            <Typography id={inBig ? titleId : undefined} component="h2" sx={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden", fontSize: inBig ? 18 : 15, fontWeight: 800, minWidth: 0, maxWidth: "100%", lineHeight: 1.35, "@container (max-width: 260px)": { fontSize: 14 } }}>
               {title}
             </Typography>
           </Tooltip>

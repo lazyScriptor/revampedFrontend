@@ -44,6 +44,7 @@ const OpenMoneyWidget: React.FC = () => {
   );
 
   const summary = data?.summary.money;
+  const over = olderThanDays ? t(`dashboard.simple.over${olderThanDays}`) : "";
   const rows = data?.rows ?? [];
   const row = (r: OpenInvoiceRow) => <OpenInvoiceRowItem row={r} view="money" onRowClick={() => setSelectedInvoice(r)} />;
 
@@ -57,6 +58,7 @@ const OpenMoneyWidget: React.FC = () => {
               <Typography sx={{ fontSize: 24, fontWeight: 800, color: C.out, lineHeight: 1.15, whiteSpace: "nowrap", ...nums }}>
                 {summary && money.full(summary.owed)}
               </Typography>
+              {summary && over && <Typography sx={{ fontSize: 13, fontWeight: 800 }}>{over}</Typography>}
               {summary && (
                 <Box sx={{ display: "flex", gap: "8px", flexWrap: "wrap", fontSize: 13, fontWeight: 700, ...nums }}>
                   <Box component="span" sx={{ color: "text.secondary" }}>{t("dashboard.simple.bills", { count: summary.count })}</Box>
@@ -83,7 +85,14 @@ const OpenMoneyWidget: React.FC = () => {
       }
     >
       {rows.length === 0 ? (
-        data && <Nothing icon={<Icon name="ok" size={36} />} words={t("dashboard.simple.nothingOwed")} />
+        data &&
+        (callFilter ? (
+          <Nothing words={t("dashboard.simple.noneCall")} />
+        ) : over ? (
+          <Nothing words={t("dashboard.simple.noneOver", { over })} />
+        ) : (
+          <Nothing icon={<Icon name="ok" size={36} />} words={t("dashboard.simple.nothingOwed")} />
+        ))
       ) : big ? (
         rows.map((r) => <React.Fragment key={r.invoice_id}>{row(r)}</React.Fragment>)
       ) : (

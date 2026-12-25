@@ -17,6 +17,7 @@ import RevenueTrendChart from "../widgets/RevenueTrendChart";
 import UtilizationSparkline from "../widgets/UtilizationSparkline";
 import { fillDays, filledOfTen, moneyParts, monthWeeks, niceCeil, trendChange } from "../lib/figures";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { useDashboardStore } from "@/stores/useDashboardStore";
 
 const wrap = (ui: React.ReactNode) =>
   render(
@@ -59,8 +60,8 @@ describe("figures", () => {
     expect(fillDays([], "UTC")[30].date).toBe("2026-03-01");
   });
 
-  it("compares the latest day with money against the first, as before", () => {
-    expect(trendChange(kpis.revenueTrend)).toEqual({ pct: 1400, since: "2026-02-10" });
+  it("compares the latest day with money against the first, without a percent", () => {
+    expect(trendChange(kpis.revenueTrend)).toEqual({ on: "2026-03-01", now: 15000, since: "2026-02-10", then: 1000 });
     expect(trendChange([])).toBeNull();
   });
 
@@ -86,12 +87,15 @@ describe("figures", () => {
 });
 
 describe("cards 1 to 6", () => {
-  it("money in: amount, change with its date, and the 30 days in the big view", async () => {
+  it("money in: the period once on the card, the two days compared only in the big view", async () => {
+    useDashboardStore.setState({ globalFilters: { startDate: "2026-01-31", endDate: "2026-03-02", warehouseId: null } });
     wrap(<RevenueKPIWidget />);
     expect(await screen.findByText("Rs. 98,000")).toBeTruthy();
-    expect(screen.getByText("vs 10 Feb")).toBeTruthy();
+    expect(screen.queryByTestId("compare")).toBeNull();
+    expect(screen.queryByText("Last 30 days")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand" }));
     expect(within(screen.getByRole("dialog")).getAllByRole("row")).toHaveLength(32);
+    expect(within(screen.getByRole("dialog")).getByTestId("compare").textContent).toBe("1 Mar 15,000, 10 Feb 1,000");
   });
 
   it("left for us: the sum, and Lost when below zero", async () => {
@@ -129,8 +133,9 @@ describe("cards 1 to 6", () => {
   it("machines working: ten pictures and a column a day", async () => {
     vi.mocked(api.fetchUtilizationSparkline).mockResolvedValue({ sparklineData: [{ date: "2026-03-01", rented: 124, utilization: 38 }], currentRate: 38, totalOwned: 324 });
     const { container } = wrap(<UtilizationSparkline />);
-    expect(await screen.findByText("4 of 10 working")).toBeTruthy();
-    expect(screen.getByText("38% · 124 of 324")).toBeTruthy();
+    expect(await screen.findByText("124 of 324 working")).toBeTruthy();
+    expect(screen.getAllByText("38%")).toHaveLength(2); // headline and today's column
+    expect(screen.getByRole("img", { name: "4 in every 10" })).toBeTruthy();
     expect(container.querySelectorAll('[data-filled="true"]')).toHaveLength(4);
     expect(screen.getByTestId("use-2026-03-01").getAttribute("data-value")).toBe("38");
   });

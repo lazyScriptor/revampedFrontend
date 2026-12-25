@@ -9,7 +9,7 @@ import { useDashboardKPIs } from "../hooks/useDashboardHooks";
 import { fillDays, plain, trendChange } from "../lib/figures";
 import { DashCard } from "../components/DashCard";
 import { StatTile } from "../components/StatTile";
-import { Change } from "../components/Change";
+import { Compare } from "../components/Compare";
 import { DayColumns, DayTable, bestOf } from "../components/MoneyDays";
 import { MonthCalendar } from "../components/MonthCalendar";
 import { WIDGET_META } from "../components/widgetMeta";
@@ -56,12 +56,11 @@ export default function RevenueTrendChart() {
 
   const picture = (height: number | "auto") => (
     <Box sx={{ display: "flex", flexDirection: "column", gap: "6px", height: height === "auto" ? "100%" : "auto" }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
         <Box sx={{ display: "flex", p: "2px", borderRadius: "10px", bgcolor: "surface.muted" }}>
           {choice("columns", <BarChartIcon sx={{ fontSize: 18 }} />)}
           {choice("calendar", <Icon name="cal" size={16} />)}
         </Box>
-        <Change change={trendChange(trend)} />
       </Box>
       {view === "columns" ? (
         <>
@@ -97,6 +96,7 @@ export default function RevenueTrendChart() {
       big={
         <Box sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           {picture(320)}
+          <Compare change={trendChange(trend)} today={today} />
           <DayTable days={days} />
         </Box>
       }

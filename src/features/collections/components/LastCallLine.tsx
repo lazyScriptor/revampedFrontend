@@ -1,6 +1,8 @@
 import React from "react";
 import { Box, Typography } from "@mui/material";
 import dayjs from "dayjs";
+import { Icon, type IconName } from "@/components/ui/pictures";
+import { useDates } from "@/features/dashboard/components/useDates";
 import { useTranslation } from "react-i18next";
 import type { LastCallSummary } from "../types";
 import { dashboardTones } from "@/features/dashboard/_tokens";
@@ -8,16 +10,6 @@ import { dashboardTones } from "@/features/dashboard/_tokens";
 interface LastCallLineProps {
   lastCall?: LastCallSummary | null;
   onOpenCallCard?: () => void;
-}
-
-function formatRelativeShort(iso?: string | null): string {
-  if (!iso) return "";
-  const diffMin = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (diffMin < 1) return "just now";
-  if (diffMin < 60) return `${diffMin} min ago`;
-  const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `${diffHours} h ago`;
-  return dayjs(iso).format("D MMM");
 }
 
 function formatOrdinal(n: number): string {
@@ -36,6 +28,21 @@ function formatOrdinal(n: number): string {
 
 export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCallCard }) => {
   const { t } = useTranslation();
+  const { format } = useDates();
+  const day = (value: string, options?: Intl.DateTimeFormatOptions) => format(dayjs(value).format("YYYY-MM-DD"), options);
+  const relative = (iso?: string | null) => {
+    if (!iso) return "";
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+    if (minutes < 1) return t("collections.callLine.justNow");
+    if (minutes < 60) return t("collections.callLine.minAgo", { count: minutes });
+    if (minutes < 24 * 60) return t("collections.callLine.hoursAgo", { count: Math.floor(minutes / 60) });
+    return day(iso);
+  };
+  const picture = (name: IconName) => (
+    <Box component="span" aria-hidden="true" sx={{ display: "inline-flex", verticalAlign: "text-bottom", mr: "4px" }}>
+      <Icon name={name} size={13} />
+    </Box>
+  );
 
   if (!lastCall || (!lastCall.started_at && !lastCall.outcome && !lastCall.needs_note && !lastCall.promise_status)) {
     return (
@@ -50,7 +57,8 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
           gap: 0.5,
         }}
       >
-        📞 {t("collections.callLine.notCalledYet", "Not called yet")}
+        {picture("tel")}
+        {t("collections.callLine.notCalledYet", "Not called yet")}
       </Typography>
     );
   }
@@ -86,7 +94,8 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
             fontVariantNumeric: "tabular-nums",
           }}
         >
-          📞 {t("collections.callLine.needsNote", "Call needs a note")}
+          {picture("tel")}
+          {t("collections.callLine.needsNote", "Call needs a note")}
         </Typography>
       </Box>
     );
@@ -96,7 +105,7 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
     const amountText = lastCall.promise_amount
       ? `Rs ${Number(lastCall.promise_amount).toLocaleString("en-US")}`
       : "";
-    const dateText = lastCall.promise_date ? dayjs(lastCall.promise_date).format("D MMM") : "";
+    const dateText = lastCall.promise_date ? day(lastCall.promise_date) : "";
     return (
       <Typography
         variant="caption"
@@ -107,7 +116,7 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        ⚠{" "}
+        {picture("broke")}
         {t("collections.callLine.promiseMissed", {
           amount: amountText,
           date: dateText,
@@ -119,7 +128,7 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
 
   if (lastCall.promise_status === "waiting" && lastCall.promise_amount && lastCall.promise_date) {
     const amountText = `Rs ${Number(lastCall.promise_amount).toLocaleString("en-US")}`;
-    const dateText = dayjs(lastCall.promise_date).format("ddd D MMM");
+    const dateText = day(lastCall.promise_date, { weekday: "short", day: "numeric", month: "short" });
     return (
       <Typography
         variant="caption"
@@ -130,7 +139,7 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        💰{" "}
+        {picture("cash")}
         {t("collections.callLine.promised", {
           amount: amountText,
           date: dateText,
@@ -140,12 +149,12 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
     );
   }
 
-  const rel = formatRelativeShort(lastCall.started_at);
+  const rel = relative(lastCall.started_at);
 
   if (lastCall.outcome === "no_answer" || lastCall.outcome === "unreachable") {
     const triesText =
       lastCall.tries_today && lastCall.tries_today > 1
-        ? ` · ${formatOrdinal(lastCall.tries_today)} try today`
+        ? ` · ${t("collections.callLine.tryToday", { nth: formatOrdinal(lastCall.tries_today), count: lastCall.tries_today })}`
         : "";
     const label =
       lastCall.outcome === "unreachable"
@@ -161,7 +170,8 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
           fontVariantNumeric: "tabular-nums",
         }}
       >
-        ❌ {label}
+        {picture("x")}
+        {label}
         {rel ? ` · ${rel}` : ""}
         {triesText}
       </Typography>
@@ -181,7 +191,7 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
             fontVariantNumeric: "tabular-nums",
           }}
         >
-          👥{" "}
+          {picture("who")}
           {t("collections.callLine.calledByStaff", {
             staff: lastCall.staff_name,
             ago: rel,
@@ -194,8 +204,8 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
 
   const timeText = lastCall.started_at
     ? dayjs(lastCall.started_at).isSame(dayjs(), "day")
-      ? `today ${dayjs(lastCall.started_at).format("HH:mm")}`
-      : dayjs(lastCall.started_at).format("D MMM HH:mm")
+      ? t("collections.callLine.todayAt", { time: dayjs(lastCall.started_at).format("HH:mm") })
+      : `${day(lastCall.started_at)} ${dayjs(lastCall.started_at).format("HH:mm")}`
     : "";
   const resultText = lastCall.result_label || lastCall.result || "";
 
@@ -209,7 +219,8 @@ export const LastCallLine: React.FC<LastCallLineProps> = ({ lastCall, onOpenCall
         fontVariantNumeric: "tabular-nums",
       }}
     >
-      ✅ {t("collections.callLine.answered", "Answered")}
+      {picture("ok")}
+      {t("collections.callLine.answered", "Answered")}
       {timeText ? ` · ${timeText}` : ""}
       {resultText ? ` · ${resultText}` : ""}
     </Typography>

@@ -37,7 +37,7 @@ export function TimeMarker({ covers, wholeShop = false }: { covers: Covers; whol
     <Box
       component="span"
       data-testid="time-marker"
-      sx={{ display: "inline-flex", alignItems: "center", gap: "5px", fontSize: 12, fontWeight: 700, color: "text.secondary", whiteSpace: "nowrap", ...nums }}
+      sx={{ display: "inline-flex", alignItems: "center", gap: "5px", fontSize: 12, fontWeight: 700, color: "text.secondary", ...nums }}
     >
       {covers === "now" ? (
         <Box component="span" aria-hidden="true" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "text.primary" }} />

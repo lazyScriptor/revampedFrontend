@@ -32,8 +32,8 @@ export default function NetProfitWidget() {
       aria-label={`${word}: ${full(value)}`}
       sx={{
         display: "grid",
-        gridTemplateColumns: "12px minmax(0, max-content) minmax(24px, 1fr) max-content",
-        "@container (min-width: 240px)": { gridTemplateColumns: "12px 84px minmax(24px, 1fr) max-content" },
+        gridTemplateColumns: result ? "12px max-content minmax(0, 1fr) max-content" : "12px minmax(0, max-content) minmax(24px, 1fr) max-content",
+        "@container (min-width: 260px)": { gridTemplateColumns: "12px 92px minmax(0, 1fr) max-content" },
         alignItems: "center",
         gap: "6px",
         minHeight: tall ? 36 : result ? 26 : 16,
@@ -42,11 +42,11 @@ export default function NetProfitWidget() {
       }}
     >
       <Box component="span" aria-hidden="true" sx={{ fontWeight: 800, fontSize: 14, color: "text.secondary" }}>{sign}</Box>
-      <Typography component="span" noWrap sx={{ fontSize: tall ? 15 : 12, fontWeight: 700, lineHeight: 1.2 }}>{word}</Typography>
+      <Typography component="span" sx={{ fontSize: tall ? 15 : 12, fontWeight: 700, lineHeight: 1.15 }}>{word}</Typography>
       <Box component="span" sx={{ height: tall ? 18 : 8 }}>
         <Box component="span" sx={{ display: "block", height: "100%", width: `${value ? Math.max(2, (Math.abs(value) / max) * 100) : 0}%`, bgcolor: colour, borderRadius: "0 4px 4px 0" }} />
       </Box>
-      <Typography component="span" sx={{ fontSize: result ? (tall ? 24 : 20) : tall ? 16 : 12, fontWeight: 800, textAlign: "right", whiteSpace: "nowrap", lineHeight: 1.1, ...nums }}>
+      <Typography component="span" sx={{ fontSize: result ? (tall ? 24 : "min(20px, 9cqw)") : tall ? 16 : 12, fontWeight: 800, textAlign: "right", whiteSpace: "nowrap", lineHeight: 1.1, ...nums }}>
         {result ? full(value) : plain(value)}
       </Typography>
     </Box>
