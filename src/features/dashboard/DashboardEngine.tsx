@@ -10,6 +10,7 @@ import {
   useTheme,
   useMediaQuery,
 } from "@mui/material";
+import type { SxProps, Theme } from "@mui/material/styles";
 import { DragIndicator, Settings, Close } from "@mui/icons-material";
 import { useTranslation } from "react-i18next";
 import { WIDGET_META } from "./components/widgetMeta";
@@ -33,6 +34,8 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { WIDGET_COMPONENTS } from "@/features/dashboard/widgets/WidgetRegistry";
 import MasterFilterBar from "@/features/dashboard/MasterFilterBar";
 import EditModePanel from "@/features/dashboard/EditModePanel";
+import { SeasonPart } from "@/features/season/SeasonPart";
+import { useSeason } from "@/features/season/useSeason";
 import type {
   LayoutItem as StoreLayoutItem,
   WidgetDefinition,
@@ -52,12 +55,16 @@ const MOBILE_HEIGHT: Record<string, number> = {
 /** Height of the toolbar a card gets while customising (44px and its line). */
 const EDIT_BAR = 45;
 
+/** The page's own style, then the festival's. */
+const many = (sx?: SxProps<Theme>) => (Array.isArray(sx) ? sx : sx ? [sx] : []);
+
 const WidgetSkeleton: React.FC = () => (
   <Skeleton variant="rectangular" width="100%" height="100%" sx={{ borderRadius: "16px" }} />
 );
 
 const DashboardEngine: React.FC = () => {
   const { t } = useTranslation();
+  const season = useSeason()?.dashboard;
   const { format } = useDates();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
@@ -249,19 +256,24 @@ const DashboardEngine: React.FC = () => {
 
   return (
     <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        width: "100%",
-        maxWidth: "100%",
-        overflowX: "hidden",
-        bgcolor: "background.default",
-      }}
+      sx={[
+        {
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          width: "100%",
+          maxWidth: "100%",
+          overflowX: "hidden",
+          bgcolor: "background.default",
+        },
+        ...many(season?.pageSx),
+      ]}
     >
+      <SeasonPart of={season?.Backdrop} />
       {/* Name and date, then the filters in one row */}
       <Box
-        sx={{
+        sx={[{
           display: "grid",
           // On a phone the button sits by the name, so the filters get the whole next row.
           gridTemplateColumns: { xs: "minmax(0, 1fr) auto", lg: "minmax(0, 1fr) auto auto" },
@@ -275,18 +287,22 @@ const DashboardEngine: React.FC = () => {
           borderColor: "divider",
           flexShrink: 0,
           minWidth: 0,
-        }}
+        }, ...many(season?.headerSx)]}
       >
-        <Box sx={{ minWidth: 0, gridArea: "name" }}>
+        <SeasonPart of={season?.HeaderScene} />
+        <Box data-part="name" sx={{ minWidth: 0, gridArea: "name", display: "flex", alignItems: "center", gap: "12px" }}>
+          <Box sx={{ minWidth: 0 }}>
           <Typography noWrap component="h1" sx={{ fontSize: 16, fontWeight: 800, lineHeight: 1.3 }}>
             {userDisplayName ? t("dashboard.welcomeBackName", { name: userDisplayName }) : t("dashboard.title")}
           </Typography>
           <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
             {format(todayLocalStr(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           </Typography>
+          </Box>
+          <SeasonPart of={season?.HeaderNote} />
         </Box>
 
-        <Box sx={{ gridArea: "filters", display: "flex", justifyContent: "flex-end", minWidth: 0 }}>
+        <Box data-part="filters" sx={{ gridArea: "filters", display: "flex", justifyContent: "flex-end", minWidth: 0 }}>
           <MasterFilterBar />
         </Box>
           <Button
@@ -307,6 +323,7 @@ const DashboardEngine: React.FC = () => {
       {/* Main Content Area */}
       <Box
         sx={{
+          position: "relative",
           flexGrow: 1,
           overflowY: "auto",
           overflowX: "hidden",
@@ -343,7 +360,7 @@ const DashboardEngine: React.FC = () => {
                 boxSizing: "border-box",
               }}
             >
-              {sortedVisibleLayout.map((item) => {
+              {sortedVisibleLayout.map((item, index) => {
                 const isKpi = item.h <= 1 && item.w <= 1;
                 const desktopSpan = Math.min(4, Math.max(1, item.w));
                 const wide = item.w > 1 || MOBILE_WIDE.includes(item.i);
@@ -363,9 +380,11 @@ const DashboardEngine: React.FC = () => {
                       height: { xs: mobileHeight, md: desktopHeight },
                       width: "100%",
                       minWidth: 0,
+                      position: "relative",
                     }}
                   >
                     {renderCardContent(item)}
+                    <SeasonPart of={season?.CardTrim} index={index} />
                   </Box>
                 );
               })}
@@ -426,6 +445,7 @@ const DashboardEngine: React.FC = () => {
               {visibleLayout.map((item) => renderCardContent(item))}
             </ResponsiveGridLayout>
           )}
+          {!isEditMode && <SeasonPart of={season?.FooterScene} />}
         </Box>
       </Box>
 

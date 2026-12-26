@@ -6568,5 +6568,17 @@
         "all": "All",
         "clear": "Clear",
         "done": "Done"
+    },
+  "season": {
+    "christmas": {
+      "daysLeft_one": "{{count}} day to Christmas",
+      "daysLeft_other": "{{count}} days to Christmas",
+      "merry": "Merry Christmas",
+      "newYear": "Happy New Year {{year}}",
+      "callSanta": "Call Santa",
+      "snowman": "Say hello to the snowman",
+      "lorry_one": "Santa has loaded {{count}} machine on the lorry",
+      "lorry_other": "Santa has loaded {{count}} machines on the lorry"
     }
+  }
 }

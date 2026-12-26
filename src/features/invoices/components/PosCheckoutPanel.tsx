@@ -13,6 +13,8 @@ import { isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
 import { formatCustomerDisplayName, type HeldDocumentType } from "./visual/heldDocument";
 import { BigAction, ColumnHeader, Icon, LetterFace, MoneyInput, NoteButtons, PaymentTiles } from "@/components/ui/pictures";
+import { SeasonPart } from "@/features/season/SeasonPart";
+import { useSeason } from "@/features/season/useSeason";
 import { dayMonth } from "./newBill/days";
 import { dispatchStep, FeeTiles, focusRing, GREEN, money, NUM, PickTile, RED, SumRow } from "./newBill/shared";
 
@@ -86,6 +88,11 @@ export function PosCheckoutPanel({
     [cartItems],
   );
   const isMixed = retailEnabled && cartItems.length > 0 && saleLines.length > 0;
+  const season = useSeason();
+  const billItems = useMemo(
+    () => cartItems.map((i) => ({ key: i.cart_id, equipmentId: i.equipment_id, name: i.equipment_name, imageUrl: i.image_url, qty: i.borrow_quantity })),
+    [cartItems],
+  );
   const subTotal = isSaleOnly ? saleSubTotal : isMixed ? rentalSubTotal + saleSubTotal : rentalSubTotal;
   const grandTotal = isMixed
     ? mixedCartTotals(rentalSubTotal, saleSubTotal, fees).total
@@ -324,6 +331,8 @@ export function PosCheckoutPanel({
                 </PickTile>
               ))}
             </Box>
+
+            <SeasonPart of={season?.BillScene} items={billItems} isGiving={isSubmitting} />
           </Box>
 
           <Box sx={{ flexShrink: 0, p: "12px", borderTop: "1px solid", borderColor: "divider", display: "flex", gap: "8px", bgcolor: "background.paper" }}>

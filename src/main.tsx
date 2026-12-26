@@ -21,6 +21,7 @@ import './index.css'; // Make sure Tailwind is imported here!
 // the global i18n instance.
 import "@/i18n";
 import { syncLanguageFromAuth } from "@/i18n";
+import { isLoadingSeason } from "@/features/season/useSeason";
 import { installNativeAuthBridge } from "@/features/phone-assistant/lib/phoneAppState";
 
 // Inside the GearGrid Phone app, let the phone know whether somebody is signed in to the application.
@@ -50,6 +51,7 @@ window.addEventListener('auth:unauthorized', () => {
 
 // Auto-reload on new deployments when an active tab requests a stale code-split chunk
 window.addEventListener('vite:preloadError', () => {
+  if (isLoadingSeason()) return;
   window.location.reload();
 });
 
