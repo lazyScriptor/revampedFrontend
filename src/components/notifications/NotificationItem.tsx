@@ -11,12 +11,12 @@ import { useTranslation } from "react-i18next";
 import { relativeAgo } from "@/lib/relativeTime";
 
 const TONE: Record<string, { color: string; bg: string; icon: React.ReactNode }> = {
-  success: { color: "#16a34a", bg: "#dcfce7", icon: <CheckCircleIcon sx={{ fontSize: 18 }} /> },
-  error: { color: "#dc2626", bg: "#fee2e2", icon: <ErrorIcon sx={{ fontSize: 18 }} /> },
-  warning: { color: "#d97706", bg: "#fef3c7", icon: <WarningAmberIcon sx={{ fontSize: 18 }} /> },
-  bulk_job: { color: "#2563eb", bg: "#dbeafe", icon: <WorkIcon sx={{ fontSize: 18 }} /> },
-  info: { color: "#0f172a", bg: "#e2e8f0", icon: <InfoOutlinedIcon sx={{ fontSize: 18 }} /> },
-  system: { color: "#475569", bg: "#f1f5f9", icon: <InfoOutlinedIcon sx={{ fontSize: 18 }} /> },
+  success: { color: "var(--gg-good, #16a34a)", bg: "var(--gg-good-soft, #dcfce7)", icon: <CheckCircleIcon sx={{ fontSize: 18 }} /> },
+  error: { color: "var(--gg-bad, #dc2626)", bg: "var(--gg-bad-soft, #fee2e2)", icon: <ErrorIcon sx={{ fontSize: 18 }} /> },
+  warning: { color: "var(--gg-warn, #d97706)", bg: "var(--gg-warn-soft, #fef3c7)", icon: <WarningAmberIcon sx={{ fontSize: 18 }} /> },
+  bulk_job: { color: "var(--gg-info, #2563eb)", bg: "var(--gg-info-soft, #dbeafe)", icon: <WorkIcon sx={{ fontSize: 18 }} /> },
+  info: { color: "var(--gg-text, #0f172a)", bg: "var(--gg-line, #e2e8f0)", icon: <InfoOutlinedIcon sx={{ fontSize: 18 }} /> },
+  system: { color: "var(--gg-soft, #475569)", bg: "var(--gg-raised, #f1f5f9)", icon: <InfoOutlinedIcon sx={{ fontSize: 18 }} /> },
 };
 
 const relTime = relativeAgo;
@@ -63,10 +63,10 @@ export function NotificationItem({
         px: 2,
         py: 1.25,
         cursor: item.link ? "pointer" : "default",
-        bgcolor: isUnread ? "#f8fafc" : "transparent",
+        bgcolor: isUnread ? "var(--gg-raised, #f8fafc)" : "transparent",
         borderLeft: `3px solid ${isUnread ? tone.color : "transparent"}`,
         transition: "background-color 0.15s",
-        "&:hover": { bgcolor: "#f1f5f9" },
+        "&:hover": { bgcolor: "var(--gg-raised, #f1f5f9)" },
         position: "relative",
       }}
     >
@@ -91,7 +91,7 @@ export function NotificationItem({
           variant="body2"
           sx={{
             fontWeight: isUnread ? 800 : 600,
-            color: "#0f172a",
+            color: "var(--gg-text, #0f172a)",
             lineHeight: 1.3,
           }}
           noWrap
@@ -102,7 +102,7 @@ export function NotificationItem({
           <Typography
             variant="caption"
             sx={{
-              color: "#475569",
+              color: "var(--gg-soft, #475569)",
               mt: 0.25,
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -114,7 +114,7 @@ export function NotificationItem({
             {item.message}
           </Typography>
         )}
-        <Typography variant="caption" sx={{ color: "#94a3b8", fontSize: "0.7rem" }}>
+        <Typography variant="caption" sx={{ color: "var(--gg-grey, #94a3b8)", fontSize: "0.7rem" }}>
           {relTime(item.createdAt)}
         </Typography>
       </Box>

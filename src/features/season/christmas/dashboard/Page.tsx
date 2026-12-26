@@ -6,7 +6,7 @@ import { Falling, svgUrl } from "../../parts/Falling";
 import { LorryBody, LorrySide } from "../lorry/art";
 import { FooterHills, Gift, Ornament, Snowman } from "./art";
 
-export const pageSx: SxProps<Theme> = { background: "linear-gradient(#dfe9f5, #edf3fa 45%, #e3ecf6)" };
+export const pageSx: SxProps<Theme> = { background: (t) => (t.palette.mode === "dark" ? t.palette.background.default : "linear-gradient(#dfe9f5, #edf3fa 45%, #e3ecf6)") };
 
 const crystal = (x: number, y: number, s: number) =>
   `<g transform="translate(${x} ${y}) scale(${s})" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none">${[0, 60, 120].map((a) => `<path transform="rotate(${a})" d="M0-9V9M-3-7L0-4 3-7M-3 7L0 4 3 7"/>`).join("")}</g>`;
@@ -40,11 +40,11 @@ export const CardTrim = memo(function CardTrim({ index }: { index: number }) {
         },
       }}
     >
-      <Box sx={{ position: "absolute", top: { xs: -10, md: -6 }, left: 14, right: 12, height: 16, borderRadius: "8px", backgroundImage: drift, backgroundPositionX: `${-(index % 5) * 37}px` }} />
+      <Box sx={{ position: "absolute", top: -10, left: 14, right: 12, height: 16, borderRadius: "8px", backgroundImage: drift, backgroundPositionX: `${-(index % 5) * 37}px` }} />
       {[18, 43, 61, 84].map((left, i) => (
         <Box key={left} className="flake" sx={{ position: "absolute", top: 6, left: `${left}%`, width: 5, height: 5, borderRadius: "50%", bgcolor: "#a9c6e4", opacity: 0, animationDelay: `${i * 90}ms !important` }} />
       ))}
-      <Box className="swing" sx={{ position: "absolute", top: { xs: -15, md: -12 }, left: -8, width: 32, height: 26, transformOrigin: "50% 0" }}><Ornament index={index} /></Box>
+      <Box className="swing" sx={{ position: "absolute", top: -15, left: -8, width: 32, height: 26, transformOrigin: "50% 0" }}><Ornament index={index} /></Box>
     </Box>
   );
 });

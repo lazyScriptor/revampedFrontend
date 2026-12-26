@@ -26,6 +26,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { resolveAvatarUrl } from "@/features/profile/api/me.api";
 import { changeLanguage, SUPPORTED_LANGUAGES } from "@/i18n";
 import { api } from "@/lib/api";
+import { LookMenuItems } from "@/features/season/LookSwitch";
 
 const LANG_LABELS: Record<string, { native: string; english: string }> = {
   en: { native: "English", english: "English" },
@@ -120,11 +121,11 @@ export function AppBarUserMenu() {
               <Typography
                 variant="body2"
                 noWrap
-                sx={{ fontWeight: 800, color: "#0f172a", lineHeight: 1.1 }}
+                sx={{ fontWeight: 800, color: "var(--gg-text, #0f172a)", lineHeight: 1.1 }}
               >
                 {user.username}
               </Typography>
-              <Typography variant="caption" noWrap sx={{ color: "#64748b" }}>
+              <Typography variant="caption" noWrap sx={{ color: "var(--gg-soft, #64748b)" }}>
                 {user.email}
               </Typography>
             </Box>
@@ -169,6 +170,7 @@ export function AppBarUserMenu() {
             sx={{ height: 20, fontWeight: 700, fontSize: "0.66rem" }}
           />
         </MenuItem>
+        <LookMenuItems onDone={() => setOpen(false)} />
         {retail && (
           <MenuItem
             onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}

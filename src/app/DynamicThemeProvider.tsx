@@ -18,7 +18,8 @@ const pick = (
   return undefined;
 };
 
-export function DynamicThemeProvider({ children }: { children: React.ReactNode }) {
+/** The shop's own colours. */
+export function useBrand() {
   const configData = useAuthStore((s) => (s.user as any)?.configData);
 
   const primary =
@@ -28,6 +29,11 @@ export function DynamicThemeProvider({ children }: { children: React.ReactNode }
   const accent =
     pick(configData, "accent_color", "accentColor") || BRAND_DEFAULTS.accent;
 
+  return { primary, secondary, accent };
+}
+
+export function DynamicThemeProvider({ children }: { children: React.ReactNode }) {
+  const { primary, secondary, accent } = useBrand();
   const theme = useMemo(
     () => createAppTheme(primary, secondary, accent),
     [primary, secondary, accent],

@@ -56,7 +56,7 @@ export function ReviewThread({ invoiceId, reviews, isLoading }: ReviewThreadProp
         sx={{
           py: 4,
           textAlign: "center",
-          border: "1px dashed #e2e8f0",
+          border: "1px dashed var(--gg-line, #e2e8f0)",
           borderRadius: 2,
           color: "text.secondary",
         }}
@@ -97,9 +97,9 @@ function ReviewRow({ invoiceId, review }: { invoiceId: number; review: InvoiceRe
     <Box
       sx={{
         p: 1.75,
-        border: "1px solid #e2e8f0",
+        border: "1px solid var(--gg-line, #e2e8f0)",
         borderRadius: 2,
-        bgcolor: "white",
+        bgcolor: "var(--gg-card, white)",
         display: "flex",
         flexDirection: "column",
         gap: 1,
@@ -112,8 +112,8 @@ function ReviewRow({ invoiceId, review }: { invoiceId: number; review: InvoiceRe
           ) : (
             <Chip size="small" label={t("reviews.ReviewThread.comment")} variant="outlined" sx={{ fontWeight: 700, height: 22 }} />
           )}
-          <Chip size="small" label={t(STAGE_LABELS[review.stage])} sx={{ height: 22, fontWeight: 700, bgcolor: "#eff6ff", color: "#1d4ed8" }} />
-          {review.is_primary && <Chip size="small" label={t("reviews.ReviewThread.primary")} sx={{ height: 22, fontWeight: 700, bgcolor: "#ecfdf5", color: "#047857" }} />}
+          <Chip size="small" label={t(STAGE_LABELS[review.stage])} sx={{ height: 22, fontWeight: 700, bgcolor: "var(--gg-info-soft, #eff6ff)", color: "var(--gg-info, #1d4ed8)" }} />
+          {review.is_primary && <Chip size="small" label={t("reviews.ReviewThread.primary")} sx={{ height: 22, fontWeight: 700, bgcolor: "var(--gg-good-soft, #ecfdf5)", color: "var(--gg-good, #047857)" }} />}
         </Box>
         <Box sx={{ display: "flex", flexDirection: "row", gap: 0.5, alignItems: "center" }}>
           <Typography variant="caption" color="text.secondary">
@@ -185,7 +185,7 @@ function ReviewRow({ invoiceId, review }: { invoiceId: number; review: InvoiceRe
         </Box>
       ) : (
         review.comment && (
-          <Typography variant="body2" sx={{ color: "#0f172a", whiteSpace: "pre-wrap" }}>
+          <Typography variant="body2" sx={{ color: "var(--gg-text, #0f172a)", whiteSpace: "pre-wrap" }}>
             {review.comment}
           </Typography>
         )

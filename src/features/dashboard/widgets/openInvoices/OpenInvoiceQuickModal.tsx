@@ -50,7 +50,7 @@ export const OpenInvoiceQuickModal: React.FC<OpenInvoiceQuickModalProps> = ({
           }}
         >
           INV-{invoiceId}
-          <IconButton aria-label="close" onClick={onClose} sx={{ color: "#94a3b8" }}>
+          <IconButton aria-label="close" onClick={onClose} sx={{ color: "var(--gg-grey, #94a3b8)" }}>
             <CloseIcon fontSize="small" />
           </IconButton>
         </DialogTitle>

@@ -54,10 +54,10 @@ export const dashboardTokens = {
 // Tone presets: semantic accent + soft chip backings.
 export const dashboardTones = {
   primary: { strong: "#F59E0B", soft: "#FEF3C7", on: "#92400E", light: "rgba(245, 158, 11, 0.08)" },
-  accent:  { strong: "#10B981", soft: "#D1FAE5", on: "#065F46", light: "rgba(16, 185, 129, 0.08)" },
+  accent:  { strong: "var(--gg-good, #10B981)", soft: "var(--gg-good-soft, #D1FAE5)", on: "#065F46", light: "rgba(16, 185, 129, 0.08)" },
   violet:  { strong: "#8B5CF6", soft: "#EDE9FE", on: "#5B21B6", light: "rgba(139, 92, 246, 0.08)" },
-  warning: { strong: "#F59E0B", soft: "#FEF3C7", on: "#92400E", light: "rgba(245, 158, 11, 0.08)" },
-  danger:  { strong: "#EF4444", soft: "#FEE2E2", on: "#991B1B", light: "rgba(239, 68, 68, 0.08)" },
+  warning: { strong: "var(--gg-warn, #F59E0B)", soft: "var(--gg-warn-soft, #FEF3C7)", on: "#92400E", light: "rgba(245, 158, 11, 0.08)" },
+  danger:  { strong: "var(--gg-bad, #EF4444)", soft: "var(--gg-bad-soft, #FEE2E2)", on: "#991B1B", light: "rgba(239, 68, 68, 0.08)" },
   info:    { strong: "#0EA5E9", soft: "#E0F2FE", on: "#075985", light: "rgba(14, 165, 233, 0.08)" },
   slate:   { strong: "#64748B", soft: "#F1F5F9", on: "#1E293B", light: "rgba(100, 116, 139, 0.08)" },
 } as const;

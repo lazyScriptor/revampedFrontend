@@ -53,7 +53,7 @@ export function EquipmentCard({ item, inCartQty, onAdd }: EquipmentCardProps) {
       </Box>
       <Box
         title={out ? t("equipment.outOfStock") : t("invoices.newBill.inShop")}
-        sx={{ position: "absolute", top: 8, left: 8, px: "8px", py: "1px", borderRadius: "9px", bgcolor: out ? RED : "rgba(15,23,42,.6)", color: "#fff", fontSize: 12, fontWeight: 700, ...NUM }}
+        sx={{ position: "absolute", top: 8, left: 8, px: "8px", py: "1px", borderRadius: "9px", bgcolor: out ? "#B91C1C" : "rgba(15,23,42,.6)", color: "#fff", fontSize: 12, fontWeight: 700, ...NUM }}
       >
         {available}
       </Box>

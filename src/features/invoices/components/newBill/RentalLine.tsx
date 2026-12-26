@@ -50,7 +50,7 @@ export function RentalLine({ item, onUpdate, onUpdateMany, onRemove, onTogglePri
           aria-label={`${t("invoices.newBill.changePrice")}: ${money(lineCost)}`}
           aria-expanded={open}
           onClick={() => setExpanded(!expanded)}
-          sx={{ ml: "auto", minHeight: 44, minWidth: 78, justifyContent: "flex-end", px: "2px", fontSize: 20, fontWeight: 800, borderBottom: "2px dotted #94A3B8", ...NUM, ...focusRing }}
+          sx={{ ml: "auto", minHeight: 44, minWidth: 78, justifyContent: "flex-end", px: "2px", fontSize: 20, fontWeight: 800, borderBottom: "2px dotted var(--gg-grey, #94A3B8)", ...NUM, ...focusRing }}
         >
           {money(lineCost)}
         </ButtonBase>

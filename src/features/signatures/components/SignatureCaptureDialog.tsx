@@ -1,3 +1,4 @@
+import { onPaper } from "@/features/season/LookArea";
 // features/signatures/components/SignatureCaptureDialog.tsx
 //
 // Pops over the POS. Creates a signature session on open, shows the QR +
@@ -45,7 +46,7 @@ interface SignatureCaptureDialogProps {
   title?: string;
 }
 
-export function SignatureCaptureDialog({
+export const SignatureCaptureDialog = onPaper(function SignatureCaptureDialog({
   open,
   onClose,
   invoiceId,
@@ -387,4 +388,4 @@ export function SignatureCaptureDialog({
       </DialogActions>
     </Dialog>
   );
-}
+});

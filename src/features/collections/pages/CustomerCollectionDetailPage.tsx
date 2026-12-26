@@ -1,3 +1,4 @@
+import { faded } from "@/app/tones";
 import { TierBadge } from "@/features/customers/components/TierBadge";
 import React, { useMemo, useState } from "react";
 import {
@@ -129,7 +130,7 @@ export default function CustomerCollectionDetailPage() {
           p: 1.5,
           borderRadius: 2,
           border: "1px solid",
-          borderColor: bill.days_late > 0 ? `${dashboardTones.danger.strong}55` : "divider",
+          borderColor: bill.days_late > 0 ? faded(dashboardTones.danger.strong, 33) : "divider",
           cursor: compact ? "pointer" : "default",
         }}
       >

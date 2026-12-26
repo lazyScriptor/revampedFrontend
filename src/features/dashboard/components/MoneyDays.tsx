@@ -7,7 +7,7 @@ import { Columns } from "./Columns";
 import { DataTable } from "./DataTable";
 import { useDates } from "./useDates";
 
-const QUIET = "#C3CCDA";
+const QUIET = "var(--gg-line, #C3CCDA)";
 
 export function bestOf(days: Day[]): Day | null {
   return days.reduce<Day | null>((best, d) => (d.value > (best?.value ?? 0) ? d : best), null);

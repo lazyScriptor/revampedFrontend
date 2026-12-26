@@ -40,7 +40,7 @@ export const AgingBar: React.FC<AgingBarProps> = ({ buckets, activeAgeFilter, on
               onClick={() => onSelectBucket(meta.filter)}
               sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "stretch", borderRadius: "8px", px: "2px", "&:hover": { bgcolor: "action.hover" }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "text.primary" } }}
             >
-              <Box component="span" sx={{ height: "var(--plot)", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", borderBottom: "1px solid #94A3B8" }}>
+              <Box component="span" sx={{ height: "var(--plot)", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", borderBottom: "1px solid var(--gg-grey, #94A3B8)" }}>
                 <Box component="span" sx={{ fontSize: 12, fontWeight: 800, lineHeight: 1.3, ...nums }}>{owed > 0 ? short(owed) : "0"}</Box>
                 <Box component="span" sx={{ width: "100%", maxWidth: 48, height: `calc((var(--plot) - 18px) * ${owed / max})`, minHeight: owed > 0 ? "2px" : 0, bgcolor: meta.colour, opacity: on ? 1 : 0.3, borderRadius: "4px 4px 0 0" }} />
               </Box>

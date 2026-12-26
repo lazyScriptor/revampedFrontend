@@ -1,3 +1,4 @@
+import { onPaper } from "@/features/season/LookArea";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -66,7 +67,7 @@ export function openWhatsApp(phone: string | null | undefined, text: string) {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
-export function SettlementReceiptDialog({ open, onClose, settlement }: SettlementReceiptDialogProps) {
+export const SettlementReceiptDialog = onPaper(function SettlementReceiptDialog({ open, onClose, settlement }: SettlementReceiptDialogProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -160,7 +161,7 @@ export function SettlementReceiptDialog({ open, onClose, settlement }: Settlemen
       </DialogActions>
     </Dialog>
   );
-}
+});
 
 function Row({ label, was, now, bold = false }: { label: string; was: string; now: string; bold?: boolean }) {
   return (

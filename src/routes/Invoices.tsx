@@ -757,7 +757,7 @@ export default function InvoicesRoute() {
     >
       <ModeTabs mode={posMode} onChange={switchPosMode} />
 
-      <Box sx={{ flexGrow: 1, minHeight: 0, containerType: isMobile || settling ? "normal" : "inline-size", overflow: settling && isMobile ? "visible" : "hidden" }}>
+      <Box sx={{ flexGrow: 1, minHeight: 0, containerType: isMobile || settling ? "normal" : "inline-size", overflow: settling && isMobile ? "visible" : "hidden", ...(settling && { borderRadius: "14px", bgcolor: (th) => (th.palette.mode === "dark" ? "background.default" : "transparent") }) }}>
         {settling ? (
           <CustomerSettlementView initialCustomerId={search.customer} showToast={showToast} />
         ) : !isMobile ? (

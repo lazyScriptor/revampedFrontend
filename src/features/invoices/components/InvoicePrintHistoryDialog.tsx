@@ -1,3 +1,4 @@
+import { onPaper } from "@/features/season/LookArea";
 import { useState } from "react";
 import {
   Dialog,
@@ -76,7 +77,7 @@ interface InvoicePrintHistoryDialogProps {
   docNumber?: string;
 }
 
-export function InvoicePrintHistoryDialog({
+export const InvoicePrintHistoryDialog = onPaper(function InvoicePrintHistoryDialog({
   open,
   onClose,
   invoiceId,
@@ -477,4 +478,4 @@ export function InvoicePrintHistoryDialog({
       </Dialog>
     </>
   );
-}
+});

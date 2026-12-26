@@ -1,3 +1,4 @@
+import { onPaper } from "@/features/season/LookArea";
 // features/invoices/components/ReceiptPrintDialog.tsx
 import { isNativePhoneApp } from "@/features/phone-assistant/lib/nativeBridge";
 import { shareElementAsPdf } from "@/features/phone-assistant/lib/sharePdf";
@@ -56,7 +57,7 @@ export interface ReceiptPrintDialogProps {
   defaultCustomNotes?: string;
 }
 
-export function ReceiptPrintDialog({
+export const ReceiptPrintDialog = onPaper(function ReceiptPrintDialog({
   open,
   onClose,
   invoice,
@@ -707,4 +708,4 @@ export function ReceiptPrintDialog({
       )}
     </>
   );
-}
+});

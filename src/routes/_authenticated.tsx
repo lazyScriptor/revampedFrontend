@@ -57,6 +57,12 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import PlaylistAddCheckIcon from "@mui/icons-material/PlaylistAddCheck";
 import FolderZipIcon from "@mui/icons-material/FolderZip";
+import CardGiftcardIcon from "@mui/icons-material/CardGiftcard";
+import { LookArea, OriginalArea } from "@/features/season/LookArea";
+import { LookSwitch } from "@/features/season/LookSwitch";
+import { SeasonPart } from "@/features/season/SeasonPart";
+import { useLook } from "@/features/season/useLook";
+import { useSeason } from "@/features/season/useSeason";
 import HistoryIcon from "@mui/icons-material/History";
 import { NotificationBellSafe } from "@/components/notifications/NotificationBellSafe";
 import { SinhalaTypingToggle } from "@/components/ui/SinhalaTypingToggle";
@@ -185,6 +191,9 @@ export const authenticatedRoute = createRoute({
   component: AuthenticatedLayout,
 });
 
+/** The pages that have night colours. The others keep the original look until they are converted. */
+const LOOK_PAGES = ["/dashboard", "/invoices", "/break"];
+
 // --- The Layout Component ---
 function AuthenticatedLayout() {
   const theme = useTheme();
@@ -201,6 +210,10 @@ function AuthenticatedLayout() {
   const { isSidebarOpen, toggleSidebar, setSidebarOpen } = useUiStore();
   const navigate = useNavigate();
   const location = useLocation();
+  const look = useLook();
+  const season = useSeason();
+  const hasLook = LOOK_PAGES.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
+  const onDashboard = location.pathname === "/dashboard";
 
   // Once signed in, fetch the non-critical pages in the background so they open instantly later.
   React.useEffect(() => {
@@ -384,6 +397,8 @@ function AuthenticatedLayout() {
       ],
     },
   ];
+
+  if (look) allNavItems.push({ text: "Break", label: t("nav.break"), icon: <CardGiftcardIcon />, path: "/break" });
 
   // 2. Filter the items based on permissions (supports both granular and legacy fallback)
   const planAllowsNav = (parent: string, child?: string) => {
@@ -657,17 +672,20 @@ function AuthenticatedLayout() {
           </ListItemButton>
         </ListItem>
       </List>
+      <SeasonPart of={season?.frame?.MenuFoot} />
     </>
   );
 
   return (
+    <LookArea>
     <OverlayProvider>
     <Box
-      sx={{
+      sx={[{
         display: "flex",
         minHeight: "100vh",
         bgcolor: "background.default",
-      }}
+        color: "text.primary",
+      }, (th) => th.lookVars]}
     >
       <PhoneAppBar />
       <MuiAppBar
@@ -688,6 +706,7 @@ function AuthenticatedLayout() {
           }),
         }}
       >
+        {!(onDashboard && season?.dashboard?.HeaderScene) && <SeasonPart of={season?.frame?.TopBar} />}
         <Toolbar>
           <IconButton
             color="inherit"
@@ -729,6 +748,7 @@ function AuthenticatedLayout() {
           )}
           <Box sx={{ flexGrow: 1 }} />
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+            <LookSwitch />
             <SinhalaTypingToggle />
             <RetailTopBar />
             <NotificationBellSafe />
@@ -766,9 +786,14 @@ function AuthenticatedLayout() {
         </Drawer>
       )}
 
+      <OriginalArea when={!hasLook}>
       <Box
         component="main"
-        sx={{
+        sx={[{
+          position: "relative",
+          isolation: "isolate",
+          color: "text.primary",
+          background: (th) => (look && hasLook ? `linear-gradient(${look.sky.join(", ")})` : th.palette.background.default),
           flexGrow: 1,
           p: { xs: 1.5, sm: 2, md: 3 },
           width: "100%",
@@ -778,8 +803,11 @@ function AuthenticatedLayout() {
           flexDirection: "column",
           overflowY: "auto",
           overflowX: "hidden",
-        }}
+        }, (th) => th.lookVars]}
       >
+        {hasLook && !onDashboard && season?.frame?.Backdrop && (
+          <Box sx={{ position: "absolute", inset: 0, zIndex: -1 }}><SeasonPart of={season.frame.Backdrop} /></Box>
+        )}
         {inPhoneApp && <Box sx={{ height: PHONE_BAR_HEIGHT, flexShrink: 0 }} />}
         <DrawerHeader sx={{ flexShrink: 0 }} />
         <PaymentNotice />
@@ -793,7 +821,9 @@ function AuthenticatedLayout() {
         <ForcePasswordChange />
         <CommandBarHost />
       </Box>
+      </OriginalArea>
     </Box>
     </OverlayProvider>
+    </LookArea>
   );
 }

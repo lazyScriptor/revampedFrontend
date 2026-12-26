@@ -132,6 +132,7 @@
         "errorOccurred": "Something went wrong. Please try again."
     },
     "nav": {
+        "break": "Break",
         "dashboard": "Dashboard",
         "inventory": "Inventory",
         "allEquipment": "All Equipment",
@@ -6570,6 +6571,43 @@
         "done": "Done"
     },
   "season": {
+    "looks": {
+      "christmas": "Christmas",
+      "vesak": "Vesak",
+      "avurudu": "Avurudu",
+      "night": "Normal night"
+    },
+    "wish": {
+      "christmas": "Merry Christmas",
+      "vesak": "Happy Vesak",
+      "avurudu": "Happy New Year",
+      "night": "Well done"
+    },
+    "look": {
+      "title": "Look",
+      "original": "Original",
+      "toOriginal": "Back to the original look",
+      "toNight": "Night look",
+      "sound": "Sounds",
+      "on": "On",
+      "off": "Off"
+    },
+    "break": {
+      "title": "Take a short break",
+      "wipe": "Wipe the window",
+      "wipeHow": "Rub the ice away. Something is behind it.",
+      "wipeAgain": "New window",
+      "pop": "Pop the balls",
+      "popHow": "Every ball is a bell. Play a tune.",
+      "popAgain": "Fill again",
+      "ball": "Ball {{number}}",
+      "catch": "Load the lorry",
+      "catchHow": "Move the lorry and catch presents for 20 seconds.",
+      "start": "Start",
+      "ready": "Press Start",
+      "score": "{{count}} loaded · {{seconds}} s",
+      "done": "{{count}} presents loaded"
+    },
     "christmas": {
       "daysLeft_one": "{{count}} day to Christmas",
       "daysLeft_other": "{{count}} days to Christmas",

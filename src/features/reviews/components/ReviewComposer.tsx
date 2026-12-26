@@ -62,9 +62,9 @@ export function ReviewComposer({ invoiceId, onCreated }: ReviewComposerProps) {
     <Box
       sx={{
         p: 2,
-        border: "1px solid #e2e8f0",
+        border: "1px solid var(--gg-line, #e2e8f0)",
         borderRadius: 2.5,
-        bgcolor: "#f8fafc",
+        bgcolor: "var(--gg-raised, #f8fafc)",
         display: "flex",
         flexDirection: "column",
         gap: 1.5,

@@ -18,6 +18,7 @@ export const CallsReportPage = lazyRouteComponent(() => import("@/features/colle
 export const MessagesRoute = lazyRouteComponent(() => import("@/routes/Messages"));
 export const StockRoute = lazyRouteComponent(() => import("@/routes/Stock"));
 export const LockerRoute = lazyRouteComponent(() => import("@/routes/Locker"));
+export const BreakPage = lazyRouteComponent(() => import("@/features/season/break/BreakPage"));
 export const ProfileRoute = lazyRouteComponent(() => import("@/routes/Profile"));
 export const PermissionsPage = lazyRouteComponent(() => import("@/routes/Permissions"));
 export const SuperAdminLogin = lazyRouteComponent(() => import("@/routes/SuperAdminLogin"));

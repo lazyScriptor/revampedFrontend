@@ -15,7 +15,7 @@ export function ListLayout({ top, footer, big, children }: { top?: ReactNode; fo
 /** A tick is passed only when there is truly nothing, not when a filter hides it. */
 export function Nothing({ icon, words }: { icon?: ReactNode; words: string }) {
   return (
-    <Box sx={{ height: "100%", minHeight: 96, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "6px", textAlign: "center", color: "#047857" }}>
+    <Box sx={{ height: "100%", minHeight: 96, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "6px", textAlign: "center", color: "var(--gg-good, #047857)" }}>
       {icon}
       <Typography sx={{ fontWeight: 800, fontSize: 14, color: "text.primary" }}>{words}</Typography>
     </Box>

@@ -1,3 +1,4 @@
+import { TONE } from "@/app/tones";
 import { Box, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { MachinePicture } from "@/components/ui/pictures";
@@ -17,7 +18,7 @@ function EarnedBack({ pct }: { pct: number | null }) {
   return (
     <Box sx={{ display: "inline-flex", alignItems: "center", gap: "6px", ...nums }}>
       <Box sx={{ width: 64, height: 8, bgcolor: "surface.muted", borderRadius: "4px", overflow: "hidden" }}>
-        <Box data-testid="payback-bar" sx={{ height: "100%", width: `${Math.max(0, Math.min(100, pct))}%`, bgcolor: pct >= 100 ? "#047857" : "primary.main" }} />
+        <Box data-testid="payback-bar" sx={{ height: "100%", width: `${Math.max(0, Math.min(100, pct))}%`, bgcolor: pct >= 100 ? TONE.good : "primary.main" }} />
       </Box>
       {pct}%
     </Box>

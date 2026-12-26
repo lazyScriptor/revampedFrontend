@@ -3,6 +3,7 @@ import { Box, useMediaQuery } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import { MachinePicture } from "@/components/ui/pictures";
+import { jingle, land } from "../../parts/sound";
 import type { BillSceneProps } from "../../types";
 import { Bow, LorryBody, LorrySide, Santa, Scenery } from "./art";
 import { nextTrips, onLorry, type LorryItem, type Trip } from "./loadingQueue";
@@ -85,7 +86,10 @@ export const ChristmasLorry = memo(function ChristmasLorry({ items, isGiving = f
       return;
     }
     const id = setTimeout(() => {
-      if (phase === "throw") setTrips((all) => all.slice(1));
+      if (phase === "throw") {
+        setTrips((all) => all.slice(1));
+        land();
+      }
       setPhase(NEXT[phase]);
     }, LENGTH[phase] * (waiting ? 0.55 : 1));
     return () => clearTimeout(id);
@@ -95,6 +99,7 @@ export const ChristmasLorry = memo(function ChristmasLorry({ items, isGiving = f
 
   useEffect(() => {
     if (!leaving) return;
+    jingle();
     const id = setTimeout(() => setLeaving(null), DRIVE);
     return () => clearTimeout(id);
   }, [leaving]);

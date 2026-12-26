@@ -82,7 +82,7 @@ export function BillDetailsEditor() {
         onClick={() => setOpen((o) => !o)}
         startIcon={<StorefrontIcon />}
         endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-        sx={{ justifyContent: "space-between", textTransform: "none", fontWeight: 700, color: "#0f172a", px: 0 }}
+        sx={{ justifyContent: "space-between", textTransform: "none", fontWeight: 700, color: "var(--gg-text, #0f172a)", px: 0 }}
       >
         <Box component="span" sx={{ flexGrow: 1, textAlign: "left" }}>
           {t("invoices.BillDetails.title")}
@@ -90,7 +90,7 @@ export function BillDetailsEditor() {
       </Button>
       <Collapse in={open}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, pt: 1 }}>
-          <Typography variant="caption" sx={{ color: "#64748b" }}>
+          <Typography variant="caption" sx={{ color: "var(--gg-soft, #64748b)" }}>
             {t("invoices.BillDetails.hint")}
           </Typography>
           {field("phone", t("invoices.BillDetails.phone"), { slotProps: { htmlInput: { inputMode: "tel", style: { fontVariantNumeric: "tabular-nums" } } } })}

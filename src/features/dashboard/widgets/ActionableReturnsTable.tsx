@@ -1,3 +1,4 @@
+import { faded } from "@/app/tones";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
@@ -63,7 +64,7 @@ const ActionableReturnsTable: React.FC = () => {
   const row = (item: ReturnItem) => {
     const name = customerName(item);
     return (
-      <Box sx={{ ...ROW, ...(isLate(item) ? { borderColor: "#B91C1C55" } : {}) }}>
+      <Box sx={{ ...ROW, ...(isLate(item) ? { borderColor: faded(C.out, 33) } : {}) }}>
         <LetterFace name={name} seed={item.customer_id ?? name} size={40} />
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>

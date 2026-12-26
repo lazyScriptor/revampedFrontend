@@ -34,7 +34,7 @@ const Key = ({ roman, sinhala }: { roman: string; sinhala: string }) => (
 
 const Section = ({ title, children, cols = { xs: 4, sm: 4 } }: { title: string; children: React.ReactNode; cols?: Record<string, number> | number }) => (
   <Box sx={{ mb: 0.9 }}>
-    <Typography sx={{ color: "#94a3b8", fontSize: "0.68rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", mb: 0.5 }}>
+    <Typography sx={{ color: "var(--gg-grey, #94a3b8)", fontSize: "0.68rem", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", mb: 0.5 }}>
       {title}
     </Typography>
     <Box sx={{ display: "grid", gridTemplateColumns: typeof cols === "number" ? `repeat(${cols}, minmax(0, 1fr))` : Object.fromEntries(Object.entries(cols).map(([k, n]) => [k, `repeat(${n}, minmax(0, 1fr))`])), gap: 0.4 }}>{children}</Box>
@@ -68,7 +68,7 @@ function TypingChart({ on }: { on: boolean }) {
         <Key roman="H" sinhala="ඃ" />
         <Key roman="kra / dya" sinhala="ක්‍ර ද්‍ය" />
       </Section>
-      <Typography sx={{ color: "#94a3b8", fontSize: "0.66rem", lineHeight: 1.3 }}>{t("sinhalaTyping.skipNote")}</Typography>
+      <Typography sx={{ color: "var(--gg-grey, #94a3b8)", fontSize: "0.66rem", lineHeight: 1.3 }}>{t("sinhalaTyping.skipNote")}</Typography>
     </Box>
   );
 }
@@ -124,12 +124,12 @@ export function SinhalaTypingToggle() {
           px: 1.25,
           borderRadius: 2,
           border: "1px solid",
-          borderColor: on ? "#f59e0b" : "#cbd5e1",
-          bgcolor: on ? "#fef3c7" : "transparent",
+          borderColor: on ? "#f59e0b" : "var(--gg-line, #cbd5e1)",
+          bgcolor: on ? "var(--gg-warn-soft, #fef3c7)" : "transparent",
           "&:focus-visible": { outline: "3px solid #f59e0b88", outlineOffset: 2 },
         }}
       >
-        <Typography sx={{ fontWeight: 800, fontSize: "0.82rem", color: on ? "#92400e" : "#475569" }}>
+        <Typography sx={{ fontWeight: 800, fontSize: "0.82rem", color: on ? "var(--gg-warn, #92400e)" : "var(--gg-soft, #475569)" }}>
           {on ? "සිං" : "EN"}
         </Typography>
       </ButtonBase>

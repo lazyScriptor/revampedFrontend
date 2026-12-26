@@ -95,12 +95,12 @@ export function HandoverLineCard({ line, daysLate, lateFee, onChange, shownName,
     : "";
 
   return (
-    <Box data-testid="handover-line" sx={{ border: "1px solid", borderColor: isLate && !line.open_ended ? "#B91C1C" : "divider", borderRadius: "14px", p: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
+    <Box data-testid="handover-line" sx={{ border: "1px solid", borderColor: isLate && !line.open_ended ? "var(--gg-bad, #B91C1C)" : "divider", borderRadius: "14px", p: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: "12px" }}>
         <MachinePicture name={line.equipment_name} imageUrl={imageUrl} seed={seed} size={56} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontSize: 17, fontWeight: 800, overflowWrap: "anywhere" }}>{name}</Typography>
-          <Typography sx={{ fontSize: 14, fontWeight: 800, color: "#B45309", fontVariantNumeric: "tabular-nums" }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 800, color: "var(--gg-warn, #B45309)", fontVariantNumeric: "tabular-nums" }}>
             {t("invoices.status3.outside")} {line.remaining_qty}
             {line.borrow_qty > line.remaining_qty ? ` / ${line.borrow_qty}` : ""}
           </Typography>
@@ -114,19 +114,19 @@ export function HandoverLineCard({ line, daysLate, lateFee, onChange, shownName,
       </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: canMarkDamaged ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", gap: "8px" }}>
-        <QtyField label={t("invoices.billWindow.good")} icon="ok" colour="#047857" value={line.good_qty} max={line.remaining_qty} onChange={setGood} />
-        {canMarkDamaged && <QtyField label={t("invoices.billWindow.broken")} icon="broke" colour="#B91C1C" value={line.defective_qty} max={line.remaining_qty} onChange={setBroken} />}
+        <QtyField label={t("invoices.billWindow.good")} icon="ok" colour="var(--gg-good, #047857)" value={line.good_qty} max={line.remaining_qty} onChange={setGood} />
+        {canMarkDamaged && <QtyField label={t("invoices.billWindow.broken")} icon="broke" colour="var(--gg-bad, #B91C1C)" value={line.defective_qty} max={line.remaining_qty} onChange={setBroken} />}
       </Box>
 
       {(isLate || isWaived) && (
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
           {isLate ? (
-            <Box data-testid="line-fee" role="img" aria-label={feeWords} title={feeWords} sx={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 800, fontSize: 17, color: line.open_ended ? "text.primary" : "#B91C1C", fontVariantNumeric: "tabular-nums" }}>
+            <Box data-testid="line-fee" role="img" aria-label={feeWords} title={feeWords} sx={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 800, fontSize: 17, color: line.open_ended ? "text.primary" : "var(--gg-bad, #B91C1C)", fontVariantNumeric: "tabular-nums" }}>
               <Icon name="clock" size={20} />
               {lateFee.toLocaleString()}
             </Box>
           ) : (
-            <Typography sx={{ fontSize: 14, fontWeight: 700, color: "#B45309" }}>{t("invoices.ReturnSettlementDialog.lateFeesWaived")}</Typography>
+            <Typography sx={{ fontSize: 14, fontWeight: 700, color: "var(--gg-warn, #B45309)" }}>{t("invoices.ReturnSettlementDialog.lateFeesWaived")}</Typography>
           )}
           {((isLate && !line.open_ended) || isWaived) && line._orig_tracked && (
             <ButtonBase focusRipple onClick={() => onChange({ track_overdue: isWaived })} sx={{ minHeight: 44, px: "10px", borderRadius: "8px", bgcolor: "surface.muted", fontWeight: 700, fontSize: 13, gap: "6px", ...ring }}>

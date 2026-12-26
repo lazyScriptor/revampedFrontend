@@ -1,3 +1,4 @@
+import { TONE } from "@/app/tones";
 import { useState, type ReactNode } from "react";
 import { Box, ButtonBase, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -5,9 +6,9 @@ import { Icon, MoneyInput, NoteButtons, type IconName } from "@/components/ui/pi
 import { ReasonChips } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
 
-export const GREEN = "#047857";
-export const RED = "#B91C1C";
-export const WARN = "#B45309";
+export const GREEN = TONE.good;
+export const RED = TONE.bad;
+export const WARN = TONE.warn;
 export const AMBER = "#F59E0B";
 export const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 export const money = (n: number) => Number(n || 0).toLocaleString("en-LK", { maximumFractionDigits: 2 });

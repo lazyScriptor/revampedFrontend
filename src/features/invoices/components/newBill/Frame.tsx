@@ -1,7 +1,7 @@
 import { Box, ButtonBase } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
-import { focusRing, GREEN, NUM } from "./shared";
+import { focusRing, NUM } from "./shared";
 
 export type PosMode = "dispatch" | "manage" | "settle";
 
@@ -74,7 +74,7 @@ export function PaneNav({ value, onChange, items }: { value: number; onChange: (
           <Icon name={item.icon} size={24} />
           {item.label}
           {item.badge !== "" && (
-            <Box component="span" data-testid={`pane-badge-${i}`} sx={{ position: "absolute", top: 6, left: "calc(50% + 10px)", minWidth: 19, height: 19, px: "5px", borderRadius: "10px", bgcolor: GREEN, color: "#fff", fontWeight: 800, fontSize: 12, lineHeight: "19px", ...NUM }}>
+            <Box component="span" data-testid={`pane-badge-${i}`} sx={{ position: "absolute", top: 6, left: "calc(50% + 10px)", minWidth: 19, height: 19, px: "5px", borderRadius: "10px", bgcolor: "#047857", color: "#fff", fontWeight: 800, fontSize: 12, lineHeight: "19px", ...NUM }}>
               {item.badge}
             </Box>
           )}

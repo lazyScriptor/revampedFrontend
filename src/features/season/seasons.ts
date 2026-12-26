@@ -3,9 +3,10 @@ import type { SeasonPack } from "./types";
 /**
  * FESTIVALS. The pages only have empty places (see types.ts); a festival fills them.
  *
- * To add one (Avurudu, Vesak, ...):
+ * To add one:
  *   1. copy the folder `christmas/`, rename it and draw your own pictures. Leave out any place you do not need.
- *   2. add one line below with its dates.
+ *   2. add one line below with its dates. Without dates it never starts by itself; people can still choose it.
+ *   3. give it its night colours in looks.ts, under the same id.
  * Try it before its dates with ?season=<id> in the address (only while developing; ?season=off shows none).
  * A festival's code is only downloaded on its dates. To remove one, delete its line and its folder.
  *
@@ -20,6 +21,8 @@ export interface Season {
 
 export const SEASONS: Season[] = [
   { id: "christmas", dates: [["12-01", "01-06"]], load: () => import("./christmas") },
+  { id: "vesak", dates: [], load: () => import("./vesak") },
+  { id: "avurudu", dates: [], load: () => import("./avurudu") },
 ];
 
 /** `today` is YYYY-MM-DD. */

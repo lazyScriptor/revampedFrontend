@@ -32,7 +32,7 @@ function Line({ picture, name, qty, tag, amount }: { picture: ReactNode; name: s
       {picture}
       <Box sx={{ flex: "1 1 120px", minWidth: 0, fontWeight: 700, fontSize: 15, overflowWrap: "anywhere" }}>{name}</Box>
       <Box sx={{ fontSize: 18, fontWeight: 800, ...NUM }}>×{qty}</Box>
-      {tag && <Box sx={{ px: "10px", py: "5px", borderRadius: "9px", bgcolor: "#FEF0CC", color: WARN, fontWeight: 800, fontSize: 14, ...NUM }}>{tag}</Box>}
+      {tag && <Box sx={{ px: "10px", py: "5px", borderRadius: "9px", bgcolor: "var(--gg-warn-soft, #FEF0CC)", color: WARN, fontWeight: 800, fontSize: 14, ...NUM }}>{tag}</Box>}
       <Box sx={{ minWidth: 72, textAlign: "right", fontWeight: 800, fontSize: 15, ...NUM }}>{money(amount)}</Box>
     </Box>
   );
@@ -120,7 +120,7 @@ export function AfterGiveDialog({ open, onClose, onPrint, invoice }: { open: boo
           <MachinePicture name={firstName} seed={firstName} size={64} />
           <Icon name="go" size={32} />
           <LetterFace name={name} seed={invoice?.Customer?.customer_id} size={64} />
-          <Box sx={{ width: 52, height: 52, borderRadius: "50%", bgcolor: GREEN, color: "#fff", display: "grid", placeItems: "center" }}>
+          <Box sx={{ width: 52, height: 52, borderRadius: "50%", bgcolor: "#047857", color: "#fff", display: "grid", placeItems: "center" }}>
             <Icon name="ok" size={32} />
           </Box>
         </Box>

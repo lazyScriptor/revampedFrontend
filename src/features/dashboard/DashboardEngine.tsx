@@ -237,7 +237,7 @@ const DashboardEngine: React.FC = () => {
               }}
               aria-label={`${t("dashboard.DashboardEngine.removeWidget")}: ${meta ? t(meta.title) : item.i}`}
               title={t("dashboard.DashboardEngine.removeWidget")}
-              sx={{ width: 44, height: 44, flexShrink: 0, color: "#B91C1C" }}
+              sx={{ width: 44, height: 44, flexShrink: 0, color: "var(--gg-bad, #B91C1C)" }}
             >
               <Close sx={{ fontSize: 20 }} />
             </IconButton>

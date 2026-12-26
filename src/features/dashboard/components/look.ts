@@ -1,16 +1,18 @@
+import { TONE } from "@/app/tones";
+
 // Colours with a fixed meaning. Brand colour always comes from the theme ("primary.main").
 export const C = {
-  in: "#047857",
-  inSoft: "#D8F3E6",
-  out: "#B91C1C",
-  outSoft: "#FBE0DD",
-  warn: "#B45309",
+  in: TONE.good,
+  inSoft: TONE.goodSoft,
+  out: TONE.bad,
+  outSoft: TONE.badSoft,
+  warn: TONE.warn,
   warnFill: "#F59E0B",
-  warnSoft: "#FEF0CC",
-  grey: "#94A3B8",
-  greySoft: "#D5DCE6",
-  soft: "#EEF1F6",
-  line: "#E2E7EE",
+  warnSoft: TONE.warnSoft,
+  grey: TONE.grey,
+  greySoft: TONE.greySoft,
+  soft: TONE.soft,
+  line: TONE.line,
 } as const;
 
 export const nums = { fontVariantNumeric: "tabular-nums" } as const;

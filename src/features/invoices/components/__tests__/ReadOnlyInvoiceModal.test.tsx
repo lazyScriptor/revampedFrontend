@@ -1,3 +1,4 @@
+import { TONE } from "@/app/tones";
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -212,7 +213,7 @@ describe("the bill window", () => {
     open({ ...bill, total_amount: 1000 });
     const balance = screen.getByTestId("totals-balance");
     expect(balance.textContent).toBe("Give back4,500");
-    expect(getComputedStyle(balance).color).toBe("rgb(185, 28, 28)");
+    expect(getComputedStyle(balance).color).toBe(TONE.bad);
   });
 
   it("lists every payment, strikes the cancelled one and does not count it", () => {

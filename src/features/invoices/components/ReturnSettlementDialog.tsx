@@ -257,7 +257,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: "14px", p: "12px", display: "flex", flexDirection: "column", gap: "9px" }}>
             {totalLateFees > 0 && sumRow("clock", `+${money(totalLateFees)}`, t("invoices.handover.inclLate", { fee: money(totalLateFees) }), "#B91C1C", "total-late")}
             {totalExtraDays > 0 && sumRow("cal", `+${money(totalExtraDays)}`, t("invoices.handover.inclExtraDays", { fee: money(totalExtraDays) }), "text.primary", "total-extra")}
-            <Box data-testid="balance-after" sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, color: balanceAfter > 0 ? "#B91C1C" : "#047857", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+            <Box data-testid="balance-after" sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, color: balanceAfter > 0 ? "var(--gg-bad, #B91C1C)" : "var(--gg-good, #047857)", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
               <Box component="span" sx={{ fontSize: 14 }}>{t("invoices.handover.balanceAfter")}</Box>
               <Box component="b" sx={{ fontSize: 28 }}>{money(balanceAfter)}</Box>
             </Box>
@@ -273,7 +273,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
 
           {/* the ID kept at the shop */}
           {invoice.Customer?.is_id_retained_currently && (
-            <Box sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px 12px", borderRadius: "14px", border: "2px solid", borderColor: releaseId ? "#047857" : "divider" }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px 12px", borderRadius: "14px", border: "2px solid", borderColor: releaseId ? "var(--gg-good, #047857)" : "divider" }}>
               <Icon name={idType ? DOC_ICONS[idType] : "nic"} size={32} />
               <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 15 }}>{releaseId ? t("orders.releaseId") : t("invoices.ReturnSettlementDialog.keepInVault")}</Typography>
               <Switch checked={releaseId} onChange={(e) => setReleaseId(e.target.checked)} color="success" slotProps={{ input: { role: "switch", "aria-label": t("orders.releaseId") } }} />
@@ -284,7 +284,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
 
       <DialogActions sx={{ p: "12px", gap: 1, flexWrap: "wrap", "& > :not(style) ~ :not(style)": { ml: 0 } }}>
         {!canConfirm && !returnMutation.isPending && (
-          <Typography sx={{ width: "100%", fontSize: 13, color: "#B45309", fontWeight: 700 }}>{t("invoices.handover.nothingToConfirm")}</Typography>
+          <Typography sx={{ width: "100%", fontSize: 13, color: "var(--gg-warn, #B45309)", fontWeight: 700 }}>{t("invoices.handover.nothingToConfirm")}</Typography>
         )}
         <Button onClick={onClose} disabled={returnMutation.isPending} color="inherit" sx={{ fontWeight: 800, minHeight: 62, minWidth: 72, borderRadius: "12px", fontSize: 16 }}>
           {t("invoices.pay.no")}

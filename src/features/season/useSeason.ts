@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { todayLocalStr } from "@/lib/dates";
-import { seasonOn } from "./seasons";
+import { SEASONS } from "./seasons";
 import type { SeasonPack } from "./types";
+import { useLookId } from "./useLook";
 
 const loaded = new Map<string, SeasonPack>();
 let loading = 0;
@@ -9,29 +9,28 @@ let loading = 0;
 /** A decoration that cannot be downloaded must not reload the page (main.tsx reloads for real pages). */
 export const isLoadingSeason = () => loading > 0;
 
-const asked = () => (import.meta.env.DEV ? new URLSearchParams(window.location.search).get("season") : null);
-
-/** Today's festival, or null. The page never waits for it: it is null until downloaded, and stays null if that fails. */
+/** The pictures of the look in use, or null. The page never waits for them: null until downloaded, and null if that fails. */
 export function useSeason(): SeasonPack | null {
-  const [season] = useState(() => seasonOn(todayLocalStr(), asked()));
-  const [pack, setPack] = useState<SeasonPack | null>(() => (season && loaded.get(season.id)) ?? null);
+  const id = useLookId();
+  const [, setArrived] = useState(0);
 
   useEffect(() => {
-    if (!season || pack) return;
+    const season = SEASONS.find((s) => s.id === id);
+    if (!season || loaded.has(id)) return;
     let here = true;
     loading++;
     season
       .load()
       .then((module) => {
-        loaded.set(season.id, module.default);
-        if (here) setPack(module.default);
+        loaded.set(id, module.default);
+        if (here) setArrived((n) => n + 1);
       })
       .catch(() => {})
       .finally(() => void loading--);
     return () => {
       here = false;
     };
-  }, [season, pack]);
+  }, [id]);
 
-  return pack;
+  return loaded.get(id) ?? null;
 }

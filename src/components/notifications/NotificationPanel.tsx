@@ -79,14 +79,14 @@ export function NotificationPanel({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          borderBottom: "1px solid #e2e8f0",
+          borderBottom: "1px solid var(--gg-line, #e2e8f0)",
         }}
       >
         <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "#0f172a", lineHeight: 1.1 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: "var(--gg-text, #0f172a)", lineHeight: 1.1 }}>
             {t("nav.notifications")}
           </Typography>
-          <Typography variant="caption" sx={{ color: socketConnected ? "#16a34a" : "#94a3b8" }}>
+          <Typography variant="caption" sx={{ color: socketConnected ? "var(--gg-good, #16a34a)" : "var(--gg-grey, #94a3b8)" }}>
             {socketConnected ? t("shared.NotificationPanel.live") : t("shared.NotificationPanel.offline")}
           </Typography>
         </Box>
@@ -112,7 +112,7 @@ export function NotificationPanel({
             fontSize: "0.78rem",
             fontWeight: 700,
           },
-          borderBottom: "1px solid #e2e8f0",
+          borderBottom: "1px solid var(--gg-line, #e2e8f0)",
         }}
       >
         {TAB_FILTERS.map((tab) => (
@@ -134,7 +134,7 @@ export function NotificationPanel({
               alignItems: "center",
               gap: 1,
               py: 5,
-              color: "#94a3b8",
+              color: "var(--gg-grey, #94a3b8)",
             }}
           >
             <NotificationsOffIcon />

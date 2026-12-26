@@ -19,6 +19,15 @@ export interface BillSceneProps {
 
 /** The places a festival can fill. All are optional, and none may be needed to do the work of the page. */
 export interface SeasonPack {
+  /** The menu and the bar at the top, on every page. */
+  frame?: {
+    /** Hanging from the top of the bar. Left out on a page whose own header has a scene. */
+    TopBar?: ComponentType;
+    /** Behind the page; it does not scroll. */
+    Backdrop?: ComponentType;
+    /** At the foot of the menu. */
+    MenuFoot?: ComponentType;
+  };
   dashboard?: {
     /** Colours of the top bar and of the page behind the cards. */
     headerSx?: SxProps<Theme>;

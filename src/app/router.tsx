@@ -17,6 +17,7 @@ import Invoices from "@/routes/Invoices";
 import CustomersRoute from "@/routes/Customers";
 import Equipment from "@/routes/Equipment";
 import {
+  BreakPage,
   DashboardEngine,
   Categories,
   DataArena,
@@ -222,6 +223,13 @@ const dashboardRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/dashboard",
   component: DashboardEngine,
+});
+
+// Small games. In the menu only with a night look.
+const breakRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/break",
+  component: () => <BreakPage />,
 });
 
 const equipmentRoute = createRoute({
@@ -497,6 +505,7 @@ const routeTree = rootRoute.addChildren([
   deviceInvoiceRoute,
   authenticatedRoute.addChildren([
     dashboardRoute,
+    breakRoute,
     equipmentRoute,
     stockRoute,
     invoicesRoute,

@@ -1,3 +1,4 @@
+import { onPaper } from "@/features/season/LookArea";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -61,7 +62,7 @@ interface WhatsAppSendDialogProps {
   templateKey?: TemplateKey;
 }
 
-export function WhatsAppSendDialog({ open, onClose, invoiceId, customerId, templateKey }: WhatsAppSendDialogProps) {
+export const WhatsAppSendDialog = onPaper(function WhatsAppSendDialog({ open, onClose, invoiceId, customerId, templateKey }: WhatsAppSendDialogProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
@@ -330,4 +331,4 @@ export function WhatsAppSendDialog({ open, onClose, invoiceId, customerId, templ
       </DialogActions>
     </Dialog>
   );
-}
+});

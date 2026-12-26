@@ -49,6 +49,13 @@ declare module "@mui/material/styles" {
     border?: Partial<Palette["border"]>;
     brandGradient?: string;
   }
+  interface Theme {
+    /** The fixed colours of app/tones.ts. Put them on the outer box of an area with its own theme. */
+    lookVars: Record<string, string>;
+  }
+  interface ThemeOptions {
+    lookVars?: Record<string, string>;
+  }
 }
 
 // ─── COLOUR DERIVATION ──────────────────────────────────────────────────────
@@ -114,6 +121,57 @@ const NEUTRAL = {
   divider: "#E4E8EF",
 } as const;
 
+// ─── NIGHT LOOKS ────────────────────────────────────────────────────────────
+/** The colours a night look must give (features/season/looks.ts). Everything else is worked out from them. */
+export interface NightColours {
+  /** The page behind everything, top and bottom. */
+  sky: [string, string];
+  card: string;
+  /** Pressed buttons, chips and rows on a card. */
+  raised: string;
+  line: string;
+  text: string;
+  /** Quieter words. */
+  soft: string;
+}
+
+const NIGHT_STATUS = {
+  success: { main: "#5FE0A0", light: "#1D4A3A", dark: "#8CEBBD", contrastText: "#06210F" },
+  warning: { main: "#FFC46B", light: "#4A3512", dark: "#FFD698", contrastText: "#2B1A02" },
+  error: { main: "#FF9A94", light: "#52252A", dark: "#FFB9B5", contrastText: "#2E0906" },
+  info: { main: "#86C8FF", light: "#1C3E5E", dark: "#B0DBFF", contrastText: "#04182A" },
+};
+
+/** The night values of the fixed colours in app/tones.ts. */
+const nightVars = (n: NightColours) => ({
+  "--gg-text": n.text, "--gg-soft": n.soft, "--gg-card": n.card, "--gg-raised": n.raised, "--gg-line": n.line,
+  "--gg-good": NIGHT_STATUS.success.main, "--gg-good-soft": NIGHT_STATUS.success.light,
+  "--gg-bad": NIGHT_STATUS.error.main, "--gg-bad-soft": NIGHT_STATUS.error.light,
+  "--gg-warn": NIGHT_STATUS.warning.main, "--gg-warn-soft": NIGHT_STATUS.warning.light,
+  "--gg-info": NIGHT_STATUS.info.main, "--gg-info-soft": NIGHT_STATUS.info.light,
+  "--gg-grey": "#8C9CBA",
+  // unpaid bills by age: the oldest stands out, so at night it is the brightest
+  "--gg-age0": "#8A4A50", "--gg-age1": "#B0565B", "--gg-age2": "#D9686A", "--gg-age3": "#FF8A84", "--gg-age4": "#FFC2BE",
+});
+type NightVar = keyof ReturnType<typeof nightVars>;
+const NO_VARS = Object.fromEntries(Object.keys(nightVars({ sky: ["", ""], card: "", raised: "", line: "", text: "", soft: "" })).map((k) => [k, "initial"])) as Record<NightVar, string>;
+
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** How well one colour reads on another: 4.5 is the least for words. */
+export const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+/** A shop's own colour, made lighter until it can be read at night. */
+const nightSwatch = (hex: string, on: string) => {
+  let main = hex;
+  for (let w = 0.1; contrast(main, on) < 5 && w <= 1; w += 0.1) main = lighten(hex, w);
+  return { main, light: lighten(main, 0.25), dark: lighten(main, 0.2), contrastText: contrast(main, "#0B1220") >= 4.5 ? "#0B1220" : "#FFFFFF" };
+};
+
 // ─── THE FACTORY ────────────────────────────────────────────────────────────
 export interface BrandingInput {
   primary?: string;
@@ -125,30 +183,43 @@ export const createAppTheme = (
   primaryInput?: string,
   secondaryInput?: string,
   accentInput?: string,
+  night?: NightColours,
 ) => {
   const primary = primaryInput || BRAND_DEFAULTS.primary;
   const secondary = secondaryInput || BRAND_DEFAULTS.secondary;
   const accent = accentInput || BRAND_DEFAULTS.accent;
 
-  const primarySwatch = buildSwatch(primary);
-  const secondarySwatch = buildSwatch(secondary);
-  const accentSwatch = buildSwatch(accent);
+  // At night "secondary" (a pressed button, a chosen tab) is the light colour, as it is the dark one by day.
+  const primarySwatch = night ? nightSwatch(primary, night.raised) : buildSwatch(primary);
+  const secondarySwatch = night ? { main: night.text, light: night.text, dark: night.soft, contrastText: night.sky[0] } : buildSwatch(secondary);
+  const accentSwatch = night ? nightSwatch(accent, night.raised) : buildSwatch(accent);
+  const status = night ? NIGHT_STATUS : STATUS;
+  const neutral = night
+    ? {
+        text: { primary: night.text, secondary: night.soft, disabled: mix(night.soft, night.card, 0.35) },
+        background: { default: mix(night.sky[0], night.sky[1], 0.4), paper: night.card },
+        surface: { base: night.card, paper: night.card, muted: night.raised, sunken: night.line },
+        border: { subtle: night.line, strong: mix(night.line, night.soft, 0.3), focus: night.soft },
+        divider: night.line,
+      }
+    : NEUTRAL;
 
   return createTheme({
+    lookVars: night ? nightVars(night) : NO_VARS,
     palette: {
-      mode: "light",
+      mode: night ? "dark" : "light",
       primary: primarySwatch,
       secondary: secondarySwatch,
       accent: accentSwatch,
-      success: STATUS.success,
-      warning: STATUS.warning,
-      error: STATUS.error,
-      info: STATUS.info,
-      background: NEUTRAL.background,
-      text: NEUTRAL.text,
-      divider: NEUTRAL.divider,
-      surface: NEUTRAL.surface,
-      border: NEUTRAL.border,
+      success: status.success,
+      warning: status.warning,
+      error: status.error,
+      info: status.info,
+      background: neutral.background,
+      text: neutral.text,
+      divider: neutral.divider,
+      surface: neutral.surface,
+      border: neutral.border,
       brandGradient: `linear-gradient(135deg, ${primary} 0%, ${accent} 100%)`,
     },
 
@@ -237,6 +308,8 @@ export const createAppTheme = (
         defaultProps: { elevation: 0 },
         styleOverrides: {
           root: ({ theme }) => ({
+            // Windows open outside the page, so each one carries the fixed colours of its theme.
+            ...theme.lookVars,
             backgroundImage: "none",
             borderRadius: 12,
             border: `1px solid ${theme.palette.border.subtle}`,

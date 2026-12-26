@@ -1,3 +1,4 @@
+import { onPaper } from "@/features/season/LookArea";
 import { useState } from "react";
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
@@ -15,7 +16,7 @@ interface Props {
 }
 
 /** Preview and print the slip of one return of sold items (80 mm, 58 mm or a simple A4 sheet). */
-export function ReturnSlipDialog({ open, onClose, invoice, ret }: Props) {
+export const ReturnSlipDialog = onPaper(function ReturnSlipDialog({ open, onClose, invoice, ret }: Props) {
   const { t } = useTranslation();
   const [paperWidth, setPaperWidth] = useState<"80mm" | "58mm" | "a4">("80mm");
   const [language, setLanguage] = useState<ReceiptLanguage>(() => {
@@ -121,4 +122,4 @@ export function ReturnSlipDialog({ open, onClose, invoice, ret }: Props) {
       </Dialog>
     </>
   );
-}
+});

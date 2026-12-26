@@ -1,3 +1,4 @@
+import { onPaper } from "@/features/season/LookArea";
 import { useEffect, useState } from "react";
 import {
   Box,
@@ -31,7 +32,7 @@ interface CompletionRatingDialogProps {
 // the existing Reviews accordion does. Skipping leaves the rating untouched
 // and never blocks completion — completion already succeeded before this
 // dialog opens.
-export function CompletionRatingDialog({
+export const CompletionRatingDialog = onPaper(function CompletionRatingDialog({
   open,
   invoiceId,
   customerName,
@@ -140,4 +141,4 @@ export function CompletionRatingDialog({
       </DialogActions>
     </Dialog>
   );
-}
+});

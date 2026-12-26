@@ -67,7 +67,7 @@ export const AgeFilterChips: React.FC<AgeFilterChipsProps> = ({
             />
           }
           label={
-            <Typography sx={{ fontWeight: 700, fontSize: 13, whiteSpace: "nowrap", color: onlyOverdue ? "#B91C1C" : "text.secondary" }}>
+            <Typography sx={{ fontWeight: 700, fontSize: 13, whiteSpace: "nowrap", color: onlyOverdue ? "var(--gg-bad, #B91C1C)" : "text.secondary" }}>
               {t("dashboard.openInvoices.onlyOverdue", "Only overdue")}
             </Typography>
           }

@@ -15,11 +15,14 @@ const useFlight = create<{ id: number; fly: () => void }>((set) => ({ id: 0, fly
 export const headerSx: SxProps<Theme> = {
   position: "relative",
   isolation: "isolate",
+  // The greeting needs room beside the name, so the filters keep their own row a little longer.
+  gridTemplateColumns: { xs: "minmax(0, 1fr) auto", xl: "minmax(0, 1fr) auto auto" },
+  gridTemplateAreas: { xs: '"name button" "filters filters"', xl: '"name filters button"' },
   pt: "24px",
   pb: "14px",
   border: 0,
   bgcolor: "#14284b",
-  "& > [data-part=name], & > [data-part=name] .MuiTypography-root": { color: "#fff" },
+  "& > [data-part=name], & > [data-part=name] .MuiTypography-root": { color: "#fff", textShadow: "0 0 3px #081327, 0 0 7px #081327" },
   "& > [data-part=filters] > div": { bgcolor: "background.paper", borderRadius: "14px" },
   "& > .MuiButton-outlined, & > .MuiButton-outlined:hover": { bgcolor: "background.paper", borderColor: "background.paper" },
 };

@@ -422,7 +422,7 @@ export function PosCustomerPanel({
                 sx={{ display: "flex", alignItems: "center", mt: "3px" }}
               >
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <Box key={n} component="span" sx={{ color: n <= Math.round(stars) ? AMBER : "#D5DAE2" }}>
+                  <Box key={n} component="span" sx={{ color: n <= Math.round(stars) ? AMBER : "var(--gg-line, #D5DAE2)" }}>
                     <Icon name="star" size={16} />
                   </Box>
                 ))}
@@ -452,7 +452,7 @@ export function PosCustomerPanel({
           </Box>
 
           {isBlacklisted && (
-            <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px", p: "14px", borderRadius: "9px", bgcolor: "#FBE0DD", color: RED, fontWeight: 800, fontSize: 17 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px", p: "14px", borderRadius: "9px", bgcolor: "var(--gg-bad-soft, #FBE0DD)", color: RED, fontWeight: 800, fontSize: 17 }}>
               <Icon name="broke" size={20} />
               {t("invoices.newBill.doNotGive")}
             </Box>
@@ -472,7 +472,7 @@ export function PosCustomerPanel({
           </Box>
 
           {idInVault && (
-            <Box sx={{ display: "flex", alignItems: "center", gap: "8px", p: "10px 12px", borderRadius: "10px", bgcolor: "#FEF0CC", color: WARN, fontSize: 13, fontWeight: 700 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: "8px", p: "10px 12px", borderRadius: "10px", bgcolor: "var(--gg-warn-soft, #FEF0CC)", color: WARN, fontSize: 13, fontWeight: 700 }}>
               <Icon name="nic" size={20} />
               {t("invoices.PosCustomerPanel.physicalIdCurrentlyInThe")}
             </Box>

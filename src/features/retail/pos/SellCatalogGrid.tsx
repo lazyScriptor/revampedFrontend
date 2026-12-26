@@ -120,7 +120,7 @@ export function SellCatalogGrid({
                     / {unitName}
                   </Box>
                   {showTierTag && price_source !== "retail" && (
-                    <Box sx={{ fontSize: 12, fontWeight: 800, color: "#B45309" }}>{price_source === "trade" ? t("retail.pos.tradePrice") : t("retail.pos.contractorPrice")}</Box>
+                    <Box sx={{ fontSize: 12, fontWeight: 800, color: "var(--gg-warn, #B45309)" }}>{price_source === "trade" ? t("retail.pos.tradePrice") : t("retail.pos.contractorPrice")}</Box>
                   )}
                 </Box>
               </Box>
@@ -139,7 +139,7 @@ export function SellCatalogGrid({
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Box sx={{ fontSize: 15, fontWeight: 800, lineHeight: 1.25, overflowWrap: "anywhere" }}>{g.name}</Box>
                   {(g.brandName || g.categoryPath) && <Box sx={{ fontSize: 13, color: "text.secondary" }}>{[g.brandName, g.categoryPath].filter(Boolean).join(" · ")}</Box>}
-                  {showTierTag && <Box sx={{ fontSize: 12, fontWeight: 800, color: "#B45309" }}>{tierWord}</Box>}
+                  {showTierTag && <Box sx={{ fontSize: 12, fontWeight: 800, color: "var(--gg-warn, #B45309)" }}>{tierWord}</Box>}
                 </Box>
               </Box>
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>

@@ -193,9 +193,9 @@ export function ManageFinancialPanel({
   const activityEvents = invoiceActivity?.events || invoice.activity_events || [];
 
   const hero = {
-    owes: { label: t("invoices.billWindow.owes"), color: "#B91C1C" },
-    refund: { label: t("invoices.billWindow.refund"), color: "#B91C1C" },
-    settled: { label: t("invoices.billWindow.allPaid"), color: "#047857" },
+    owes: { label: t("invoices.billWindow.owes"), color: "var(--gg-bad, #B91C1C)" },
+    refund: { label: t("invoices.billWindow.refund"), color: "var(--gg-bad, #B91C1C)" },
+    settled: { label: t("invoices.billWindow.allPaid"), color: "var(--gg-good, #047857)" },
   }[money.state];
 
   // ── collapsed rail ──
@@ -378,7 +378,7 @@ export function ManageFinancialPanel({
 
         {/* take money / give money back */}
         {!isCompleted && (
-          <Box data-testid="collect-refund-card" data-mode={mode} sx={{ display: "flex", flexDirection: "column", gap: "9px", p: "10px", borderRadius: "14px", border: "2px solid", borderColor: mode === "refund" ? "#B91C1C" : "#047857" }}>
+          <Box data-testid="collect-refund-card" data-mode={mode} sx={{ display: "flex", flexDirection: "column", gap: "9px", p: "10px", borderRadius: "14px", border: "2px solid", borderColor: mode === "refund" ? "var(--gg-bad, #B91C1C)" : "var(--gg-good, #047857)" }}>
             <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "7px" }}>
               {(["collect", "refund"] as const).map((m) => (
                 <ButtonBase
@@ -619,13 +619,13 @@ export function ManageFinancialPanel({
       {/* finish, or open again */}
       <Box sx={{ flexShrink: 0, p: "12px", borderTop: "1px solid", borderColor: "divider", display: "flex", flexDirection: "column", gap: "7px" }}>
         {isCompleted ? (
-          <Typography sx={{ fontSize: 14, fontWeight: 700, color: "#047857", display: "flex", alignItems: "center", gap: "6px" }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 700, color: "var(--gg-good, #047857)", display: "flex", alignItems: "center", gap: "6px" }}>
             <Icon name="ok" size={18} />
             {t("invoices.FinancialPanel.invoiceClosed")}
           </Typography>
         ) : (
           blockers.map((b) => (
-            <Typography key={b} data-testid="finish-blocker" sx={{ fontSize: 13, fontWeight: 700, color: "#B45309", ...num }}>
+            <Typography key={b} data-testid="finish-blocker" sx={{ fontSize: 13, fontWeight: 700, color: "var(--gg-warn, #B45309)", ...num }}>
               {b}
             </Typography>
           ))

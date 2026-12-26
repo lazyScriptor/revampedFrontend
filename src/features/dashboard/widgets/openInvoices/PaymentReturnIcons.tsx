@@ -1,3 +1,4 @@
+import { faded } from "@/app/tones";
 import React from "react";
 import { Box, Tooltip, Typography } from "@mui/material";
 import MonetizationOnOutlinedIcon from "@mui/icons-material/MonetizationOnOutlined";
@@ -51,7 +52,7 @@ export const PaymentReturnIcons: React.FC<PaymentReturnIconsProps> = ({
             borderRadius: "6px",
             bgcolor: isUnpaid ? C.outSoft : C.inSoft,
             color: isUnpaid ? C.out : C.in,
-            border: `1px solid ${isUnpaid ? C.out : C.in}33`,
+            border: `1px solid ${faded(isUnpaid ? C.out : C.in, 20)}`,
           }}
         >
           <MonetizationOnOutlinedIcon sx={{ fontSize: 15 }} />
@@ -73,7 +74,7 @@ export const PaymentReturnIcons: React.FC<PaymentReturnIconsProps> = ({
             borderRadius: "6px",
             bgcolor: hasItemsOut ? C.warnSoft : C.inSoft,
             color: hasItemsOut ? C.warn : C.in,
-            border: `1px solid ${hasItemsOut ? C.warn : C.in}33`,
+            border: `1px solid ${faded(hasItemsOut ? C.warn : C.in, 20)}`,
           }}
         >
           <Inventory2OutlinedIcon sx={{ fontSize: 14 }} />

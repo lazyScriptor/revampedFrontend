@@ -68,7 +68,7 @@ export function Columns({ columns, max, tick, onPress, minHeight = 40 }: Columns
                   data-testid={c.testId}
                   data-value={c.value}
                   onClick={onPress ? () => onPress(c.key) : undefined}
-                  sx={{ ...slot, position: "relative", height: "100%", cursor: onPress ? "pointer" : "default", "&:hover": { bgcolor: "#0f172a0d" }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "text.primary" } }}
+                  sx={{ ...slot, position: "relative", height: "100%", cursor: onPress ? "pointer" : "default", "&:hover": { bgcolor: (th) => (th.palette.mode === "dark" ? "action.hover" : "#0f172a0d") }, "&.Mui-focusVisible": { outline: "2px solid", outlineColor: "text.primary" } }}
                 >
                   <Box
                     component="span"

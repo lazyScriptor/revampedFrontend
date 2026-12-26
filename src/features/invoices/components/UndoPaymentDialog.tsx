@@ -94,7 +94,7 @@ function UndoWindow({ invoiceId, payment, onClose, onRestored }: Props & { payme
             }}
           />
           {error && (
-            <Typography role="alert" sx={{ color: "#B91C1C", fontWeight: 700, fontSize: 14 }}>
+            <Typography role="alert" sx={{ color: "var(--gg-bad, #B91C1C)", fontWeight: 700, fontSize: 14 }}>
               {error}
             </Typography>
           )}

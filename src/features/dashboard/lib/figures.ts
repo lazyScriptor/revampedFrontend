@@ -76,11 +76,11 @@ export function filledOfTen(rented: number, owned: number): number {
 }
 
 export const BUCKETS: { key: OpenInvoiceBucketKey; label: string; fallback: string; min: number; filter: OpenInvoiceAgeDays; colour: string }[] = [
-  { key: "0_7", label: "dashboard.openInvoices.bucket0_7", fallback: "0–7d", min: 0, filter: 0, colour: "#FCA5A5" },
-  { key: "8_14", label: "dashboard.openInvoices.bucket8_14", fallback: "8–14d", min: 8, filter: 7, colour: "#F87171" },
-  { key: "15_30", label: "dashboard.openInvoices.bucket15_30", fallback: "15–30d", min: 15, filter: 14, colour: "#EF4444" },
-  { key: "31_90", label: "dashboard.openInvoices.bucket31_90", fallback: "31–90d", min: 31, filter: 30, colour: "#B91C1C" },
-  { key: "90_plus", label: "dashboard.openInvoices.bucket90Plus", fallback: "90+d", min: 91, filter: 90, colour: "#7F1D1D" },
+  { key: "0_7", label: "dashboard.openInvoices.bucket0_7", fallback: "0–7d", min: 0, filter: 0, colour: "var(--gg-age0, #FCA5A5)" },
+  { key: "8_14", label: "dashboard.openInvoices.bucket8_14", fallback: "8–14d", min: 8, filter: 7, colour: "var(--gg-age1, #F87171)" },
+  { key: "15_30", label: "dashboard.openInvoices.bucket15_30", fallback: "15–30d", min: 15, filter: 14, colour: "var(--gg-age2, #EF4444)" },
+  { key: "31_90", label: "dashboard.openInvoices.bucket31_90", fallback: "31–90d", min: 31, filter: 30, colour: "var(--gg-age3, #B91C1C)" },
+  { key: "90_plus", label: "dashboard.openInvoices.bucket90Plus", fallback: "90+d", min: 91, filter: 90, colour: "var(--gg-age4, #7F1D1D)" },
 ];
 
 /** Whether the age filter includes this whole column. */

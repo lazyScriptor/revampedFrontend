@@ -1,10 +1,11 @@
+import { TONE } from "@/app/tones";
 import type { ReactNode } from "react";
 import { Box, Typography } from "@mui/material";
 import { Icon, type IconName } from "@/components/ui/pictures";
 
-export const GREEN = "#047857";
-export const RED = "#B91C1C";
-export const WARN = "#B45309";
+export const GREEN = TONE.good;
+export const RED = TONE.bad;
+export const WARN = TONE.warn;
 /** Dot colour for machines that are outside (not the shop's brand colour). */
 export const AMBER = "#F59E0B";
 export const rs = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-LK");
@@ -36,9 +37,9 @@ export const Meta = ({ parts }: { parts: (ReactNode | false | null | undefined)[
 };
 
 export const TONES = {
-  out: { bgcolor: "#FEF0CC", color: WARN },
-  late: { bgcolor: "#FBE0DD", color: RED },
-  back: { bgcolor: "#D8F3E6", color: GREEN },
+  out: { bgcolor: "var(--gg-warn-soft, #FEF0CC)", color: WARN },
+  late: { bgcolor: "var(--gg-bad-soft, #FBE0DD)", color: RED },
+  back: { bgcolor: "var(--gg-good-soft, #D8F3E6)", color: GREEN },
   plain: { bgcolor: "surface.muted", color: "text.primary" },
 };
 
