@@ -43,7 +43,9 @@ import { moneyState, unitsOut } from "../lib/invoiceStatus";
 import { paymentErrorText } from "../lib/paymentErrors";
 import { DeleteInvoiceDialog } from "./DeleteInvoiceDialog";
 import { InvoicePrintHistoryDialog } from "./InvoicePrintHistoryDialog";
-import { ReceiptPrintDialog } from "./ReceiptPrintDialog";
+import { useBillPrint } from "../billPrint/useBillPrint";
+import { PrintNoteDialog } from "../billPrint/PrintNoteDialog";
+import { BillSignatureButton } from "@/features/signatures/components/BillSignatureButton";
 import { GiveBackDocDialog } from "./GiveBackDocDialog";
 import { UndoPaymentDialog } from "./UndoPaymentDialog";
 import { DOC_ICONS, methodIcon, Money, Payments, signed, useMethodName } from "./billWindow/BillMoney";
@@ -125,7 +127,8 @@ export function ManageFinancialPanel({
   const [giveBackOpen, setGiveBackOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const [printOpen, setPrintOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const printing = useBillPrint(invoice?.invoice_id);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [ratingOpen, setRatingOpen] = useState(false);
@@ -559,10 +562,22 @@ export function ManageFinancialPanel({
 
         {/* print, send, history, more */}
         <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
-          <ButtonBase focusRipple data-testid="print-bill-btn" onClick={() => setPrintOpen(true)} sx={{ ...TILE, flex: "1 1 120px", justifyContent: "center", fontWeight: 800, fontSize: 14 }}>
-            <Icon name="print" size={24} />
-            {t("invoices.billWindow.printBill")}
+          <ButtonBase focusRipple data-testid="print-bill-btn" disabled={printing.busy} onClick={() => printing.print({ invoice })} sx={{ ...TILE, flex: "1 1 120px", justifyContent: "center", fontWeight: 800, fontSize: 14 }}>
+            <Icon name={printing.icon} size={24} />
+            <span aria-live="polite">{printing.label}</span>
           </ButtonBase>
+          {invoice.bill_kind !== "sale" && (
+            <BillSignatureButton invoiceId={Number(invoiceId)}>
+              {({ signed, label, onClick }) => (
+                <Tooltip describeChild title={t("invoices.billPrint.signHint")}>
+                  <ButtonBase focusRipple data-testid="sign-bill-btn" onClick={onClick} sx={{ ...TILE, flex: "1 1 104px", justifyContent: "center", fontWeight: 800, fontSize: 14, ...(signed && { color: "var(--gg-good, #047857)" }) }}>
+                    <Icon name={signed ? "ok" : "sign"} size={24} />
+                    {label}
+                  </ButtonBase>
+                </Tooltip>
+              )}
+            </BillSignatureButton>
+          )}
           {printCount > 0 && (
             <Tooltip title={t("invoices.ManageInvoiceViews.viewBillPrintHistory")}>
               <ButtonBase focusRipple data-testid="print-count-btn" onClick={() => setHistoryOpen(true)} sx={{ ...TILE, fontWeight: 700, fontSize: 13, color: "text.secondary", ...num }}>
@@ -585,6 +600,18 @@ export function ManageFinancialPanel({
             anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             transformOrigin={{ vertical: "top", horizontal: "right" }}
           >
+            <MenuItem
+              data-testid="print-with-note"
+              onClick={() => {
+                setMenuAnchor(null);
+                setNoteOpen(true);
+              }}
+            >
+              <ListItemIcon>
+                <Icon name="print" size={20} />
+              </ListItemIcon>
+              {t("invoices.billPrint.withNote")}
+            </MenuItem>
             <Can perform="invoice:print_log:view">
               <MenuItem
                 onClick={() => {
@@ -669,7 +696,15 @@ export function ManageFinancialPanel({
         </DialogActions>
       </Dialog>
 
-      <ReceiptPrintDialog open={printOpen} onClose={() => setPrintOpen(false)} invoice={invoice} />
+      {noteOpen && (
+        <PrintNoteDialog
+          onClose={() => setNoteOpen(false)}
+          onPrint={(note) => {
+            setNoteOpen(false);
+            printing.print({ invoice, note });
+          }}
+        />
+      )}
       <InvoicePrintHistoryDialog
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}

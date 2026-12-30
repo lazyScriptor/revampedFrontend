@@ -93,6 +93,7 @@ import { PairedSignatureWatcher } from "@/features/signatures/components/PairedS
 import { IncomingCallToast } from "@/features/phone-assistant/components/IncomingCallToast";
 import { OverlayProvider } from "@/components/overlay";
 import { CommandBarHost } from "@/components/command/CommandBarHost";
+import { BillPrintHost } from "@/features/invoices/billPrint/BillPrintHost";
 import { RetailTopBar } from "@/features/retail/RetailTopBar";
 
 const drawerWidth = 260;
@@ -192,7 +193,7 @@ export const authenticatedRoute = createRoute({
 });
 
 /** The pages that have night colours. The others keep the original look until they are converted. */
-const LOOK_PAGES = ["/dashboard", "/invoices", "/break"];
+const LOOK_PAGES = ["/dashboard", "/invoices", "/break", "/settings/bill"];
 
 // --- The Layout Component ---
 function AuthenticatedLayout() {
@@ -391,6 +392,7 @@ function AuthenticatedLayout() {
         { text: "Locations", label: t("nav.locations"), path: "/admin/locations", icon: <PlaceOutlinedIcon fontSize="small" />, requiredPermission: "warehouse:view" },
         { text: "Roles", label: t("nav.roles"), path: "/admin/roles", icon: <AdminPanelSettingsIcon fontSize="small" /> },
         { text: "Permissions", label: t("nav.permissions"), path: "/permissions", icon: <SecurityIcon fontSize="small" /> },
+        { text: "Bill", label: t("nav.billSettings"), path: "/settings/bill", icon: <PrintIcon fontSize="small" />, requiredPermission: "config:manage" },
         { text: "Phone Assistant", label: t("nav.phoneAssistant"), path: "/settings/phone-assistant", icon: <PhoneAndroidOutlinedIcon fontSize="small" />, requiredPermission: "devices:manage" },
         { text: "Activity & Reasons", label: t("nav.activitySettings"), path: "/settings/activity", icon: <TuneOutlinedIcon fontSize="small" />, requiredPermission: "activity:view" },
         { text: "Customer Tiers", label: t("nav.customerTiers"), path: "/settings/customers/tiers", icon: <StarOutlineIcon fontSize="small" />, requiredPermission: "config:manage" },
@@ -820,6 +822,7 @@ function AuthenticatedLayout() {
         <PlanSync />
         <ForcePasswordChange />
         <CommandBarHost />
+        <BillPrintHost />
       </Box>
       </OriginalArea>
     </Box>

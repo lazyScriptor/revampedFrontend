@@ -15,7 +15,6 @@ vi.mock("../../hooks/useInvoiceHooks", () => ({
   useReopenInvoice: () => ({ mutate: reopen, isPending: false }),
   useToggleVault: () => ({ mutate: vault, isPending: false }),
 }));
-vi.mock("../ReceiptPrintDialog", () => ({ ReceiptPrintDialog: () => null }));
 vi.mock("../InvoicePrintHistoryDialog", () => ({ InvoicePrintHistoryDialog: () => null }));
 vi.mock("../DeleteInvoiceDialog", () => ({ DeleteInvoiceDialog: () => null }));
 vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({ WhatsAppButton: () => null }));

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Box, Button, Dialog, IconButton, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useTranslation } from "react-i18next";
@@ -9,7 +8,7 @@ import { suggestedTemplate } from "@/features/whatsapp/lib/whatsapp";
 import type { TemplateKey } from "@/features/whatsapp/api/whatsapp.api";
 import { useInvoiceDetails } from "@/features/invoices/hooks/useInvoiceHooks";
 import { BillStatusBoxes } from "./BillStatusBoxes";
-import { ReceiptPrintDialog } from "./ReceiptPrintDialog";
+import { useBillPrint } from "../billPrint/useBillPrint";
 import { BillBody, customerNameOf } from "./billWindow/BillBody";
 import { Tag } from "./billWindow/parts";
 
@@ -31,8 +30,8 @@ function BillWindow({ open, onClose, invoice: given, onOpenInvoice, whatsAppTemp
   const { t } = useTranslation();
   const narrow = useMediaQuery("(max-width:920px)");
   const still = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const [isPrintOpen, setIsPrintOpen] = useState(false);
   const id = Number(given.invoice_id) || null;
+  const printing = useBillPrint(id);
 
   // Some callers hand over a list row. Only the full bill (the one that carries its print count) is
   // complete enough to show; a row is used for the header while the full bill loads.
@@ -142,26 +141,14 @@ function BillWindow({ open, onClose, invoice: given, onOpenInvoice, whatsAppTemp
             </Tooltip>
           )}
           <BigAction
-            icons={[<Icon key="p" name="print" size={32} />]}
-            label={t("invoices.billWindow.printBill")}
+            icons={[<Icon key="p" name={printing.icon} size={32} />]}
+            label={printing.label}
             count={printCount}
-            disabled={!invoice}
-            onClick={() => setIsPrintOpen(true)}
+            disabled={!invoice || printing.busy}
+            onClick={() => printing.print({ invoice })}
           />
         </Box>
       </Dialog>
-
-      {isPrintOpen && invoice && (
-        <ReceiptPrintDialog
-          open={isPrintOpen}
-          onClose={() => {
-            setIsPrintOpen(false);
-            // the print count may have gone up
-            void details.refetch();
-          }}
-          invoice={invoice}
-        />
-      )}
     </>
   );
 }

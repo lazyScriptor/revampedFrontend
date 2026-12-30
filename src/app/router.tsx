@@ -39,6 +39,7 @@ import {
   ActivityPage,
   ActivitySettingsPage,
   CustomerTiersSettingsPage,
+  BillSettingsPage,
   MobileSignPage,
   PairDevicePage,
   DeviceHomePage,
@@ -449,6 +450,14 @@ const customerTiersSettingsRoute = createRoute({
   component: () => <CustomerTiersSettingsPage />,
 });
 
+// How bills print (Settings → Bill)
+const billSettingsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/settings/bill",
+  beforeLoad: () => requirePermission("config:manage"),
+  component: () => <BillSettingsPage />,
+});
+
 // Permissions Matrix (Admin only)
 const permissionsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
@@ -527,6 +536,7 @@ const routeTree = rootRoute.addChildren([
     activityRoute,
     activitySettingsRoute,
     customerTiersSettingsRoute,
+    billSettingsRoute,
     permissionsRoute,
     adminUsersRoute,
     adminRolesRoute,

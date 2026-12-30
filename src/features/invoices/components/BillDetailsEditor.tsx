@@ -1,48 +1,24 @@
-// Shop phone / address / email printed at the top of every bill. Stored per
-// tenant (PUT /config/bill) and copied into the signed-in session so the
-// receipt preview updates straight away.
+// Shop phone / address / email printed at the top of every bill (PUT /config/bill, one per shop).
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, Collapse, TextField, Typography } from "@mui/material";
-import StorefrontIcon from "@mui/icons-material/Storefront";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import { Alert, Box, Button, TextField } from "@mui/material";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/stores/useAuthStore";
-
-type Bill = { phone: string; address: string; email: string };
-
-const readSaved = (config: any): Bill => {
-  let custom = config?.custom_settings || {};
-  if (typeof custom === "string") {
-    try {
-      custom = JSON.parse(custom) || {};
-    } catch {
-      custom = {};
-    }
-  }
-  return { phone: custom.phone || "", address: custom.address || "", email: custom.email || "" };
-};
+import { BILL_PRINT_KEY, useBillPrintData, type BillContact, type BillPrintData } from "../billPrint/settings";
 
 export function BillDetailsEditor() {
   const { t } = useTranslation();
-  const user = useAuthStore((s) => s.user);
+  const client = useQueryClient();
   const canEdit = useAuthStore((s) => s.hasPermission("config:manage"));
-  const updateUserPartial = useAuthStore((s) => s.updateUserPartial);
-  const config = (user as any)?.configData || {};
-  const saved = readSaved(config);
-  const missing = !saved.phone || !saved.address;
+  const { bill: saved, print } = useBillPrintData();
 
-  const [open, setOpen] = useState(missing);
-  const [form, setForm] = useState<Bill>(saved);
+  const [form, setForm] = useState<BillContact>(saved);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    setForm(readSaved(config));
-    // re-sync only when the stored settings change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(config?.custom_settings ?? null)]);
+  // Follow the saved details when they change (another computer, or the first answer from the server).
+  useEffect(() => setForm({ phone: saved.phone, address: saved.address, email: saved.email }), [saved.phone, saved.address, saved.email]);
 
   if (!canEdit) return null;
 
@@ -53,9 +29,8 @@ export function BillDetailsEditor() {
     setStatus(null);
     try {
       const res: any = await api.put("/config/bill", form);
-      const bill: Bill = res?.data?.bill || form;
-      const custom = typeof config.custom_settings === "object" && config.custom_settings ? config.custom_settings : {};
-      updateUserPartial({ configData: { ...config, custom_settings: { ...custom, ...bill } } } as any);
+      const bill: BillContact = res?.data?.bill || form;
+      client.setQueryData<BillPrintData>(BILL_PRINT_KEY, (d) => ({ print: d?.print ?? print, bill }));
       setStatus({ ok: true, text: t("invoices.BillDetails.saved") });
     } catch (err: any) {
       setStatus({ ok: false, text: err?.response?.data?.message || err?.message || t("invoices.BillDetails.saveFailed") });
@@ -64,48 +39,35 @@ export function BillDetailsEditor() {
     }
   };
 
-  const field = (key: keyof Bill, label: string, extra: Record<string, unknown> = {}) => (
+  const field = (key: keyof BillContact, label: string, extra: Record<string, unknown> = {}) => (
     <TextField
       size="small"
       fullWidth
       label={label}
       value={form[key]}
-      onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+      onChange={(e) => {
+        setStatus(null);
+        setForm((f) => ({ ...f, [key]: e.target.value }));
+      }}
       {...extra}
     />
   );
 
   return (
-    <Box>
-      <Button
-        fullWidth
-        onClick={() => setOpen((o) => !o)}
-        startIcon={<StorefrontIcon />}
-        endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-        sx={{ justifyContent: "space-between", textTransform: "none", fontWeight: 700, color: "var(--gg-text, #0f172a)", px: 0 }}
-      >
-        <Box component="span" sx={{ flexGrow: 1, textAlign: "left" }}>
-          {t("invoices.BillDetails.title")}
-        </Box>
-      </Button>
-      <Collapse in={open}>
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, pt: 1 }}>
-          <Typography variant="caption" sx={{ color: "var(--gg-soft, #64748b)" }}>
-            {t("invoices.BillDetails.hint")}
-          </Typography>
-          {field("phone", t("invoices.BillDetails.phone"), { slotProps: { htmlInput: { inputMode: "tel", style: { fontVariantNumeric: "tabular-nums" } } } })}
-          {field("address", t("invoices.BillDetails.address"))}
-          {field("email", t("invoices.BillDetails.email"), { type: "email" })}
-          <Button variant="contained" disableElevation disabled={!dirty || saving} onClick={save} sx={{ textTransform: "none", fontWeight: 700 }}>
-            {saving ? t("invoices.BillDetails.saving") : t("invoices.BillDetails.save")}
-          </Button>
-          {status && (
-            <Alert severity={status.ok ? "success" : "error"} sx={{ py: 0 }}>
-              {status.text}
-            </Alert>
-          )}
-        </Box>
-      </Collapse>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+      {field("phone", t("invoices.BillDetails.phone"), { slotProps: { htmlInput: { inputMode: "tel", style: { fontVariantNumeric: "tabular-nums" } } } })}
+      {field("address", t("invoices.BillDetails.address"))}
+      {field("email", t("invoices.BillDetails.email"), { type: "email" })}
+      {(dirty || saving) && (
+        <Button variant="contained" disableElevation disabled={saving} onClick={save} sx={{ minHeight: 52, borderRadius: "12px", textTransform: "none", fontWeight: 800, fontSize: 16 }}>
+          {saving ? t("invoices.BillDetails.saving") : t("invoices.BillDetails.save")}
+        </Button>
+      )}
+      {status && (
+        <Alert severity={status.ok ? "success" : "error"} sx={{ py: 0 }}>
+          {status.text}
+        </Alert>
+      )}
     </Box>
   );
 }

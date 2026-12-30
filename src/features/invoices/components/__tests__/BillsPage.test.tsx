@@ -33,7 +33,6 @@ vi.mock("@/features/reviews/hooks/useInvoiceReviews", () => ({ useInvoiceReviews
 vi.mock("@/features/reviews/components/ReviewComposer", () => ({ ReviewComposer: () => null }));
 vi.mock("@/features/reviews/components/ReviewThread", () => ({ ReviewThread: () => null }));
 vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({ WhatsAppButton: () => null }));
-vi.mock("../ReceiptPrintDialog", () => ({ ReceiptPrintDialog: () => null }));
 vi.mock("../InvoicePrintHistoryDialog", () => ({ InvoicePrintHistoryDialog: () => null }));
 vi.mock("../DeleteInvoiceDialog", () => ({ DeleteInvoiceDialog: () => null }));
 

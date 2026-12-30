@@ -1,6 +1,6 @@
 // features/invoices/components/InvoiceReceipt.tsx
 import React, { useMemo } from "react";
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CartItem, calculateLineMath } from "./PosLedgerPanel";
 import { dueDateOf } from "../lib/lineCost";
@@ -8,7 +8,9 @@ import { useInvoiceSignatures } from "@/features/signatures/hooks/useSignatures"
 import i18n from "@/i18n";
 import { tk } from "@/i18n/marker";
 import { RECEIPT_SINHALA_FAMILY, ensureReceiptFontInApp } from "../lib/receiptFont";
-import { getReceiptDesign, getShowIdStatus, type ReceiptDesign } from "../lib/receiptPrefs";
+import { useBillPrintData, type ReceiptDesign } from "../billPrint/settings";
+import { ClearReceiptBody } from "./ClearReceiptBody";
+import { resolveHeldDocument } from "./visual/heldDocument";
 import { printableSignatureStyle, usePrintableSignature } from "../lib/printableSignature";
 import { normalizeSaleLines } from "@/features/retail/api/pos.api";
 import { useReceiptSettings } from "@/features/retail/receipts/useReceiptSettings";
@@ -44,7 +46,8 @@ const SignatureSlot: React.FC<{
   label: string;
   name?: string | null;
   align: "left" | "right";
-}> = ({ src, label, name, align }) => {
+  nameSize?: string;
+}> = ({ src, label, name, align, nameSize = "8px" }) => {
   const printable = usePrintableSignature(src);
   return (
     <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", textAlign: align }}>
@@ -67,7 +70,7 @@ const SignatureSlot: React.FC<{
         )}
       </div>
       <div style={{ borderTop: "1px solid #000000", paddingTop: "1px", fontWeight: 700 }}>{label}</div>
-      <div style={{ fontSize: "8px", fontWeight: 500 }}>{name}</div>
+      <div style={{ fontSize: nameSize, fontWeight: 500 }}>{name}</div>
     </div>
   );
 };
@@ -222,6 +225,19 @@ const fmtDateTime = (dateStr: string | null | undefined) => {
   }
 };
 
+/** How many machines on a line came back. A line keeps the day of its latest return even while some are still out. */
+const cameBackCount = (line: any, billDone: boolean) => {
+  const qty = Number(line.borrow_quantity ?? line.quantity ?? 1);
+  if (billDone || /^returned$/i.test(line.line_status || "")) return qty;
+  const counted = (Number(line.good_returned_qty) || 0) + (Number(line.defective_returned_qty) || 0);
+  // A return day with nothing counted is an old record: all of it came back.
+  if (!counted && (line.returned_date || line.actual_return_date)) return qty;
+  return Math.min(qty, counted);
+};
+
+/** " · 1/3" when only some of a line's machines came back; nothing when all did. */
+const partBack = (line: { qty: number; backQty?: number }) => ((line.backQty ?? line.qty) < line.qty ? ` · ${line.backQty}/${line.qty}` : "");
+
 const calculateDays = (start: string, end: string) => {
   if (!start || !end) return 1;
   const s = new Date(start).getTime();
@@ -363,7 +379,9 @@ export const getReceiptLabels = (lng: ReceiptLanguage): ReceiptLabels => {
 };
 
 export interface InvoiceReceiptProps {
-  id: string; // DOM element ID to be printed
+  // Everything about how the bill looks (paper, language, design, what is on it) comes from the shop's
+  // own choices in Settings → Bill. Pass one only to show something else, such as a preview.
+  id?: string; // DOM element ID to be printed
   invoice?: any; // Full invoice from backend (Active / Completed)
   isDraft?: boolean; // When true, formats as a draft/quotation slip
   draftData?: {
@@ -383,7 +401,7 @@ export interface InvoiceReceiptProps {
   customNotes?: string;
   cashierName?: string;
   isPreview?: boolean; // Render visibly on screen inside a dialog preview
-  design?: ReceiptDesign; // "minimal" (default) or the detailed "classic" layout
+  design?: ReceiptDesign;
   showIdStatus?: boolean; // print whether the customer's ID card is kept
   /** Prints the slip of this return instead of the bill. */
   returnSlip?: SaleReturnRow | null;
@@ -498,11 +516,11 @@ export const InvoiceReceipt = ({
   invoice,
   isDraft = false,
   draftData,
-  paperWidth = "80mm",
-  density = "standard",
+  paperWidth: givenPaper,
+  density: givenDensity,
   language,
-  showTerms = true,
-  showBarcode = true,
+  showTerms: givenTerms,
+  showBarcode: givenBarcode,
   customNotes,
   cashierName,
   isPreview = false,
@@ -514,17 +532,17 @@ export const InvoiceReceipt = ({
 }: InvoiceReceiptProps) => {
   const savedRetail = useReceiptSettings();
   const retail: RetailReceiptSettings = { ...savedRetail, ...retailReceipt };
-  // Fall back to the counter's saved choice so every print path matches the print dialog.
-  const activeDesign: ReceiptDesign = design ?? getReceiptDesign();
-  const printIdStatus = showIdStatus ?? getShowIdStatus();
+  const shop = useBillPrintData();
+  const paperWidth = givenPaper ?? shop.print.paper;
+  const density = givenDensity ?? shop.print.density;
+  const showTerms = givenTerms ?? shop.print.terms;
+  const showBarcode = givenBarcode ?? shop.print.barcode;
+  const activeDesign: ReceiptDesign = design ?? shop.print.design;
+  const printIdStatus = showIdStatus ?? shop.print.idStatus;
   const user = useAuthStore((s) => s.user);
   const config = (user as any)?.configData || {};
 
-  const activeLang: ReceiptLanguage =
-    language ||
-    (typeof window !== "undefined"
-      ? ((localStorage.getItem("pos_receipt_language") as ReceiptLanguage) || "en")
-      : "en");
+  const activeLang: ReceiptLanguage = language || shop.print.language;
 
   const t = getReceiptLabels(activeLang);
 
@@ -561,21 +579,8 @@ export const InvoiceReceipt = ({
   // Company Branding from Tenant Config with fallbacks
   const companyName =
     (config?.business_display_name as string) || "GEARGRID RENTALS";
-  // Shop contact lines come from Bill details (print dialog). Empty ones are left off the bill
-  // rather than printing placeholder text.
-  const customSettings =
-    typeof config?.custom_settings === "string"
-      ? (() => {
-          try {
-            return JSON.parse(config.custom_settings) || {};
-          } catch {
-            return {};
-          }
-        })()
-      : config?.custom_settings || {};
-  const companyAddress = ((config?.address as string) || (customSettings.address as string) || "").trim();
-  const companyPhone = ((config?.phone as string) || (customSettings.phone as string) || "").trim();
-  const companyEmail = ((config?.email as string) || (customSettings.email as string) || "").trim();
+  // Shop contact lines come from Settings → Bill. Empty ones are left off the bill.
+  const { address: companyAddress, phone: companyPhone, email: companyEmail } = shop.bill;
   const contactLine = [companyPhone && `${t.tel} ${companyPhone}`, companyEmail].filter(Boolean).join(" · ");
   const currencyCode = (config?.currency_code as string) || "Rs.";
 
@@ -624,7 +629,11 @@ export const InvoiceReceipt = ({
           days: math.totalDays,
           lineTotal: Number(item.line_total_amount || math.lineCost || 0),
           pricingText,
+          basePrice: Number(item.base_price ?? item.locked_base_price ?? 0),
+          minDays: Number(item.minimum_rental_period ?? item.locked_minimum_days ?? 1),
+          extraRate: Number(item.extra_daily_rate ?? item.locked_extra_daily_rate ?? item.base_price ?? item.locked_base_price ?? 0),
           status: "Draft",
+          backQty: 0,
           returnedDate: null,
           isSale: false,
         };
@@ -721,6 +730,7 @@ export const InvoiceReceipt = ({
         balanceDue,
         vaultStatus: t.vaultPending,
         idHeld: false,
+        heldDoc: null as ReturnType<typeof resolveHeldDocument>["type"],
         statusDisplay: t.statusDraft,
         kind: draftKind,
         sold: draftSold,
@@ -776,7 +786,11 @@ export const InvoiceReceipt = ({
         days,
         lineTotal: valueSoFar,
         pricingText,
+        basePrice,
+        minDays,
+        extraRate,
         status: line.line_status || "Active",
+        backQty: cameBackCount(line, isCompleted),
         returnedDate: line.returned_date || line.actual_return_date || null,
         isSale: false,
       };
@@ -793,6 +807,7 @@ export const InvoiceReceipt = ({
       lineTotal: l.line_total,
       pricingText: `${l.qty} ${l.unit_label} × ${fmtMoney(l.unit_price, currencyCode)}`,
       status: l.status || "sold",
+      backQty: 0,
       returnedDate: null,
       isSale: true,
     }));
@@ -850,6 +865,8 @@ export const InvoiceReceipt = ({
         ? rawPayments.map((p: any, idx: number) => ({
             label: idx === 0 ? t.initialAdvance : `${t.payment} ${idx + 1}`,
             amount: Math.abs(Number(p.payment_amount ?? p.amount ?? 0)),
+            // Money given back to the customer is kept as a minus.
+            refund: Number(p.payment_amount ?? p.amount ?? 0) < 0,
             method: formatPaymentMethod(p.method),
             date: p.payment_date || p.createdAt,
           }))
@@ -911,6 +928,7 @@ export const InvoiceReceipt = ({
             ? t.vaultHeld
             : t.vaultReleased,
       idHeld: invoice.bill_kind === "sale" ? false : Boolean(invoice.id_card_status || cust.is_id_retained_currently),
+      heldDoc: resolveHeldDocument(invoice).type,
       statusDisplay: isCompleted ? t.statusCompleted : t.statusActive,
       kind,
       sold,
@@ -1020,6 +1038,42 @@ export const InvoiceReceipt = ({
 
   const soldHeading = isDraft ? t.sItemsDraft : t.sItemsSold;
   const showSoldList = normalized.kind === "sale" || retail.showItemsSoldOnRentalReceipt;
+
+  if (activeDesign === "clear") {
+    const size = is58mm ? "9.5px" : "11.5px";
+    return (
+      <Box id={id} sx={containerStyle}>
+        <ClearReceiptBody
+          bill={normalized}
+          lng={activeLang}
+          company={{ name: companyName, address: companyAddress, phone: companyPhone, email: companyEmail }}
+          currency={currencyCode}
+          missing={["N/A", t.notOnFile]}
+          narrow={is58mm}
+          wide={isA4}
+          compact={isCompact}
+          showSoldList={showSoldList}
+          showTerms={showTerms}
+          showIdStatus={printIdStatus}
+          customNotes={customNotes}
+          extraRule={resolvedCallRecordingLine}
+          signatures={
+            <div className="avoid-break" style={{ display: "flex", alignItems: "flex-end", gap: "14px", marginTop: "8px", fontSize: size, breakInside: "avoid" }}>
+              <SignatureSlot src={signatures.customer?.src} label={i18n.t("receipt.clear.customerSign", { lng: activeLang })} name={signatures.customer?.name || normalized.customer.name} align="left" nameSize={size} />
+              <SignatureSlot src={signatures.operator?.src} label={i18n.t("receipt.clear.shopSign", { lng: activeLang })} name={signatures.operator?.name || operatorName} align="left" nameSize={size} />
+            </div>
+          }
+          barcode={
+            showBarcode ? (
+              <div className="avoid-break" style={{ marginTop: "6px", breakInside: "avoid" }}>
+                <Code39Barcode value={normalized.docNumber} height={is58mm ? 24 : 28} narrowWidth={is58mm ? 1.1 : 1.3} wideWidth={is58mm ? 2.6 : 3.2} />
+              </div>
+            ) : null
+          }
+        />
+      </Box>
+    );
+  }
 
   if (activeDesign === "minimal") {
     return (
@@ -1275,7 +1329,7 @@ export const InvoiceReceipt = ({
                     paddingLeft: "8px",
                   }}
                 >
-                  [{t.returnedOn} {fmtDateTime(line.returnedDate)}]
+                  [{t.returnedOn} {fmtDate(line.returnedDate)}{partBack(line)}]
                 </div>
               )}
 
@@ -1389,7 +1443,7 @@ export const InvoiceReceipt = ({
                 <span>
                   {p.label} ({p.method}){p.date && fmtPaymentWhen(p.date) ? ` ${fmtPaymentWhen(p.date)}` : ""}:
                 </span>
-                <span style={{ fontWeight: 600 }}>-{fmtMoney(p.amount, currencyCode)}</span>
+                <span style={{ fontWeight: 600, whiteSpace: "nowrap" }}>{p.refund ? "+" : "-"}{fmtMoney(p.amount, currencyCode)}</span>
               </div>
             ))}
             <div
@@ -1562,6 +1616,7 @@ interface MinimalLine {
   days: number;
   lineTotal: number;
   pricingText: string;
+  backQty?: number;
   returnedDate?: string | null;
   isSale?: boolean;
 }
@@ -1580,7 +1635,7 @@ interface MinimalReceiptBodyProps {
     discount: number;
     lateFees: number;
     grandTotal: number;
-    payments: { label: string; amount: number; method: string; date?: string }[];
+    payments: { label: string; amount: number; method: string; date?: string; refund?: boolean }[];
     totalPaid: number;
     balanceDue: number;
     idHeld: boolean;
@@ -1716,7 +1771,7 @@ function MinimalReceiptBody({
               {line.isSale ? line.pricingText : `${shortDate(line.start)} → ${line.end ? shortDate(line.end) : t.openEnded} · ${line.pricingText}`}
             </div>
             {line.returnedDate && (
-              <div style={{ fontSize: small, fontVariantNumeric: "tabular-nums" }}>✓ {t.mReturned(shortDate(line.returnedDate))}</div>
+              <div style={{ fontSize: small, fontVariantNumeric: "tabular-nums" }}>{partBack(line) ? "" : "✓ "}{t.mReturned(shortDate(line.returnedDate))}{partBack(line)}</div>
             )}
           </div>
         ))
@@ -1740,7 +1795,7 @@ function MinimalReceiptBody({
       <div style={{ marginTop: hasExtras ? "2px" : 0 }}>{row(t.mTotal, fmtMoney(n.grandTotal, currency), { strong: true, size: big })}</div>
       {n.payments.map((p, i) => (
         <div key={i} style={{ fontSize: small }}>
-          {row(`${p.label} · ${p.method}${p.date && fmtPaymentWhen(p.date) ? ` · ${fmtPaymentWhen(p.date)}` : ""}`, fmtMoney(p.amount, currency))}
+          {row(`${p.label} · ${p.method}${p.date && fmtPaymentWhen(p.date) ? ` · ${fmtPaymentWhen(p.date)}` : ""}`, `${p.refund ? "-" : ""}${fmtMoney(p.amount, currency)}`)}
         </div>
       ))}
       {n.payments.length > 1 && row(t.mPaid, fmtMoney(n.totalPaid, currency))}

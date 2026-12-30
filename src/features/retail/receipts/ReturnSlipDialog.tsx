@@ -6,6 +6,7 @@ import PrintIcon from "@mui/icons-material/Print";
 import { useTranslation } from "react-i18next";
 import { InvoiceReceipt, type ReceiptLanguage } from "@/features/invoices/components/InvoiceReceipt";
 import { handlePrintInvoice } from "@/features/invoices/hooks/useInvoiceHooks";
+import { useBillPrintData, type BillPaper } from "@/features/invoices/billPrint/settings";
 import type { SaleReturnRow } from "./receiptModel";
 
 interface Props {
@@ -18,14 +19,12 @@ interface Props {
 /** Preview and print the slip of one return of sold items (80 mm, 58 mm or a simple A4 sheet). */
 export const ReturnSlipDialog = onPaper(function ReturnSlipDialog({ open, onClose, invoice, ret }: Props) {
   const { t } = useTranslation();
-  const [paperWidth, setPaperWidth] = useState<"80mm" | "58mm" | "a4">("80mm");
-  const [language, setLanguage] = useState<ReceiptLanguage>(() => {
-    try {
-      return (localStorage.getItem("pos_receipt_language") as ReceiptLanguage) || "en";
-    } catch {
-      return "en";
-    }
-  });
+  // Starts as the shop's own choice (Settings → Bill); a change here is for this slip only.
+  const shop = useBillPrintData().print;
+  const [chosenPaper, setPaperWidth] = useState<BillPaper | null>(null);
+  const [chosenLanguage, setLanguage] = useState<ReceiptLanguage | null>(null);
+  const paperWidth = chosenPaper ?? shop.paper;
+  const language = chosenLanguage ?? shop.language;
   const [printing, setPrinting] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -87,16 +86,8 @@ export const ReturnSlipDialog = onPaper(function ReturnSlipDialog({ open, onClos
               exclusive
               size="small"
               value={language}
-              onChange={(_, v) => {
-                if (!v) return;
-                setLanguage(v);
-                try {
-                  localStorage.setItem("pos_receipt_language", v);
-                } catch {
-                  /* private mode */
-                }
-              }}
-              aria-label={t("invoices.ReceiptPrintDialog.receiptLanguage")}
+              onChange={(_, v) => v && setLanguage(v)}
+              aria-label={t("invoices.billPrint.language")}
             >
               <ToggleButton value="en" sx={{ fontWeight: 800 }}>EN</ToggleButton>
               <ToggleButton value="si" sx={{ fontWeight: 800 }}>සිං</ToggleButton>

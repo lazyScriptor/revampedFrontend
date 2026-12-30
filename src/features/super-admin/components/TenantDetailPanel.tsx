@@ -382,7 +382,7 @@ export default function TenantDetailPanel({ tenantId }: Props) {
                                 </MenuItem>
                                 <MenuItem value="en">
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                        <Box component="span">{t("invoices.ReceiptPrintDialog.english")}</Box>
+                                        <Box component="span">{t("invoices.billPrint.english")}</Box>
                                     </Box>
                                 </MenuItem>
                             </TextField>

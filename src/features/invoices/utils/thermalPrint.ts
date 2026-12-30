@@ -202,13 +202,8 @@ export const handlePrintInvoice = async (
   const resolvedTargetId = typeof target === "string" ? target : target?.sourceElementId || "printable-invoice";
   const resolvedOptions: PrintInvoiceOptions | undefined = typeof target === "string" ? options : target;
 
-  let contentElement = document.getElementById(resolvedTargetId);
-  if (!contentElement) {
-    // Resilient fallback: search for any active printable receipt element in the DOM
-    contentElement = document.querySelector('[id^="printable-receipt"]') as HTMLElement ||
-                     document.getElementById("pos-dispatch-silent-receipt") ||
-                     document.getElementById("history-reprint-dom");
-  }
+  // Only ever the bill that was asked for: printing whatever else is on the page would hand a customer someone else's bill.
+  const contentElement = document.getElementById(resolvedTargetId);
 
   if (!contentElement) {
     console.error(`Print element with ID '${resolvedTargetId}' not found.`);
@@ -278,8 +273,8 @@ export const handlePrintInvoice = async (
     const data = await res.json().catch(() => ({}));
     if (res.ok && data?.ok) {
       const result: PrintResult = { method: "direct", jobId: data.jobId ?? null, printer: data.printer, heightMm };
-      // Record print audit log to backend and refresh audit views
-      await logPrintEventToServer(resolvedOptions, result, heightMm);
+      // The paper is out: keep the print record in the background, nobody has to wait for it.
+      void logPrintEventToServer(resolvedOptions, result, heightMm);
       return result;
     }
     fallbackReason = data?.error || `Agent responded ${res.status}`;

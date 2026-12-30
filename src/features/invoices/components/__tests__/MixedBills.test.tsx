@@ -64,7 +64,7 @@ vi.mock("@/features/signatures/hooks/useSignatures", () => ({
   useInvoiceSignatures: () => ({ data: { signatures: [] } }),
 }));
 vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({ WhatsAppButton: () => null }));
-vi.mock("../ReceiptPrintDialog", () => ({ ReceiptPrintDialog: () => null }));
+vi.mock("@/features/signatures/components/BillSignatureButton", () => ({ BillSignatureButton: () => null }));
 vi.mock("../InvoicePrintHistoryDialog", () => ({ InvoicePrintHistoryDialog: () => null }));
 
 const deleteMutate = vi.fn();

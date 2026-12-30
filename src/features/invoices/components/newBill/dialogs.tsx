@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { BigAction, Icon, LetterFace, MachinePicture } from "@/components/ui/pictures";
 import { formatDateTime } from "@/lib/dates";
 import { equipmentName } from "@/lib/equipmentName";
+import { BillSignatureButton } from "@/features/signatures/components/BillSignatureButton";
+import { useBillPrint } from "../../billPrint/useBillPrint";
 import { calculateLineMath, type CartItem } from "../PosLedgerPanel";
 import type { CartFees, SaleCartLine } from "../../store/posCartStore";
 import { formatCustomerDisplayName } from "../visual/heldDocument";
@@ -101,8 +103,9 @@ export function ConfirmGiveDialog({ open, onClose, onGive, submitting, billDateI
 }
 
 /** Saved: print, or on to the next person. */
-export function AfterGiveDialog({ open, onClose, onPrint, invoice }: { open: boolean; onClose: () => void; onPrint: () => void; invoice: any | null }) {
+export function AfterGiveDialog({ open, onClose, invoice }: { open: boolean; onClose: () => void; invoice: any | null }) {
   const { t } = useTranslation();
+  const printing = useBillPrint(invoice?.invoice_id);
   const sale = invoice?.bill_kind === "sale";
   const name = formatCustomerDisplayName(invoice?.Customer);
   const first = invoice?.InvoiceLines?.[0];
@@ -132,9 +135,14 @@ export function AfterGiveDialog({ open, onClose, onPrint, invoice }: { open: boo
           <Typography sx={{ fontSize: 22, fontWeight: 800, ...NUM }}>Rs. {money(Number(invoice?.total_amount || 0))}</Typography>
         </Box>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, "& > :not(style) ~ :not(style)": { ml: 0 } }}>
-        <BigAction tone="soft" icons={[<Icon key="print" name="print" size={28} />]} label="" aria-label={t("pages.Invoices.printPosBillThermal")} title={t("pages.Invoices.printPosBillThermal")} onClick={onPrint} />
-        <BigAction icons={[<Icon key="who" name="who" size={28} />]} label={t("invoices.newBill.next")} onClick={onClose} sx={{ flex: 2 }} />
+      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: "wrap", "& > :not(style) ~ :not(style)": { ml: 0 } }}>
+        <BigAction tone="soft" icons={[<Icon key="print" name={printing.icon} size={28} />]} label={printing.label} disabled={printing.busy} onClick={() => printing.print({ invoice })} />
+        {!sale && Number(invoice?.invoice_id) > 0 && (
+          <BillSignatureButton invoiceId={Number(invoice.invoice_id)}>
+            {({ signed, label, onClick }) => <BigAction tone="soft" icons={[<Icon key="sign" name={signed ? "ok" : "sign"} size={28} />]} label={label} onClick={onClick} />}
+          </BillSignatureButton>
+        )}
+        <BigAction icons={[<Icon key="who" name="who" size={28} />]} label={t("invoices.newBill.next")} onClick={onClose} sx={{ flex: "1 1 100%" }} />
       </DialogActions>
     </Dialog>
   );

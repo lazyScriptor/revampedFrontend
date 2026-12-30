@@ -1,10 +1,7 @@
-// The shop's retail receipt choices, next to the other bill settings in the print dialog. Only shown
+// The shop's retail receipt choices, on the Settings → Bill page. Only shown
 // when the shop has retail and the user may change settings (the server needs config:manage).
 import { useEffect, useState } from "react";
-import { Box, Button, Collapse, FormControlLabel, Switch, TextField, Typography } from "@mui/material";
-import ReceiptOutlinedIcon from "@mui/icons-material/ReceiptOutlined";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import { Alert, Box, Button, FormControlLabel, Switch, TextField, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { errorMessage } from "../api/http";
@@ -19,7 +16,6 @@ export function RetailReceiptSettings() {
   const canEdit = useAuthStore((s) => s.hasPermission("config:manage"));
   const saved = useReceiptSettings();
   const save = useSaveReceiptSettings();
-  const [open, setOpen] = useState(false);
   const [form, setForm] = useState(saved);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -36,18 +32,15 @@ export function RetailReceiptSettings() {
     });
   };
 
-  const toggle = (key: "shortSaleReceipt" | "showItemsSoldOnRentalReceipt" | "showCashier", label: string, hint?: string) => (
-    <Box>
+  const toggle = (key: "shortSaleReceipt" | "showItemsSoldOnRentalReceipt" | "showCashier", label: string, hint = "") => (
+    <Tooltip describeChild title={hint} placement="top-start">
       <FormControlLabel
-        control={<Switch size="small" checked={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.checked }))} />}
-        label={<Typography variant="body2" sx={{ fontWeight: 600, color: "#334155" }}>{label}</Typography>}
+        labelPlacement="start"
+        control={<Switch checked={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.checked }))} />}
+        label={label}
+        sx={{ m: 0, minHeight: 52, justifyContent: "space-between", "& .MuiFormControlLabel-label": { fontSize: 16, fontWeight: 700 } }}
       />
-      {hint && (
-        <Typography variant="caption" sx={{ display: "block", color: "#64748b", ml: 4.5, mt: -0.5 }}>
-          {hint}
-        </Typography>
-      )}
-    </Box>
+    </Tooltip>
   );
 
   const footer = (key: "saleFooter" | "returnSlipFooter", label: string) => (
@@ -65,36 +58,22 @@ export function RetailReceiptSettings() {
   );
 
   return (
-    <Box data-testid="retail-receipt-settings">
-      <Button
-        fullWidth
-        onClick={() => setOpen((o) => !o)}
-        startIcon={<ReceiptOutlinedIcon />}
-        endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-        aria-expanded={open}
-        sx={{ justifyContent: "space-between", textTransform: "none", fontWeight: 700, color: "#0f172a", px: 0 }}
-      >
-        <Box component="span" sx={{ flexGrow: 1, textAlign: "left" }}>
-          {t("retail.receipts.settingsTitle")}
-        </Box>
-      </Button>
-      <Collapse in={open} unmountOnExit>
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, pt: 1 }}>
-          {toggle("shortSaleReceipt", t("retail.receipts.shortSale"), t("retail.receipts.shortSaleHint"))}
-          {footer("saleFooter", t("retail.receipts.saleFooter"))}
-          {toggle("showItemsSoldOnRentalReceipt", t("retail.receipts.showItemsSold"))}
-          {toggle("showCashier", t("retail.receipts.showCashier"))}
-          {footer("returnSlipFooter", t("retail.receipts.returnSlipFooter"))}
-          <Button variant="contained" disableElevation disabled={!dirty || save.isPending} onClick={onSave} sx={{ fontWeight: 800, textTransform: "none", alignSelf: "flex-start" }}>
-            {t("common.save")}
-          </Button>
-          {status && (
-            <Typography variant="caption" role="status" sx={{ fontWeight: 600, color: status.ok ? "#15803d" : "#b91c1c" }}>
-              {status.text}
-            </Typography>
-          )}
-        </Box>
-      </Collapse>
+    <Box data-testid="retail-receipt-settings" sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      {toggle("shortSaleReceipt", t("retail.receipts.shortSale"), t("retail.receipts.shortSaleHint"))}
+      {toggle("showItemsSoldOnRentalReceipt", t("retail.receipts.showItemsSold"))}
+      {toggle("showCashier", t("retail.receipts.showCashier"))}
+      {footer("saleFooter", t("retail.receipts.saleFooter"))}
+      {footer("returnSlipFooter", t("retail.receipts.returnSlipFooter"))}
+      {(dirty || save.isPending) && (
+        <Button variant="contained" disableElevation disabled={save.isPending} onClick={onSave} sx={{ minHeight: 52, borderRadius: "12px", fontWeight: 800, fontSize: 16, textTransform: "none" }}>
+          {t("common.save")}
+        </Button>
+      )}
+      {status && (
+        <Alert severity={status.ok ? "success" : "error"} sx={{ py: 0 }}>
+          {status.text}
+        </Alert>
+      )}
     </Box>
   );
 }

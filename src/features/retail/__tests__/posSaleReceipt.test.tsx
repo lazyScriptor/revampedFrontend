@@ -76,14 +76,17 @@ vi.mock("@/features/equipment/hooks/useCategoryHooks", () => ({
 }));
 
 const printSpy = vi.fn();
+vi.mock("@/features/signatures/components/BillSignatureButton", () => ({ BillSignatureButton: () => null }));
+vi.mock("@/features/signatures/hooks/useSignatures", () => ({ useInvoiceSignatures: () => ({ data: { signatures: [] }, isFetching: false }) }));
+vi.mock("@/features/invoices/billPrint/settings", async (orig) => {
+  const real = await orig<typeof import("@/features/invoices/billPrint/settings")>();
+  return { ...real, useBillPrintData: () => ({ bill: { phone: "", address: "", email: "" }, print: real.DEFAULT_BILL_PRINT, isFetching: false }) };
+});
 vi.mock("@/features/invoices/hooks/useInvoiceHooks", async (orig) => ({
   ...(await orig<typeof import("@/features/invoices/hooks/useInvoiceHooks")>()),
   handlePrintInvoice: (...a: any[]) => printSpy(...a),
 }));
 
-vi.mock("@/features/invoices/components/ReceiptPrintDialog", () => ({
-  ReceiptPrintDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="receipt-print-dialog" /> : null),
-}));
 vi.mock("@/features/invoices/components/InvoiceReceipt", () => ({
   InvoiceReceipt: () => null,
 }));
@@ -163,9 +166,20 @@ vi.mock("../api/pos.api", async (orig) => ({
   postSaleInvoice: (...a: any[]) => posApi.postSaleInvoice(...a),
 }));
 
-import InvoicesRoute from "@/routes/Invoices";
+import InvoicesPage from "@/routes/Invoices";
+import { BillPrintHost } from "@/features/invoices/billPrint/BillPrintHost";
+import { useBillPrintStore } from "@/features/invoices/billPrint/useBillPrint";
 import { ShortcutHost } from "@/components/command/ShortcutHost";
 import { usePosCartStore, selectSaleLines } from "@/features/invoices/store/posCartStore";
+
+// Bills are printed by the host that sits beside every page.
+const InvoicesRoute = () => (
+  <>
+    <InvoicesPage />
+    <BillPrintHost />
+  </>
+);
+beforeEach(() => useBillPrintStore.setState({ queue: [], printed: null }));
 
 let settingsReceipt: Record<string, any> = {};
 beforeEach(() => {
@@ -239,7 +253,7 @@ describe("Sell & print prints the short sale receipt", () => {
     posApi.postSaleInvoice.mockResolvedValue({ invoice_id: 777, status: "Completed", bill_kind: "sale", change_due: 4000 });
     await sellOneWithPayment("5000");
     const [id, options] = printSpy.mock.calls[0];
-    expect(id).toBe("pos-dispatch-silent-receipt");
+    expect(id).toMatch(/^bill-print-\d+$/);
     expect(options).toMatchObject({ docType: "SALE_RECEIPT", invoiceId: 777, docNumber: "INV-777", changeDue: 4000 });
     expect(options.billSnapshot).toMatchObject({ bill_kind: "sale", change_due: 4000 });
     expect(options.billSnapshot.SaleLines).toHaveLength(1);

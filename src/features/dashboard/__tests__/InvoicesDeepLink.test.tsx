@@ -48,9 +48,6 @@ vi.mock("@/features/invoices/components/ReturnSettlementDialog", () => ({
 vi.mock("@/features/invoices/components/InvoiceReceipt", () => ({
   InvoiceReceipt: () => null,
 }));
-vi.mock("@/features/invoices/components/ReceiptPrintDialog", () => ({
-  ReceiptPrintDialog: () => null,
-}));
 vi.mock("@/features/invoices/hooks/usePosEquipmentCatalog", () => ({
   POS_CATALOG_KEY: ["pos-catalog"],
 }));

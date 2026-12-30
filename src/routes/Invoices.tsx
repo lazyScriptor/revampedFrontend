@@ -21,11 +21,9 @@ import {
   ManageFinancialPanel,
 } from "@/features/invoices/components/ManageInvoiceViews";
 import { ReturnSettlementDialog } from "@/features/invoices/components/ReturnSettlementDialog";
-import { InvoiceReceipt } from "@/features/invoices/components/InvoiceReceipt";
-import { useReceiptSettings } from "@/features/retail/receipts/useReceiptSettings";
-import { ReceiptPrintDialog } from "@/features/invoices/components/ReceiptPrintDialog";
 import { api } from "@/lib/api";
-import { useInvoiceDetails, handlePrintInvoice } from "@/features/invoices/hooks/useInvoiceHooks";
+import { useInvoiceDetails } from "@/features/invoices/hooks/useInvoiceHooks";
+import { useBillPrintStore } from "@/features/invoices/billPrint/useBillPrint";
 import {
   usePosCartStore,
   selectRentalLines,
@@ -144,7 +142,6 @@ export default function InvoicesRoute() {
   const [isConfirmDispatchOpen, setIsConfirmDispatchOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [priceChanges, setPriceChanges] = useState<PriceChangeItem[] | null>(null);
-  const receiptSettings = useReceiptSettings();
   const [pendingSaleParams, setPendingSaleParams] = useState<SaleSubmitParams | null>(null);
   // A mixed bill waiting for the cashier to confirm new prices; holds whether to print afterwards.
   const [pendingMixedPrint, setPendingMixedPrint] = useState<boolean | null>(null);
@@ -153,8 +150,7 @@ export default function InvoicesRoute() {
   // ── Thermal Bill Print States ──────────────────────────────────────────────────
   const [lastDispatchedInvoice, setLastDispatchedInvoice] = useState<any | null>(null);
   const [isPostDispatchOpen, setIsPostDispatchOpen] = useState(false);
-  const [isEstimatePrintOpen, setIsEstimatePrintOpen] = useState(false);
-  const [isDispatchPrintOpen, setIsDispatchPrintOpen] = useState(false);
+  const printBill = useBillPrintStore((s) => s.print);
 
   // ── Auto-navigation on mobile ─────────────────────────────────────────────────
   useEffect(() => {
@@ -279,29 +275,7 @@ export default function InvoicesRoute() {
       setLastDispatchedInvoice(hydratedInvoice);
       setIsConfirmDispatchOpen(false);
 
-      if (shouldAutoPrint) {
-        setTimeout(() => {
-          const cust = hydratedInvoice.Customer || selectedCustomer;
-          const custName = cust?.company_name || `${cust?.first_name || ""} ${cust?.last_name || ""}`.trim() || "Walk-in Customer";
-          const paid = hydratedInvoice.Payments?.reduce((s: number, p: any) => s + Number(p.payment_amount || 0), 0) || 0;
-          handlePrintInvoice("pos-dispatch-silent-receipt", {
-            invoiceId: hydratedInvoice.invoice_id,
-            docNumber: `INV-${hydratedInvoice.invoice_id}`,
-            docType: "DISPATCH",
-            customerName: custName,
-            customerPhone: cust?.phone_number,
-            totalItems: cartItems.length,
-            totalMachines: cartItems.reduce((acc, it) => acc + (it.borrow_quantity || 1), 0),
-            subtotal: Number(hydratedInvoice.sub_total || 0),
-            transportFee: Number(hydratedInvoice.transport_fee || 0),
-            discountAmount: Number(hydratedInvoice.discount_amount || 0),
-            grandTotal: Number(hydratedInvoice.total_amount || 0),
-            totalPaid: paid,
-            balanceDue: Math.max(0, Number(hydratedInvoice.total_amount || 0) - paid),
-            billSnapshot: hydratedInvoice,
-          });
-        }, 350);
-      }
+      if (shouldAutoPrint) printBill({ invoice: hydratedInvoice });
 
       // Open post-dispatch dialog with summary & quick print
       setIsPostDispatchOpen(true);
@@ -414,30 +388,7 @@ export default function InvoicesRoute() {
       setLastDispatchedInvoice(hydratedInvoice);
       setIsConfirmDispatchOpen(false);
 
-      if (shouldAutoPrint) {
-        setTimeout(() => {
-          const cust = hydratedInvoice.Customer || st.selectedCustomer;
-          const custName =
-            cust?.company_name || `${cust?.first_name || ""} ${cust?.last_name || ""}`.trim() || "Walk-in Customer";
-          const paid = hydratedInvoice.Payments?.reduce((sum: number, p: any) => sum + Number(p.payment_amount || 0), 0) || 0;
-          handlePrintInvoice("pos-dispatch-silent-receipt", {
-            invoiceId: hydratedInvoice.invoice_id,
-            docNumber: `INV-${hydratedInvoice.invoice_id}`,
-            docType: "DISPATCH",
-            customerName: custName,
-            customerPhone: cust?.phone_number,
-            totalItems: curRentals.length + curSales.length,
-            totalMachines: curRentals.reduce((acc, it) => acc + (it.borrow_quantity || 1), 0),
-            subtotal: Number(hydratedInvoice.sub_total || 0),
-            transportFee: Number(hydratedInvoice.transport_fee || 0),
-            discountAmount: Number(hydratedInvoice.discount_amount || 0),
-            grandTotal: Number(hydratedInvoice.total_amount || 0),
-            totalPaid: paid,
-            balanceDue: Math.max(0, Number(hydratedInvoice.total_amount || 0) - paid),
-            billSnapshot: hydratedInvoice,
-          });
-        }, 350);
-      }
+      if (shouldAutoPrint) printBill({ invoice: hydratedInvoice });
 
       setIsPostDispatchOpen(true);
       resetAll();
@@ -560,32 +511,7 @@ export default function InvoicesRoute() {
       setPendingSaleParams(null);
       setLastDispatchedInvoice(hydratedInvoice);
 
-      setTimeout(() => {
-        const cust = hydratedInvoice.Customer || st.selectedCustomer;
-        const custName =
-          cust?.company_name || `${cust?.first_name || ""} ${cust?.last_name || ""}`.trim() || "Walk-in Customer";
-        const paid =
-          hydratedInvoice.Payments?.reduce((s: number, p: any) => s + Number(p.payment_amount || 0), 0) || 0;
-        const qtySum = curSaleLines.reduce((acc, l) => acc + l.qty, 0);
-        handlePrintInvoice("pos-dispatch-silent-receipt", {
-          invoiceId: hydratedInvoice.invoice_id,
-          docNumber: `INV-${hydratedInvoice.invoice_id}`,
-          // The short retail receipt is its own kind of print; with it switched off the full bill prints as before.
-          docType: receiptSettings.shortSaleReceipt ? "SALE_RECEIPT" : hydratedInvoice.status === "Completed" ? "COMPLETED" : "DISPATCH",
-          changeDue: hydratedInvoice.change_due ?? null,
-          customerName: custName,
-          customerPhone: cust?.phone_number,
-          totalItems: curSaleLines.length,
-          totalMachines: qtySum,
-          subtotal: Number(hydratedInvoice.sale_total ?? curSub),
-          transportFee: Number(hydratedInvoice.transport_fee || 0),
-          discountAmount: Number(hydratedInvoice.discount_amount || 0),
-          grandTotal: Number(hydratedInvoice.total_amount || 0),
-          totalPaid: paid,
-          balanceDue: Math.max(0, Number(hydratedInvoice.total_amount || 0) - paid),
-          billSnapshot: hydratedInvoice,
-        });
-      }, 350);
+      printBill({ invoice: hydratedInvoice });
 
       setIsPostDispatchOpen(true);
       resetAll();
@@ -719,7 +645,17 @@ export default function InvoicesRoute() {
         onToggleCollapse={() => setIsTerminalOpen(!isTerminalOpen)}
         onConfirmDispatch={() => void requestDispatch()}
         onConfirmSale={(params) => void executeSaleCheckout(params)}
-        onPrintEstimate={() => setIsEstimatePrintOpen(true)}
+        onPrintEstimate={() =>
+          printBill({
+            draftData: {
+              customer: selectedCustomer,
+              onBehalfOfCustomer,
+              items: cartItems,
+              saleLines: retailEnabled ? saleLines : [],
+              fees,
+            },
+          })
+        }
         onBlocked={handleBlocked}
         isSubmitting={isSubmitting}
         billDate={billDate}
@@ -816,41 +752,7 @@ export default function InvoicesRoute() {
       <AfterGiveDialog
         open={isPostDispatchOpen}
         onClose={() => setIsPostDispatchOpen(false)}
-        onPrint={() => setIsDispatchPrintOpen(true)}
         invoice={lastDispatchedInvoice}
-      />
-
-      {/* ── Silent / Immediate Print Mount for Newly Created Invoice ─────────────── */}
-      {lastDispatchedInvoice && (
-        <InvoiceReceipt
-          id="pos-dispatch-silent-receipt"
-          invoice={lastDispatchedInvoice}
-        />
-      )}
-
-      {/* ── Dispatched Invoice Print & Customizer Dialog ─────────────────────────── */}
-      {lastDispatchedInvoice && (
-        <ReceiptPrintDialog
-          open={isDispatchPrintOpen}
-          onClose={() => setIsDispatchPrintOpen(false)}
-          invoice={lastDispatchedInvoice}
-          title={t("pages.Invoices.posBillInv", { invoice_id: lastDispatchedInvoice.invoice_id })}
-        />
-      )}
-
-      {/* ── Mid-way Quotation / Estimate Print & Customizer Dialog ───────────────── */}
-      <ReceiptPrintDialog
-        open={isEstimatePrintOpen}
-        onClose={() => setIsEstimatePrintOpen(false)}
-        isDraft={true}
-        draftData={{
-          customer: selectedCustomer,
-          onBehalfOfCustomer,
-          items: cartItems,
-          saleLines: retailEnabled ? saleLines : [],
-          fees,
-        }}
-        title={t("pages.Invoices.quotationEstimateSlipPreview")}
       />
 
       <ClearCartDialog

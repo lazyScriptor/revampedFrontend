@@ -35,7 +35,7 @@ const mount = () => {
     <QueryClientProvider client={client}>
       <ThemeProvider theme={createTheme()}>
         <RetailReceiptSettings />
-        <InvoiceReceipt id="r" invoice={saleBill} isPreview showBarcode={false} language="en" />
+        <InvoiceReceipt id="r" invoice={saleBill} isPreview showBarcode={false} design="minimal" language="en" />
       </ThemeProvider>
     </QueryClientProvider>,
   );
@@ -50,9 +50,7 @@ beforeEach(() => {
   signIn();
 });
 
-const open = async () => {
-  fireEvent.click(await screen.findByRole("button", { name: /Retail receipts/ }));
-};
+const open = () => screen.findByTestId("retail-receipt-settings");
 
 describe("Retail receipts settings", () => {
   it("is shown only when retail is on and the user may change settings", async () => {
@@ -85,8 +83,7 @@ describe("Retail receipts settings", () => {
     await screen.findByTestId("short-sale-receipt"); // short receipt by default
     expect(screen.getByText("Cashier: Dilini")).toBeTruthy();
     await open();
-    const save = screen.getByRole("button", { name: "Save" });
-    expect(save).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull(); // nothing changed yet
     fireEvent.click(screen.getByRole("switch", { name: "Short receipt for sales" }));
     fireEvent.click(screen.getByRole("switch", { name: "Show cashier" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Sale receipt footer" }), { target: { value: "Goods can be returned in 7 days" } });

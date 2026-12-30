@@ -19,7 +19,6 @@ vi.mock("@/features/invoices/components/PosCustomerPanel", async () => {
     ),
   };
 });
-vi.mock("@/features/invoices/components/ReceiptPrintDialog", () => ({ ReceiptPrintDialog: () => null }));
 vi.mock("@/features/invoices/components/InvoiceReceipt", () => ({ InvoiceReceipt: () => null }));
 vi.mock("@/features/invoices/hooks/usePosEquipmentCatalog", async (o) => ({
   ...(await o<any>()),

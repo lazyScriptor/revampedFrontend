@@ -34,7 +34,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import { useInvoiceList } from "@/features/invoices/hooks/useInvoiceHooks";
 import { ReturnSettlementDialog } from "@/features/invoices/components/ReturnSettlementDialog";
 import { InvoiceReceipt } from "@/features/invoices/components/InvoiceReceipt";
-import { ReceiptPrintDialog } from "@/features/invoices/components/ReceiptPrintDialog";
+import { useBillPrintStore } from "@/features/invoices/billPrint/useBillPrint";
 import { InvoicePrintHistoryDialog } from "@/features/invoices/components/InvoicePrintHistoryDialog";
 import { Can } from "@/components/auth/Can";
 import { formatDisplayDate, todayLocalStr } from "@/lib/dates";
@@ -62,8 +62,7 @@ export default function RentalHistoryRoute() {
   );
   const [drawerTab, setDrawerTab] = useState<"details" | "reviews">("details");
 
-  // Dedicated state for POS receipt preview & print dialog and print history modal
-  const [invoiceToPrint, setInvoiceToPrint] = useState<any | null>(null);
+  const printBill = useBillPrintStore((s) => s.print);
   const [invoiceForPrintHistory, setInvoiceForPrintHistory] = useState<any | null>(null);
 
   // Fetch reviews for the open invoice (skips until something's selected).
@@ -231,7 +230,7 @@ export default function RentalHistoryRoute() {
           <Tooltip title={t("pages.RentalHistory.printPosBill")}>
             <IconButton
               size="small"
-              onClick={() => setInvoiceToPrint(params.row)}
+              onClick={() => printBill({ invoice: params.row })}
               sx={{ color: "slate.500", bgcolor: "slate.100" }}
             >
               <PrintIcon fontSize="small" />
@@ -493,7 +492,7 @@ export default function RentalHistoryRoute() {
                 size="small"
                 variant="contained"
                 startIcon={<PrintIcon fontSize="small" />}
-                onClick={() => setInvoiceToPrint(viewInvoiceDetails)}
+                onClick={() => printBill({ invoice: viewInvoiceDetails })}
                 sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2 }}
               >
                 {t("pages.RentalHistory.printBill")}
@@ -549,13 +548,6 @@ export default function RentalHistoryRoute() {
         onClose={() => setSelectedInvoiceForReturn(null)}
         invoice={selectedInvoiceForReturn}
         showToast={showToast}
-      />
-
-      <ReceiptPrintDialog
-        open={!!invoiceToPrint}
-        onClose={() => setInvoiceToPrint(null)}
-        invoice={invoiceToPrint}
-        onPrinted={(msg, sev) => showToast(msg, sev)}
       />
 
       {invoiceForPrintHistory && (

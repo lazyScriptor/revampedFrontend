@@ -176,8 +176,16 @@ describe("after a return", () => {
     return <button onClick={() => open(RETURN_OVERLAY_ID, { invoiceId: 501, invoice: currentInvoice, saleLineId: 11 })}>open-return</button>;
   }
 
+  it("the slip comes out in the shop's own bill language", async () => {
+    useAuthStore.setState({ user: { first_name: "Nimal", plan: { features: { retail: true } }, configData: {} } as any });
+    currentInvoice = bill();
+    renderCatalogUi(<ReturnSlipDialog open onClose={vi.fn()} invoice={currentInvoice} ret={normalizeSaleReturn(refundReturn)} />);
+    expect((await screen.findByRole("button", { name: "සිං" })).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("offers Print slip, loads the newest return from GET sale-returns and opens its slip", async () => {
     signIn({ permissions: ["retail:return", "retail:view"] });
+    useAuthStore.setState((s) => ({ user: { ...s.user, configData: { custom_settings: { bill_print: { language: "en" } } } } as any }));
     currentInvoice = bill({ SaleLines: [saleLine], total_amount: 9910, Payments: [{ payment_amount: 9910, method: "Cash" }], Customer: { first_name: "Walk-in", is_walk_in: true } });
     api.postSaleReturn.mockResolvedValue({ invoice: {}, settlement: { refunded: 3000, credited: 0, payment_id: 9 } });
     api.fetchSaleReturns.mockResolvedValue([normalizeSaleReturn(refundReturn), normalizeSaleReturn(keptReturn)]);
@@ -195,7 +203,7 @@ describe("after a return", () => {
   }, 15000);
 
   it("the bill's print history lists each return with its own Print return slip button", async () => {
-    useAuthStore.setState({ user: { first_name: "Nimal", plan: { features: { retail: true } }, configData: {} } as any });
+    useAuthStore.setState({ user: { first_name: "Nimal", plan: { features: { retail: true } }, configData: { custom_settings: { bill_print: { language: "en" } } } } as any });
     currentInvoice = bill();
     api.fetchSaleReturns.mockResolvedValue([normalizeSaleReturn(refundReturn), normalizeSaleReturn(keptReturn)]);
     renderCatalogUi(<ReturnSlipsSection invoiceId={501} active />);
@@ -208,7 +216,7 @@ describe("after a return", () => {
 
   it("shows nothing when the bill has no returns, or retail is off", async () => {
     api.fetchSaleReturns.mockResolvedValue([]);
-    useAuthStore.setState({ user: { first_name: "Nimal", plan: { features: { retail: true } }, configData: {} } as any });
+    useAuthStore.setState({ user: { first_name: "Nimal", plan: { features: { retail: true } }, configData: { custom_settings: { bill_print: { language: "en" } } } } as any });
     const { container, unmount } = renderCatalogUi(<ReturnSlipsSection invoiceId={501} active />);
     await waitFor(() => expect(api.fetchSaleReturns).toHaveBeenCalled());
     expect(container.querySelector('[data-testid="return-slips"]')).toBeNull();

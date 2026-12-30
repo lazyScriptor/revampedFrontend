@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,12 +10,10 @@ vi.mock("@/features/invoices/hooks/useInvoiceHooks", () => ({
   checkPrintAgent: async () => ({ ok: true, defaultPrinter: "XP-80" }),
 }));
 vi.mock("@/features/signatures/hooks/useSignatures", () => ({ useInvoiceSignatures: () => ({ data: { signatures: [] } }) }));
-vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({ WhatsAppButton: () => null }));
-vi.mock("@/features/invoices/components/BillDetailsEditor", () => ({ BillDetailsEditor: () => null }));
-vi.mock("@/features/signatures/components/SignatureCaptureDialog", () => ({ SignatureCaptureDialog: () => null }));
 
 import { useAuthStore } from "@/stores/useAuthStore";
-import { ReceiptPrintDialog } from "@/features/invoices/components/ReceiptPrintDialog";
+import { BillPrintHost } from "@/features/invoices/billPrint/BillPrintHost";
+import { useBillPrintStore } from "@/features/invoices/billPrint/useBillPrint";
 
 const draft = {
   customer: { first_name: "Kasun", last_name: "Silva" },
@@ -29,42 +27,45 @@ beforeEach(() => {
   printSpy.mockReset();
   printSpy.mockResolvedValue({ method: "direct", printer: "XP-80", jobId: "1", heightMm: 120 });
   localStorage.clear();
-  useAuthStore.setState({ user: { first_name: "Nimal", configData: { business_display_name: "Shop" } } as any });
+  useBillPrintStore.setState({ queue: [], printed: null });
+  useAuthStore.setState({ user: { first_name: "Nimal", configData: { business_display_name: "Shop", custom_settings: { bill_print: { language: "en", design: "minimal" } } } } as any });
 });
 
-describe("quotation / estimate with goods", () => {
-  it("shows the goods and the Rent / Items rows in the preview and logs them with the totals", async () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <ThemeProvider theme={createTheme()}>
-          <ReceiptPrintDialog open onClose={vi.fn()} isDraft draftData={draft} />
-        </ThemeProvider>
-      </QueryClientProvider>,
-    );
-    // the preview is the second copy of the receipt in the page
-    const preview = document.getElementById("printable-receipt-draft-preview")!;
-    expect(preview.textContent).toContain("Cement bag");
-    expect(preview.textContent).toMatch(/Rent\s*Rs\. 3,000\.00/);
-    expect(preview.textContent).toMatch(/Items\s*Rs\. 3,600\.00/);
-    expect(preview.textContent).toMatch(/TOTAL\s*Rs\. 6,500\.00/);
+/** Prints an estimate and hands back what the paper says and what was logged. */
+const printEstimate = async (draftData: any) => {
+  let paper = "";
+  printSpy.mockImplementation(async (id: string) => {
+    paper = document.getElementById(id)?.textContent ?? "";
+    return { method: "direct", printer: "XP-80", jobId: "1", heightMm: 120 };
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ThemeProvider theme={createTheme()}>
+        <BillPrintHost />
+      </ThemeProvider>
+    </QueryClientProvider>,
+  );
+  act(() => void useBillPrintStore.getState().print({ draftData }));
+  await waitFor(() => expect(printSpy).toHaveBeenCalledTimes(1));
+  return { paper, options: printSpy.mock.calls[0][1] };
+};
 
-    fireEvent.click(screen.getByRole("button", { name: /Print POS bill/i }));
-    await waitFor(() => expect(printSpy).toHaveBeenCalledTimes(1));
-    const options = printSpy.mock.calls[0][1];
+describe("quotation / estimate with goods", () => {
+  it("prints the goods and the Rent / Items rows and logs them with the totals", async () => {
+    const { paper, options } = await printEstimate(draft);
+    expect(paper).toContain("Cement bag");
+    expect(paper).toMatch(/Rent\s*Rs\. 3,000\.00/);
+    expect(paper).toMatch(/Items\s*Rs\. 3,600\.00/);
+    expect(paper).toMatch(/TOTAL\s*Rs\. 6,500\.00/);
     expect(options).toMatchObject({ docType: "DRAFT", totalItems: 2, subtotal: 6600, discountAmount: 100, grandTotal: 6500 });
     expect(options.billSnapshot.saleLines).toHaveLength(1);
+    expect(await screen.findByText("Price slip printed")).toBeTruthy();
   });
 
-  it("a rental-only estimate is unchanged: no Items section and no Rent row", () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <ThemeProvider theme={createTheme()}>
-          <ReceiptPrintDialog open onClose={vi.fn()} isDraft draftData={{ ...draft, saleLines: [] }} />
-        </ThemeProvider>
-      </QueryClientProvider>,
-    );
-    const preview = document.getElementById("printable-receipt-draft-preview")!;
-    expect(preview.textContent).not.toContain("ITEMS");
-    expect(preview.textContent).not.toMatch(/Rent\s*Rs\./);
+  it("a rental-only estimate is unchanged: no Items section and no Rent row", async () => {
+    const { paper } = await printEstimate({ ...draft, saleLines: [] });
+    expect(paper).toContain("Concrete Mixer");
+    expect(paper).not.toContain("ITEMS");
+    expect(paper).not.toMatch(/Rent\s*Rs\./);
   });
 });

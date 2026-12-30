@@ -42,6 +42,9 @@ const ICONS = {
   repeat: line(<path d="M4 11V9a3 3 0 0 1 3-3h12M16 2.5 19.5 6 16 9.5M20 13v2a3 3 0 0 1-3 3H5M8 21.5 4.5 18 8 14.5" />),
   seed: line(<path d="M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 7-8 7zM12 15c0-3-2.5-5.5-7.5-5.5C4.5 13.5 7 15 12 15z" />),
   shield: line(<path d="M12 3l8 3v6c0 5-3.5 8-8 9.5C7.5 20 4 17 4 12V6z" />),
+  sign: line(<path d="M4 16.5 14.5 6l3.5 3.5L7.5 20H4zM12.5 8l3.5 3.5M12 20.5c2-2.5 3.5-2.5 4.5-1s2 1 3.5 0" />),
+  barcode: fill(<path d="M2 5h2v14H2zM6 5h1v14H6zM9 5h3v14H9zM14 5h1v14h-1zM17 5h2v14h-2zM21 5h1v14h-1z" />),
+  letters: line(<path d="M2.5 19 8 5l5.5 14M4.5 14h7M21.5 19v-7M21.5 15.5a3 3.5 0 1 1-6 0 3 3.5 0 1 1 6 0" />),
   bolt: fill(<path d="M13 2 4 14h6l-1 8 9-12h-6z" />),
 };
 

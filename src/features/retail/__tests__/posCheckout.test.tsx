@@ -76,14 +76,17 @@ vi.mock("@/features/equipment/hooks/useCategoryHooks", () => ({
 }));
 
 const printSpy = vi.fn();
+vi.mock("@/features/signatures/components/BillSignatureButton", () => ({ BillSignatureButton: () => null }));
+vi.mock("@/features/signatures/hooks/useSignatures", () => ({ useInvoiceSignatures: () => ({ data: { signatures: [] }, isFetching: false }) }));
+vi.mock("@/features/invoices/billPrint/settings", async (orig) => {
+  const real = await orig<typeof import("@/features/invoices/billPrint/settings")>();
+  return { ...real, useBillPrintData: () => ({ bill: { phone: "", address: "", email: "" }, print: real.DEFAULT_BILL_PRINT, isFetching: false }) };
+});
 vi.mock("@/features/invoices/hooks/useInvoiceHooks", async (orig) => ({
   ...(await orig<typeof import("@/features/invoices/hooks/useInvoiceHooks")>()),
   handlePrintInvoice: (...a: any[]) => printSpy(...a),
 }));
 
-vi.mock("@/features/invoices/components/ReceiptPrintDialog", () => ({
-  ReceiptPrintDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="receipt-print-dialog" /> : null),
-}));
 vi.mock("@/features/invoices/components/InvoiceReceipt", () => ({
   InvoiceReceipt: () => null,
 }));
@@ -164,10 +167,21 @@ vi.mock("../api/pos.api", async (orig) => ({
 }));
 
 import "../approval/ApprovalOverlay";
-import InvoicesRoute from "@/routes/Invoices";
+import InvoicesPage from "@/routes/Invoices";
+import { BillPrintHost } from "@/features/invoices/billPrint/BillPrintHost";
+import { useBillPrintStore } from "@/features/invoices/billPrint/useBillPrint";
 import { ShortcutHost } from "@/components/command/ShortcutHost";
 import { usePosCartStore, selectSaleLines } from "@/features/invoices/store/posCartStore";
 import { buildSaleLineFromProduct } from "../pos/posPricing";
+
+// Bills are printed by the host that sits beside every page.
+const InvoicesRoute = () => (
+  <>
+    <InvoicesPage />
+    <BillPrintHost />
+  </>
+);
+beforeEach(() => useBillPrintStore.setState({ queue: [], printed: null }));
 
 const enterPinAndApprove = async () => {
   const summaryEl = await screen.findByTestId("approval-summary");

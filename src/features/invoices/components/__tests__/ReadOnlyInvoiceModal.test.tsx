@@ -27,7 +27,6 @@ vi.mock("@/features/activity/api/activityApi", async (orig) => ({
 }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => state.navigate, useSearch: () => ({}) }));
 vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({ WhatsAppButton: () => null }));
-vi.mock("../ReceiptPrintDialog", () => ({ ReceiptPrintDialog: () => <div data-testid="print-dialog" /> }));
 vi.mock("@/components/auth/Can", () => ({ useCanPerform: () => true, Can: ({ children }: any) => children }));
 vi.mock("@/features/plan/usePlan", () => ({ usePlanChecker: () => () => true }));
 vi.mock("@/features/customers/hooks/useCustomerHooks", () => ({
@@ -45,6 +44,7 @@ vi.mock("@/features/phone-assistant/hooks/usePhoneContacts", () => ({
 import { ReadOnlyInvoiceModal } from "../ReadOnlyInvoiceModal";
 import { PosCustomerPanel } from "../PosCustomerPanel";
 import { priceParts } from "../billWindow/model";
+import { useBillPrintStore } from "../../billPrint/useBillPrint";
 
 const staff = (first: string) => ({ user_id: 1, first_name: first, last_name: "" });
 const moment = (day: string, time: string) => `${day}T${time}:00+05:30`;
@@ -338,11 +338,14 @@ describe("the bill window", () => {
     expect(await screen.findByTestId("bill-money")).toBeTruthy();
   });
 
-  it("opens the print window and closes with the close button", () => {
+  it("prints at once, with no window, and closes with the close button", () => {
     const onClose = vi.fn();
     open(bill, { onClose });
     fireEvent.click(screen.getByRole("button", { name: /Print bill/ }));
-    expect(screen.getByTestId("print-dialog")).toBeTruthy();
+    expect(useBillPrintStore.getState().queue).toMatchObject([{ of: "99" }]);
+    expect(screen.getByRole("button", { name: /Printing/ })).toHaveProperty("disabled", true);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1); // only the bill window itself
+    useBillPrintStore.setState({ queue: [], printed: null });
     fireEvent.click(screen.getByRole("button", { name: "Close", hidden: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });

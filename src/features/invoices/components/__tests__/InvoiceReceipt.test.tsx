@@ -40,7 +40,7 @@ beforeEach(() => {
 
 describe("InvoiceReceipt", () => {
   it("minimal bill shows the shop's saved phone and address, the machine number and the balance", () => {
-    renderReceipt({ language: "en" });
+    renderReceipt({ language: "en", design: "minimal" });
     expect(screen.getByText("23 New Galle Road, Moratuwa")).toBeTruthy();
     expect(screen.getByText(/0777593701/)).toBeTruthy();
     expect(screen.getByText(/CM-03 · Concrete Mixer/)).toBeTruthy();
@@ -55,17 +55,17 @@ describe("InvoiceReceipt", () => {
   });
 
   it("Sinhala bill uses ජා.හැ.අං only and the shorter business line", () => {
-    const { container } = renderReceipt({ language: "si" });
+    const { container } = renderReceipt({ language: "si", design: "minimal" });
     expect(container.textContent).toContain("ජා.හැ.අං: 199012345678");
     expect(container.textContent).not.toContain("ලියාපදිංචි");
     expect(container.textContent).toContain("යන්ත්‍රෝපකරණ කුලියට දීම");
   });
 
   it("ID card status is printed only when switched on", () => {
-    const off = renderReceipt({ language: "en" });
+    const off = renderReceipt({ language: "en", design: "minimal" });
     expect(off.container.textContent).not.toMatch(/ID card/);
     off.unmount();
-    const on = renderReceipt({ language: "en", showIdStatus: true });
+    const on = renderReceipt({ language: "en", design: "minimal", showIdStatus: true });
     expect(on.container.textContent).toMatch(/ID card kept at the shop/);
   });
 
