@@ -16,6 +16,10 @@ interface Taken extends Shot {
   url: string;
 }
 
+/** Why the photos did not arrive, in the cashier's words. */
+export const sendProblem = (err: any, t: (key: string, o?: any) => string) =>
+  err?.code === "duplicate_photo" ? t("photos.usedBy", { name: err?.data?.data?.name }) : err?.code === "same_photo" ? t("photos.sameSide") : !err?.status ? t("photos.noLine") : t("photos.notSent");
+
 export interface CameraScreenProps {
   mode: CaptureMode;
   /** Who the photos are of. */
@@ -122,8 +126,7 @@ export function CameraScreen({ mode, name, onSend, onClose }: CameraScreenProps)
       await onSend(all.current.map(({ field, blob }) => ({ field, blob })), setProgress);
     } catch (err: any) {
       setProgress(null);
-      const other = err?.data?.data?.name;
-      setError(err?.code === "duplicate_photo" ? t("photos.usedBy", { name: other }) : err?.code === "same_photo" ? t("photos.sameSide") : !err?.status ? t("photos.noLine") : t("photos.notSent"));
+      setError(sendProblem(err, t as any));
     }
   };
 

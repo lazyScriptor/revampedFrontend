@@ -6796,7 +6796,9 @@
         "useThis": "Use this computer",
         "previous": "Back",
         "next": "Next",
-        "sureDelete": "Delete this photo?"
+        "sureDelete": "Delete this photo?",
+        "sending": "Sending photos",
+        "sendAgain": "Send again"
     },
     "customerForm": {
         "new": "New customer",
@@ -6816,6 +6818,18 @@
         "useThis": "Use this person",
         "bringBack": "Bring back",
         "notSaved": "Not saved. Try again.",
-        "nobody": "Nobody found"
+        "nobody": "Nobody found",
+        "check": "Check this",
+        "numberDoubtful": "Check the number: it does not match the birthday",
+        "sample": "Sample card",
+        "sampleHint": "Try it with a made-up card",
+        "card_reading": "Reading the card… you can type",
+        "card_done": "Check the yellow boxes",
+        "card_failed": "Could not read it. Please type.",
+        "readerSwitch": "Fill the form from the ID photo",
+        "readerNoKey": "Not set up on the server yet.",
+        "readerHint": "The ID photo goes to Google to be read. Tell the customer.",
+        "readerTest": "Now only with sample cards. Customers' cards need Google billing.",
+        "sampleDone": "Sample card: works. It cannot be saved."
     }
 }

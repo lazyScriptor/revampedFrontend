@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/pictures";
 import { SkeletonListRows } from "@/components/ui/loading";
 import { Choice, OnOff, Section } from "@/features/invoices/billPrint/settingParts";
 import { ApprovalPinSection } from "@/features/retail/approval/ApprovalPinSection";
+import { useIdReader, useSaveIdReader } from "../photos/idReader.api";
 import { useRiskSettings, useSaveRiskSettings, type RiskMode, type RiskSettings } from "./risk.api";
 
 type NumberKey = "warnDays" | "stopDays" | "limitMin" | "limitMax";
@@ -38,6 +39,8 @@ export default function RiskSettingsPage() {
     { value: "warn", label: t("risk.modeWarn"), hint: t("risk.modeWarnHint") },
     { value: "block", label: t("risk.modeBlock"), hint: t("risk.modeBlockHint") },
   ];
+  const reader = useIdReader().data;
+  const saveReader = useSaveIdReader();
   const set = (patch: Partial<RiskSettings>) => save.mutate(patch);
 
   return (
@@ -84,6 +87,14 @@ export default function RiskSettingsPage() {
                 {t("risk.save")}
               </Button>
             </Section>
+            {reader && (
+              <Section title={t("customerForm.new")}>
+                <OnOff testId="card-reader" icon="nic" label={t("customerForm.readerSwitch")} on={reader.mode !== "off"} onChange={(on) => saveReader.mutate(!on ? "off" : reader.can_read_customers ? "on" : "test")} />
+                <Typography sx={{ mt: "8px", color: saveReader.isError ? "error.main" : "text.secondary", fontWeight: 600 }}>
+                  {!reader.has_key ? t("customerForm.readerNoKey") : reader.can_read_customers ? t("customerForm.readerHint") : t("customerForm.readerTest")}
+                </Typography>
+              </Section>
+            )}
             <Section title={t("nav.invoices")}>
               <OnOff testId="ask-return-day" icon="cal" label={t("risk.askReturnDay")} on={data.askReturnDay} onChange={(askReturnDay) => set({ askReturnDay })} />
             </Section>

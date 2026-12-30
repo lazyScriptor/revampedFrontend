@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Autocomplete, Box, Button, ButtonBase, CircularProgress, Dialog, DialogActions, DialogContent, Switch, Tab, Tabs, TextField, useMediaQuery, useTheme } from "@mui/material";
@@ -14,6 +14,8 @@ import { customerSchema, type Customer, type CustomerFormData } from "../schemas
 import { useCreateCustomer, useParentCustomerOptions, useUpdateCustomer, type ParentCustomerOption } from "../hooks/useCustomerHooks";
 import { CustomerPhotos, SavedCustomerPhotos } from "../photos/CustomerPhotos";
 import { attachPhotos, type CustomerPhoto } from "../photos/photos.api";
+import { useIdReader } from "../photos/idReader.api";
+import { useCardFill, type CardField } from "../photos/useCardFill";
 import { CustomerCallsTab } from "./CustomerCallsTab";
 import { CustomerTierCard } from "./CustomerTierCard";
 
@@ -29,6 +31,8 @@ interface CustomerFormDialogProps {
   sourceContactId?: number | null;
   /** When the ID is already here, offer that customer instead (handed to onCreated). */
   pickExisting?: boolean;
+  /** Shown in place, filling the panel it sits in, instead of in a window over the page. */
+  inline?: boolean;
 }
 
 interface IdOwner {
@@ -63,7 +67,7 @@ export function CustomerFormDialog(props: CustomerFormDialogProps) {
   return props.open ? <CustomerForm key={props.initialData?.customer_id ?? "new"} {...props} /> : null;
 }
 
-function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactId, pickExisting }: CustomerFormDialogProps) {
+function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactId, pickExisting, inline }: CustomerFormDialogProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -74,6 +78,16 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
   const [photos, setPhotos] = useState<CustomerPhoto[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const [sending, setSending] = useState(false);
+  // Read when Save is pressed, which may be the very moment the photos arrive.
+  const sendingNow = useRef(false);
+  const photosNow = useRef<CustomerPhoto[]>([]);
+  const arrived = useRef(0);
+  const arrivedAtSave = useRef(0);
+  const pressedWhileSending = useRef(false);
+  /** Save was pressed while photos were still going up: it goes on by itself when they are in. */
+  const [saveNext, setSaveNext] = useState(false);
 
   const create = useCreateCustomer();
   const update = useUpdateCustomer();
@@ -103,6 +117,14 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
   });
   const v = watch();
   const name = v.customer_type === "Business" && v.company_name ? v.company_name : `${v.first_name} ${v.last_name}`.trim();
+  const reader = useIdReader(!editing).data;
+  const card = useCardFill({
+    values: { nic_number: v.nic_number || "", first_name: v.first_name || "", last_name: v.last_name || "", address_line1: v.address_line1 || "" },
+    set: (field: CardField, value) => setValue(field, value, { shouldDirty: true, shouldValidate: true }),
+  });
+  const [sampleNo, setSampleNo] = useState(0);
+  /** Made-up details are in the boxes: they must never become a customer. */
+  const isSample = sampleNo > 0 && card.anyToCheck;
   const [more, setMore] = useState(Boolean(initialData && (initialData.parent_customer_id || initialData.is_id_retained_currently || Number(initialData.deposit_balance) > 0 || initialData.status === "Blacklisted")));
 
   // One ID, one customer: asked while typing, before anything else is filled in for nothing.
@@ -118,7 +140,11 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
   const taken = nicChanged && nic === (v.nic_number || "").trim() ? owner : null;
 
   const onSubmit = (data: CustomerFormData) => {
-    if (taken) return;
+    if (taken || isSample) return;
+    if (pressedWhileSending.current) {
+      pressedWhileSending.current = false;
+      return setSaveNext(true);
+    }
     setFailed(null);
     const { is_worker_for_company, ...payload }: any = data;
     if (payload.customer_type === "Individual") payload.company_name = null;
@@ -132,7 +158,7 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
       return;
     }
     if (sourceContactId) payload.source_contact_id = sourceContactId;
-    if (photos.length) payload.photo_ids = photos.map((p) => p.photo_id);
+    if (photosNow.current.length) payload.photo_ids = photosNow.current.map((p) => p.photo_id);
     create.mutate(payload, {
       onSuccess: (created: any) => {
         onCreated?.(customerOf(created));
@@ -141,6 +167,21 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
       onError,
     });
   };
+
+  const submit = handleSubmit(onSubmit as any);
+  const submitNow = (e?: any) => {
+    pressedWhileSending.current = sendingNow.current;
+    arrivedAtSave.current = arrived.current;
+    return submit(e);
+  };
+  const submitRef = useRef(submitNow);
+  submitRef.current = submitNow;
+  // When the photos did not go up, stop: the reason is shown and Save can be pressed again.
+  useEffect(() => {
+    if (!saveNext || sending) return;
+    setSaveNext(false);
+    if (arrived.current > arrivedAtSave.current) void submitRef.current();
+  }, [saveNext, sending]);
 
   /** The person is already here: take them, with the photos made a moment ago. */
   const choose = async (who: IdOwner) => {
@@ -166,8 +207,9 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
       label={label}
       {...register(field)}
       error={Boolean(errors[field])}
-      helperText={errors[field]?.message as string | undefined}
+      helperText={(errors[field]?.message as string | undefined) ?? (card.toCheck(field) ? t(field === "nic_number" && card.doubtful ? "customerForm.numberDoubtful" : "customerForm.check") : undefined)}
       autoComplete="off"
+      {...(card.toCheck(field) ? { "data-check": field, sx: { "& .MuiOutlinedInput-root": { bgcolor: "var(--gg-warn-soft, #FEF0CC)" }, "& .MuiOutlinedInput-notchedOutline": { borderColor: "primary.main", borderWidth: 2 }, "& .MuiFormHelperText-root": { fontWeight: 700 } } } : {})}
       {...extra}
       slotProps={{ inputLabel: { shrink: v[field] ? true : undefined }, ...extra.slotProps, htmlInput: { style: { fontSize: 17, fontVariantNumeric: "tabular-nums" }, ...extra.slotProps?.htmlInput } }}
     />
@@ -180,33 +222,46 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
     </Box>
   );
 
-  return (
-    <Dialog open onClose={saving ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={isMobile} aria-labelledby="customer-form-title" slotProps={{ paper: isMobile ? {} : dialogPaper }}>
-      <DialogHead
-        id="customer-form-title"
-        picture={name ? <LetterFace name={name} seed={initialData?.customer_id ?? 0} size={40} /> : <Icon name="who" size={30} />}
-        title={editing ? name : t("customerForm.new")}
-        onClose={onClose}
-        closeLabel={t("common.close")}
-        disabled={saving}
-      />
-      {editing && (
-        <Tabs value={tab} onChange={(_, next) => setTab(next)} variant="fullWidth" sx={{ minHeight: 46 }}>
-          <Tab value="details" label={t("phoneAssistant.callsTab.detailsTabLabel")} sx={{ fontWeight: 700, textTransform: "none" }} />
-          <Tab value="calls" label={t("phoneAssistant.callsTab.tabLabel")} sx={{ fontWeight: 700, textTransform: "none" }} />
-        </Tabs>
-      )}
-      <DialogContent dividers sx={{ p: "16px" }}>
+  const content = (
+    <>
         {tab === "calls" && initialData ? (
           <OriginalArea>
             <Box sx={{ bgcolor: "background.paper", color: "text.primary", borderRadius: "12px" }}><CustomerCallsTab customerId={initialData.customer_id} /></Box>
           </OriginalArea>
         ) : (
-          <Box component="form" id="customer-form" noValidate onSubmit={handleSubmit(onSubmit as any)} sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          <Box component="form" id="customer-form" noValidate onSubmit={submitNow} onFocus={(e: FocusEvent<HTMLElement>) => card.enter((e.target as any).name || "")} onBlur={() => card.leave()} sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             {initialData ? (
               <SavedCustomerPhotos customerId={initialData.customer_id} name={name} />
             ) : (
-              <CustomerPhotos customerId={null} name={name} photos={photos} onChange={setPhotos} />
+              <CustomerPhotos
+                customerId={null}
+                name={name}
+                photos={photos}
+                onChange={(next) => {
+                  photosNow.current = next;
+                  setPhotos(next);
+                }}
+                onSending={(on) => {
+                  sendingNow.current = on;
+                  setSending(on);
+                }}
+                onFresh={(fresh) => {
+                  arrived.current += 1;
+                  const sides = fresh.filter((p) => p.kind !== "other");
+                  if (sides.length && reader?.mode === "on") void card.read({ photo_ids: sides.map((p) => p.photo_id) });
+                }}
+              />
+            )}
+            {!editing && reader?.mode === "test" && (
+              <ButtonBase focusRipple data-testid="sample-card" disabled={card.state === "reading"} title={t("customerForm.sampleHint")} onClick={() => { void card.read({ sample: sampleNo }); setSampleNo(sampleNo + 1); }} sx={{ alignSelf: "flex-start", minHeight: 44, px: "14px", gap: "8px", borderRadius: "10px", bgcolor: "surface.muted", fontSize: 15, fontWeight: 700, "&.Mui-disabled": { opacity: 0.5 } }}>
+                <Icon name="nic" size={22} />{t("customerForm.sample")}
+              </ButtonBase>
+            )}
+            {card.state !== "idle" && (card.state !== "done" || card.anyToCheck) && (
+              <Box role="status" data-testid="card-state" sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px 14px", borderRadius: "12px", fontSize: 16, fontWeight: 800, ...(card.state === "done" ? TONES.back : TONES.out) }}>
+                {card.state === "reading" ? <CircularProgress size={22} color="inherit" /> : <Icon name={card.state === "done" ? "ok" : "nic"} size={24} />}
+                {t(isSample && card.state === "done" ? "customerForm.sampleDone" : `customerForm.card_${card.state}`)}
+              </Box>
             )}
 
             <Box role="group" sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
@@ -232,7 +287,7 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
               </Box>
             )}
 
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: "16px 12px" }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: inline ? "1fr" : { xs: "1fr", sm: "1fr 1fr" }, gap: "16px 12px" }}>
               {text("first_name", t("common.firstName"))}
               {text("last_name", t("common.lastName"))}
             </Box>
@@ -263,13 +318,52 @@ function CustomerForm({ onClose, initialData, onCreated, prefill, sourceContactI
             )}
           </Box>
         )}
-      </DialogContent>
-      {tab === "details" && (
-        <DialogActions sx={{ p: "14px 16px", pb: "calc(14px + env(safe-area-inset-bottom))", flexDirection: "column", alignItems: "stretch", gap: "10px" }}>
+    </>
+  );
+  const actions = (
+    <>
           {failed && <Box role="alert" sx={{ fontSize: 15, fontWeight: 700, color: TONES.late.color }}>{failed}</Box>}
-          <BigAction type="submit" form="customer-form" sx={{ flex: "none" }} disabled={saving || Boolean(taken)} icons={[saving ? <CircularProgress key="i" size={22} color="inherit" /> : <Icon key="i" name="ok" size={24} />]} label={t("common.save")} />
-        </DialogActions>
+          <BigAction type="submit" form="customer-form" sx={{ flex: "none" }} disabled={saving || saveNext || isSample || Boolean(taken)} icons={[saving || saveNext ? <CircularProgress key="i" size={22} color="inherit" /> : <Icon key="i" name="ok" size={24} />]} label={t("common.save")} />
+    </>
+  );
+  const face = name ? <LetterFace name={name} seed={initialData?.customer_id ?? 0} size={40} /> : <Icon name="who" size={30} />;
+
+  if (inline) {
+    return (
+      <Box
+        ref={panel}
+        role="region"
+        aria-labelledby="customer-form-title"
+        data-testid="customer-form-inline"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !e.defaultPrevented && !saving && panel.current?.contains(e.target as Node)) onClose();
+        }}
+        sx={{ display: "flex", flexDirection: "column", gap: "14px", minHeight: "100%" }}
+      >
+        <Box sx={{ position: "sticky", top: "-12px", zIndex: 3, mx: "-12px", mt: "-12px", p: "12px", display: "flex", alignItems: "center", gap: "10px", bgcolor: "background.paper", borderBottom: "1px solid", borderColor: "divider" }}>
+          <Icon name="who" size={28} />
+          <Box component="h2" id="customer-form-title" sx={{ flex: 1, minWidth: 0, m: 0, fontSize: 18, fontWeight: 800, overflowWrap: "anywhere" }}>{t("customerForm.new")}</Box>
+          <ButtonBase focusRipple data-testid="close-customer-form" disabled={saving} onClick={onClose} sx={{ flexShrink: 0, minHeight: 48, px: "14px", gap: "8px", borderRadius: "12px", fontSize: 16, fontWeight: 800, bgcolor: "#B91C1C", color: "#fff", "&:hover": { bgcolor: "#991B1B" }, "&.Mui-disabled": { opacity: 0.5 }, "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" } }}>
+            <Icon name="x" size={22} />{t("common.close")}
+          </ButtonBase>
+        </Box>
+        <Box sx={{ flex: 1 }}>{content}</Box>
+        <Box sx={{ position: "sticky", bottom: "-12px", zIndex: 3, mx: "-12px", mb: "-12px", p: "12px", display: "flex", flexDirection: "column", gap: "10px", bgcolor: "background.paper", borderTop: "1px solid", borderColor: "divider" }}>{actions}</Box>
+      </Box>
+    );
+  }
+
+  return (
+    <Dialog open onClose={saving ? undefined : onClose} maxWidth="sm" fullWidth fullScreen={isMobile} aria-labelledby="customer-form-title" slotProps={{ paper: isMobile ? {} : dialogPaper }}>
+      <DialogHead id="customer-form-title" picture={face} title={editing ? name : t("customerForm.new")} onClose={onClose} closeLabel={t("common.close")} disabled={saving} />
+      {editing && (
+        <Tabs value={tab} onChange={(_, next) => setTab(next)} variant="fullWidth" sx={{ minHeight: 46 }}>
+          <Tab value="details" label={t("phoneAssistant.callsTab.detailsTabLabel")} sx={{ fontWeight: 700, textTransform: "none" }} />
+          <Tab value="calls" label={t("phoneAssistant.callsTab.tabLabel")} sx={{ fontWeight: 700, textTransform: "none" }} />
+        </Tabs>
       )}
+      <DialogContent dividers sx={{ p: "16px" }}>{content}</DialogContent>
+      {tab === "details" && <DialogActions sx={{ p: "14px 16px", pb: "calc(14px + env(safe-area-inset-bottom))", flexDirection: "column", alignItems: "stretch", gap: "10px" }}>{actions}</DialogActions>}
     </Dialog>
   );
 }

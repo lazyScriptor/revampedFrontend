@@ -250,6 +250,33 @@ export function PosCustomerPanel({
     { key: "done", icon: "ok" as const, value: invoiceStats.completed, label: t("invoices.newBill.done") },
   ];
 
+  // The new customer takes the whole panel; the search comes back when it is closed or saved.
+  if (newCustomerOpen) {
+    return (
+      <CustomerFormDialog
+        open={newCustomerOpen}
+        onClose={() => {
+          setNewCustomerOpen(false);
+          setContactPrefill(undefined);
+          setSourceContactId(null);
+        }}
+        prefill={contactPrefill ?? prefill}
+        sourceContactId={sourceContactId}
+        pickExisting
+        inline
+        onCreated={(c) => {
+          setContactPrefill(undefined);
+          setSourceContactId(null);
+          queryClient.invalidateQueries({ queryKey: ["phone-contacts"] });
+          if (c?.customer_id) {
+            onSelectCustomer(c);
+            setInputValue("");
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: "10px", "& > *": { flexShrink: 0 } }}>
       {customerPrompt && (
@@ -610,27 +637,6 @@ export function PosCustomerPanel({
           </Button>
         </DialogActions>
       </Dialog>
-
-      <CustomerFormDialog
-        open={newCustomerOpen}
-        onClose={() => {
-          setNewCustomerOpen(false);
-          setContactPrefill(undefined);
-          setSourceContactId(null);
-        }}
-        prefill={contactPrefill ?? prefill}
-        sourceContactId={sourceContactId}
-        pickExisting
-        onCreated={(c) => {
-          setContactPrefill(undefined);
-          setSourceContactId(null);
-          queryClient.invalidateQueries({ queryKey: ["phone-contacts"] });
-          if (c?.customer_id) {
-            onSelectCustomer(c);
-            setInputValue("");
-          }
-        }}
-      />
 
       {/* Read-only mobile-friendly invoice details preview modal */}
       <ReadOnlyInvoiceModal

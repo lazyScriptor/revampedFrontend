@@ -177,4 +177,108 @@ describe("adding a customer", () => {
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ customer_id: 9 })));
     expect(h.post).not.toHaveBeenCalled();
   });
+
+  const reader = (mode: string, card: () => Promise<any>) => {
+    h.get.mockImplementation(async (url: string) => (url === "/customers/id-reader" ? { data: { mode, has_key: true, can_read_customers: mode === "on" } } : { data: {} }));
+    h.post.mockImplementation(async (url: string) => {
+      if (url === "/customers/photo-requests") throw Object.assign(new Error("x"), { status: 409, code: "no_phone" });
+      if (url === "/customers/photos") return { data: { photos: [{ photo_id: 1, kind: "id_front" }, { photo_id: 2, kind: "id_back" }] } };
+      if (url === "/customers/read-id") return { data: await card() };
+      return { data: { customer: { customer_id: 5 } } };
+    });
+  };
+  const CARD = { nic_number: "853400937V", first_name: "Kamal", last_name: "Perera", address_line1: "1 Sample Road", number_doubtful: false };
+  const takeBoth = async () => {
+    fireEvent.click(screen.getByTestId("take-id"));
+    await screen.findByTestId("camera-screen");
+    await press("take-front");
+    await press("take-back");
+    await press("send-photos");
+  };
+  const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+
+  it("sits in the panel, without a window, and closes with its button or Escape", async () => {
+    const onClose = vi.fn();
+    show(<CustomerFormDialog open inline onClose={onClose} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByTestId("close-customer-form"));
+    fireEvent.keyDown(screen.getByLabelText("First name"), { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("the card fills only the empty boxes while the cashier types, and never the one being typed in", async () => {
+    let answer!: (v: any) => void;
+    reader("on", () => new Promise((r) => (answer = r)));
+    show(<CustomerFormDialog open inline onClose={vi.fn()} />);
+    await waitFor(() => expect(h.get).toHaveBeenCalledWith("/customers/id-reader"));
+    type("Last name", "Silva");
+    await takeBoth();
+    await waitFor(() => expect(screen.getByTestId("card-state")).toHaveTextContent("Reading the card"));
+    expect(h.post).toHaveBeenCalledWith("/customers/read-id", { photo_ids: [1, 2] }, expect.anything());
+    act(() => screen.getByLabelText("First name").focus());
+    await act(async () => answer(CARD));
+    await waitFor(() => expect(value("ID number")).toBe("853400937V"));
+    expect(value("Last name")).toBe("Silva");
+    expect(value("First name")).toBe("");
+    act(() => screen.getByLabelText("Phone").focus());
+    expect(value("First name")).toBe("Kamal");
+    expect(screen.getAllByText("Check this")).toHaveLength(3);
+    type("First name", "Kamala");
+    expect(screen.getAllByText("Check this")).toHaveLength(2);
+    type("Phone", "0770000000");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(h.post).toHaveBeenCalledWith("/customers", expect.objectContaining({ first_name: "Kamala", last_name: "Silva", nic_number: "853400937V", address_line1: "1 Sample Road", photo_ids: [1, 2] })));
+  });
+
+  it("goes on by hand when the card cannot be read", async () => {
+    reader("on", () => Promise.reject(new Error("x")));
+    show(<CustomerFormDialog open inline onClose={vi.fn()} />);
+    await waitFor(() => expect(h.get).toHaveBeenCalledWith("/customers/id-reader"));
+    await takeBoth();
+    await waitFor(() => expect(screen.getByTestId("card-state")).toHaveTextContent("Please type"));
+    fill();
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
+  it.each(["off", "test"])("sends no customer's card when the reader is %s", async (mode) => {
+    reader(mode, async () => CARD);
+    show(<CustomerFormDialog open inline onClose={vi.fn()} />);
+    await waitFor(() => expect(h.get).toHaveBeenCalledWith("/customers/id-reader"));
+    await takeBoth();
+    await screen.findByTestId("id_front");
+    expect(h.post).not.toHaveBeenCalledWith("/customers/read-id", expect.anything(), expect.anything());
+    expect(Boolean(screen.queryByTestId("sample-card"))).toBe(mode === "test");
+  });
+
+  it("a sample card fills the form but can never be saved", async () => {
+    reader("test", async () => CARD);
+    show(<CustomerFormDialog open inline onClose={vi.fn()} />);
+    fireEvent.click(await screen.findByTestId("sample-card"));
+    await waitFor(() => expect(value("First name")).toBe("Kamal"));
+    type("Phone", "0770000000");
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    fireEvent.submit(document.getElementById("customer-form")!);
+    await act(async () => {});
+    expect(h.post).not.toHaveBeenCalledWith("/customers", expect.anything());
+  });
+
+  it("types on while photos go up; Save waits for them, and a failed send can be sent again", async () => {
+    let arrive!: (v: any) => void, fail!: (e: any) => void;
+    reader("off", async () => CARD);
+    const old = h.post.getMockImplementation()!;
+    h.post.mockImplementation((url: string, ...rest: any[]) => (url === "/customers/photos" ? new Promise((a, b) => { arrive = a; fail = b; }) : old(url, ...rest)));
+    show(<CustomerFormDialog open inline onClose={vi.fn()} />);
+    await takeBoth();
+    expect(screen.queryByTestId("camera-screen")).toBeNull();
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await act(async () => fail(new Error("Network")));
+    expect(await screen.findByText(/No connection/)).toBeInTheDocument();
+    expect(h.post).not.toHaveBeenCalledWith("/customers", expect.anything());
+    fireEvent.click(screen.getByRole("button", { name: "Send again" }));
+    await waitFor(() => expect(screen.getByTestId("photos-going-up")).toHaveTextContent("Sending"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await act(async () => arrive({ data: { photos: [{ photo_id: 1, kind: "id_front" }, { photo_id: 2, kind: "id_back" }] } }));
+    await waitFor(() => expect(h.post).toHaveBeenCalledWith("/customers", expect.objectContaining({ photo_ids: [1, 2] })));
+  });
 });

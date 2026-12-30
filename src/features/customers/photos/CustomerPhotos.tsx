@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, ButtonBase, CircularProgress, Dialog, DialogContent, IconButton } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -54,18 +54,23 @@ function Viewer({ photos, start, onClose, onDeleted }: { photos: CustomerPhoto[]
 }
 
 /** The two sides of the ID, and every other photo of this customer. */
-export function CustomerPhotos({ customerId, name, photos, onChange }: { customerId: number | null; name?: string; photos: CustomerPhoto[]; onChange: (photos: CustomerPhoto[]) => void }) {
+export function CustomerPhotos({ customerId, name, photos, onChange, onFresh, onSending }: { customerId: number | null; name?: string; photos: CustomerPhoto[]; onChange: (photos: CustomerPhoto[]) => void; /** Photos that arrived just now. */ onFresh?: (photos: CustomerPhoto[]) => void; onSending?: (sending: boolean) => void }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState<CustomerPhoto | null>(null);
   const mayAdd = useAuthStore((s) => s.hasAnyPermission("customer:create", "customer:edit"));
-  const { take, waiting, ui } = useTakePhotos({
+  const { take, waiting, sending, ui } = useTakePhotos({
     customerId,
     name,
+    background: true,
     onPhotos: (fresh) => {
       const newId = fresh.some((p) => p.kind !== "other");
       onChange([...fresh, ...photos.map((p) => (newId ? { ...p, kind: "other" as const } : p))]);
+      onFresh?.(fresh);
     },
   });
+  const tellSending = useRef(onSending);
+  tellSending.current = onSending;
+  useEffect(() => tellSending.current?.(sending), [sending]);
   const id = photos.filter((p) => p.kind !== "other").sort((a, b) => (a.kind === "id_front" ? -1 : b.kind === "id_front" ? 1 : 0));
   const others = photos.filter((p) => p.kind === "other");
   const side = (icon: IconName, word: string) => (
