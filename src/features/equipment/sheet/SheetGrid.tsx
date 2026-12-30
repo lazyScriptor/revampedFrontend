@@ -278,7 +278,7 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
     [rows, columns, reveal],
   );
 
-  const finishEdit = (value: string, move: EditorMove, fill: boolean) => {
+  const finishEdit = (value: string | null, move: EditorMove, fill: boolean) => {
     const target = editing;
     setEditing(null);
     if (!target) return;
@@ -286,8 +286,12 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
     const c = colIndex.get(target.col);
     if (r === undefined || c === undefined) return;
     const col = columns[c];
-    const parsed = col.kind === "category" || col.kind === "warehouse" ? value : parseInput(col, value, lookups);
-    if (parsed === null) onInvalidEdit?.();
+    // With several rows selected, the edit goes to that column in all of them.
+    const manyRows = !!range && range.bottom > range.top && r >= range.top && r <= range.bottom && c >= range.left && c <= range.right;
+    const parsed = value === null || col.kind === "category" || col.kind === "warehouse" ? value : parseInput(col, value, lookups);
+    if (value === null) {
+      /* nothing was changed */
+    } else if (parsed === null) onInvalidEdit?.();
     else if (fill && range) {
       const edits: { key: string; field: Field; value: string }[] = [];
       for (let y = range.top; y <= range.bottom; y++) {
@@ -299,8 +303,13 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
         }
       }
       onEditCells(edits);
-    } else onEditCells([{ key: target.row, field: col.key as Field, value: parsed }]);
+    } else {
+      const targets = manyRows ? rows.slice(range!.top, range!.bottom + 1) : [rows[r]];
+      onEditCells(targets.filter((row) => isEditable(row, col)).map((row) => ({ key: row.key, field: col.key as Field, value: parsed })));
+    }
     refocus();
+    // Keep the rows selected, so the next column can be changed for all of them too.
+    if (manyRows && value !== null && (move === "down" || move === "up")) return;
     if (move === "down") moveTo(r + 1, c);
     else if (move === "up") moveTo(r - 1, c);
     else if (move === "right") moveTo(r, c + 1);
@@ -324,7 +333,7 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
     if (editing || !range) return;
     e.preventDefault();
     const text = e.clipboardData.getData("text");
-    const grid = parsePaste(text) ?? [[text]];
+    const grid = parsePaste(text) ?? [[text.replace(/\r?\n$/, "")]];
     const edits: { key: string; field: Field; value: string }[] = [];
     let skipped = 0;
     const put = (row: SheetRow, col: Column | undefined, raw: string) => {
@@ -415,6 +424,12 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
       if (edits.length) onEditCells(edits);
       return;
     }
+    // A tick box in several selected rows changes in all of them.
+    const toggleSelected = () => {
+      const value = row.values[col.key as Field] === "true" ? "false" : "true";
+      const targets = range ? rows.slice(range.top, range.bottom + 1) : [row];
+      onEditCells(targets.filter((x) => isEditable(x, col)).map((x) => ({ key: x.key, field: col.key as Field, value })));
+    };
     switch (e.key) {
       case "ArrowUp":
         return go(mod ? 0 : r - 1, c);
@@ -439,9 +454,8 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
       case "Enter":
       case "F2":
         e.preventDefault();
-        if (col.kind === "bool" && isEditable(row, col)) {
-          onEditCells([{ key: row.key, field: col.key as Field, value: row.values[col.key as Field] === "true" ? "false" : "true" }]);
-        } else if (isEditable(row, col)) setEditing({ row: row.key, col: col.key });
+        if (col.kind === "bool" && isEditable(row, col)) toggleSelected();
+        else if (isEditable(row, col)) setEditing({ row: row.key, col: col.key });
         return;
       case "Delete":
       case "Backspace":
@@ -461,7 +475,7 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
       case " ":
         if (col.kind === "bool" && isEditable(row, col)) {
           e.preventDefault();
-          onEditCells([{ key: row.key, field: col.key as Field, value: row.values[col.key as Field] === "true" ? "false" : "true" }]);
+          toggleSelected();
           return;
         }
     }
@@ -605,8 +619,24 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
     return () => ro.disconnect();
   }, [fullscreen]);
 
-  const start = Math.max(0, Math.floor(scrollTop / ROW_H) - 8);
-  const end = Math.min(rows.length, Math.ceil((scrollTop + viewH) / ROW_H) + 8);
+  const drawnRows = (top: number) => ({
+    start: Math.max(0, Math.floor(top / ROW_H) - 8),
+    end: Math.min(rows.length, Math.ceil((top + viewH) / ROW_H) + 8),
+  });
+  const { start, end } = drawnRows(scrollTop);
+
+  const onScroll = (top: number) => {
+    // A row that leaves the screen is taken away, so keep what is being typed in it first.
+    if (editing) {
+      const at = rowIndex.get(editing.row) ?? -1;
+      const next = drawnRows(top);
+      if (at < next.start || at >= next.end) (document.activeElement as HTMLElement | null)?.blur();
+    }
+    setScrollTop(top);
+  };
+
+  const saveRef = useRef(onSaveShortcut);
+  saveRef.current = onSaveShortcut;
 
   const totalWidth =
     NUM_W +
@@ -625,7 +655,7 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
       role="grid"
       aria-label={ariaLabel ?? t("nav.equipmentSheet")}
       aria-rowcount={rows.length}
-      onScroll={(e) => setScrollTop((e.currentTarget as HTMLDivElement).scrollTop)}
+      onScroll={(e) => onScroll((e.currentTarget as HTMLDivElement).scrollTop)}
       onKeyDown={onKeyDown}
       onCopy={onCopy}
       onPaste={onPaste}
@@ -784,6 +814,7 @@ export const SheetGrid = forwardRef<SheetGridHandle, SheetGridProps>(function Sh
                         onPickMachine?.(row.key, machine);
                       }}
                       onCommit={finishEdit}
+                      onSave={() => saveRef.current?.()}
                       onCancel={() => {
                         setEditing(null);
                         refocus();

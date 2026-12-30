@@ -140,20 +140,39 @@ const kindOf = (field: Field) => COLUMNS.find((c) => c.key === field)!.kind;
 export const setCells = (state: SheetState, bases: Map<string, SheetRow>, edits: { key: string; field: Field; value: string }[]): SheetState => {
   const changes = { ...state.changes };
   let added = state.added;
+  let changed = false;
   for (const { key, field, value } of edits) {
     if (key.startsWith("n")) {
-      added = added.map((r) => (r.key === key ? { ...r, values: { ...r.values, [field]: value } } : r));
+      added = added.map((r) => {
+        if (r.key !== key || r.values[field] === value) return r;
+        changed = true;
+        return { ...r, values: { ...r.values, [field]: value } };
+      });
       continue;
     }
     const base = bases.get(key)?.base;
     if (!base) continue;
     const next = { ...changes[key] };
+    const before = next[field];
     if (sameValue(kindOf(field), value, base[field])) delete next[field];
     else next[field] = value;
+    if (next[field] === before) continue;
+    changed = true;
     if (Object.keys(next).length) changes[key] = next;
     else delete changes[key];
   }
-  return { ...state, changes, added };
+  return changed ? { ...state, changes, added } : state;
+};
+
+/** Forget edits to machines that are gone from the server (deleted by someone else). */
+export const dropMissing = (state: SheetState, bases: Map<string, SheetRow>): SheetState => {
+  const gone = [...Object.keys(state.changes), ...state.deleted].some((k) => !bases.has(k));
+  if (!gone) return state;
+  return {
+    ...state,
+    changes: Object.fromEntries(Object.entries(state.changes).filter(([k]) => bases.has(k))),
+    deleted: state.deleted.filter((k) => bases.has(k)),
+  };
 };
 
 export const toggleDeleted = (state: SheetState, keys: string[]): SheetState => {
@@ -274,11 +293,16 @@ export const parseInput = (col: Column, text: string, lookups: Lookups): string 
     case "int":
       return t.replace(/^rs\.?\s*/i, "").replace(/,/g, "");
     case "date": {
+      const real = (y: string, m: string, d: string) => {
+        const iso = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+        const date = new Date(`${iso}T00:00:00Z`);
+        return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null;
+      };
       if (t === "") return "";
       const iso = t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-      if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+      if (iso) return real(iso[1], iso[2], iso[3]);
       const dmy = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-      return dmy ? `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}` : null;
+      return dmy ? real(dmy[3], dmy[2], dmy[1]) : null;
     }
     default:
       return text;

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
 import { Box, Paper, Popper, Typography } from "@mui/material";
 
 import type { Column, Lookups, SheetRow } from "./sheetModel";
@@ -15,14 +16,16 @@ interface Props {
   /** New rows list saved machines to follow. */
   suggestions?: SheetRow[];
   onPickMachine?: (row: SheetRow) => void;
-  onCommit: (value: string, move: EditorMove, fillSelection: boolean) => void;
+  /** `value` is null when the cell was opened and left as it was. */
+  onCommit: (value: string | null, move: EditorMove, fillSelection: boolean) => void;
   onCancel: () => void;
+  onSave?: () => void;
 }
 
 const baseStyle = { width: "100%", height: "100%", border: 0, outline: 0, padding: "0 5px", font: "inherit", color: "inherit", background: "transparent", boxSizing: "border-box" } as const;
 
 /** The one live input in the sheet: every other cell is plain text, which keeps a big sheet fast. */
-export function SheetCellEditor({ column, value, initial, lookups, suggestions, onPickMachine, onCommit, onCancel }: Props) {
+export function SheetCellEditor({ column, value, initial, lookups, suggestions, onPickMachine, onCommit, onCancel, onSave }: Props) {
   const [text, setText] = useState(initial ?? value);
   const [highlight, setHighlight] = useState(-1);
   const inputRef = useRef<HTMLInputElement | HTMLSelectElement | null>(null);
@@ -59,7 +62,7 @@ export function SheetCellEditor({ column, value, initial, lookups, suggestions, 
   const commit = (next: string, move: EditorMove, fill = false) => {
     if (finished.current) return;
     finished.current = true;
-    onCommit(next, move, fill);
+    onCommit(initial === undefined && next === value && !fill ? null : next, move, fill);
   };
   const pick = (row: SheetRow) => {
     if (finished.current) return;
@@ -69,6 +72,13 @@ export function SheetCellEditor({ column, value, initial, lookups, suggestions, 
 
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      // The save must see what is being typed right now.
+      flushSync(() => commit(text, "none"));
+      onSave?.();
+      return;
+    }
     if (matches.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault();
       setHighlight((h) => (e.key === "ArrowDown" ? Math.min(matches.length - 1, h + 1) : Math.max(-1, h - 1)));

@@ -31,7 +31,7 @@ import { formatSerial, nextGridSerial, parseName, renumberName, renumberSinhala 
 import { SheetGrid, type CellRef, type SheetGridHandle, type SheetSelectionStats } from "./SheetGrid";
 import type { RowLabels } from "./SheetRowView";
 import {
-  COLUMNS, EMPTY_STATE, baseRow, blankValues, buildPayload, countChanges, isDirty, nextNameNumberIn,
+  COLUMNS, EMPTY_STATE, baseRow, blankValues, buildPayload, countChanges, dropMissing, isDirty, nextNameNumberIn,
   setCells, toggleDeleted, validateRows, viewNewRow, viewRow, visibleRows,
   type Column, type ColumnKey, type Field, type Lookups, type NewRow, type RowErrors, type SheetRow, type SheetState, type SheetView, type SortState, type Values,
 } from "./sheetModel";
@@ -105,16 +105,24 @@ export function EquipmentSheet() {
   const lookups: Lookups = useMemo(() => ({ categories, warehouses }), [categories, warehouses]);
   const [hist, setHist] = useState<History>({ past: [], present: EMPTY_STATE, future: [] });
   const state = hist.present;
+  const [serverErrors, setServerErrors] = useState<Record<string, RowErrors>>({});
+  const [saving, setSaving] = useState(false);
+  // While a save is running nothing can change, or that change would be wiped when it finishes.
+  const locked = useRef(false);
+  const changeHist = useCallback((fn: (h: History) => History) => {
+    if (locked.current) return;
+    setHist(fn);
+    setServerErrors({}); // the server checks everything again on the next save
+  }, []);
   const commit = useCallback((fn: (s: SheetState) => SheetState) => {
-    setHist((h) => {
+    changeHist((h) => {
       const next = fn(h.present);
       return next === h.present ? h : { past: [...h.past.slice(-99), h.present], present: next, future: [] };
     });
-  }, []);
-  const undo = useCallback(() => setHist((h) => (h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] } : h)), []);
-  const redo = useCallback(() => setHist((h) => (h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h)), []);
+  }, [changeHist]);
+  const undo = useCallback(() => changeHist((h) => (h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] } : h)), [changeHist]);
+  const redo = useCallback(() => changeHist((h) => (h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h)), [changeHist]);
 
-  const [serverErrors, setServerErrors] = useState<Record<string, RowErrors>>({});
   const [serverSerial, setServerSerial] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -124,7 +132,6 @@ export function EquipmentSheet() {
   const [widths, setWidths] = useState<Record<string, number>>(() => readStored<Record<string, number>>(WIDTHS_KEY, {}));
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
   const [photoRow, setPhotoRow] = useState<SheetRow | null>(null);
   const [selectionInfo, setSelectionInfo] = useState<{
@@ -144,6 +151,17 @@ export function EquipmentSheet() {
   // ── rows ──
   const base = useMemo(() => (data?.equipment ?? []).map((m) => baseRow(m, resolveAssetUrl)), [data]);
   const bases = useMemo(() => new Map(base.map((r) => [r.key, r])), [base]);
+  useEffect(() => {
+    if (!data) return;
+    setHist((h) => {
+      const present = dropMissing(h.present, bases);
+      return present === h.present ? h : { ...h, present };
+    });
+    setServerErrors((prev) => {
+      const left = Object.entries(prev).filter(([k]) => !k.startsWith("m") || bases.has(k));
+      return left.length === Object.keys(prev).length ? prev : Object.fromEntries(left);
+    });
+  }, [data, bases]);
   const allRows = useMemo(
     () => [...state.added.map(viewNewRow), ...base.map((r) => viewRow(r, state.changes[r.key], state.deleted.includes(r.key)))],
     [base, state],
@@ -153,7 +171,9 @@ export function EquipmentSheet() {
     for (const [key, e] of Object.entries(serverErrors)) merged[key] = { ...e, ...merged[key] };
     return merged;
   }, [allRows, serverErrors]);
-  const rows = useMemo(() => visibleRows(allRows, { search, categoryId: categoryFilter, view, sort, errors }, lookups), [allRows, search, categoryFilter, view, sort, errors, lookups]);
+  // Once the last problem is fixed, show the edited rows instead of an empty sheet.
+  const shownView: SheetView = view === "errors" && !Object.keys(errors).length ? "changed" : view;
+  const rows = useMemo(() => visibleRows(allRows, { search, categoryId: categoryFilter, view: shownView, sort, errors }, lookups), [allRows, search, categoryFilter, shownView, sort, errors, lookups]);
 
   const oneLocation = warehouses.length === 1;
   const columns = useMemo(
@@ -175,8 +195,8 @@ export function EquipmentSheet() {
   );
 
   const isEditable = useCallback(
-    (row: SheetRow | undefined, col: Column | undefined) => !!row && !!col && col.kind !== "readonly" && !row.isDeleted && (row.isNew ? canCreate : canEdit),
-    [canCreate, canEdit],
+    (row: SheetRow | undefined, col: Column | undefined) => !saving && !!row && !!col && col.kind !== "readonly" && !row.isDeleted && (row.isNew ? canCreate : canEdit),
+    [canCreate, canEdit, saving],
   );
 
   const refocus = () => gridRef.current?.focusGrid();
@@ -186,13 +206,6 @@ export function EquipmentSheet() {
     (edits: { key: string; field: Field; value: string }[]) => {
       if (!edits.length) return;
       commit((s) => setCells(s, bases, edits));
-      setServerErrors((prev) => {
-        const touched = edits.filter((e) => prev[e.key]);
-        if (!touched.length) return prev;
-        const next = { ...prev };
-        for (const e of touched) delete next[e.key];
-        return next;
-      });
     },
     [commit, bases],
   );
@@ -347,8 +360,9 @@ export function EquipmentSheet() {
     gridRef.current?.scrollToTop();
   };
 
-  const requestSave = useCallback(() => {
-    if (!dirty || saving) return;
+  // Not memoised: an older copy would save an older sheet and lose the later edits.
+  const requestSave = () => {
+    if (!dirty || locked.current) return;
     if (errorCount) {
       toast.showError(t("equipment.sheet.fixFirst", { count: errorCount }));
       goToFirstError();
@@ -356,21 +370,39 @@ export function EquipmentSheet() {
     }
     if (counts.deleted) setConfirmSave(true);
     else save();
-  }, [dirty, saving, errorCount, counts.deleted]);
+  };
 
   const save = async () => {
+    if (locked.current) return;
+    locked.current = true;
     setConfirmSave(false);
     setSaving(true);
     try {
-      const res = await saveEquipmentSheet(buildPayload(state, bases));
+      const payload = buildPayload(state, bases);
+      const res = await saveEquipmentSheet(payload);
       if (!res.saved) {
         const next: Record<string, RowErrors> = {};
         for (const err of res.errors) next[err.key] = { ...next[err.key], [err.field]: err.code };
         setServerErrors(next);
         setView("errors");
+        if (res.errors.some((e) => e.code === "machine_missing")) {
+          refetch();
+          toast.showWarning(t("equipment.bulkGrid.errors.machine_missing"));
+        }
         toast.showError(t("equipment.sheet.fixFirst", { count: Object.keys(next).length }));
         return;
       }
+      // Show the saved values at once, even if loading the list again fails on a weak connection.
+      const savedChanges = new Map(payload.updates.map((u) => [u.equipment_id, u.changes]));
+      const removed = new Set(payload.deletes.map((d) => d.equipment_id));
+      qc.setQueryData<typeof data>(["equipment", "sheet"], (old) =>
+        old && {
+          ...old,
+          equipment: old.equipment
+            .filter((m) => !removed.has(m.equipment_id))
+            .map((m) => (savedChanges.has(m.equipment_id) ? ({ ...m, ...savedChanges.get(m.equipment_id) } as typeof m) : m)),
+        },
+      );
       let photoFails = 0;
       for (const created of res.created) {
         const blob = state.added.find((r) => r.key === created.key)?.photo;
@@ -394,6 +426,7 @@ export function EquipmentSheet() {
     } catch (err: any) {
       toast.showError(err?.message || t("equipment.bulkGrid.saveFailed"));
     } finally {
+      locked.current = false;
       setSaving(false);
     }
   };
@@ -419,14 +452,14 @@ export function EquipmentSheet() {
       key={key}
       size="small"
       label={count === undefined ? label : `${label} ${count}`}
-      color={view === key ? "primary" : "default"}
-      variant={view === key ? "filled" : "outlined"}
+      color={shownView === key ? "primary" : "default"}
+      variant={shownView === key ? "filled" : "outlined"}
       onClick={() => setView(key)}
       sx={{ height: 22, fontSize: 11, fontWeight: 700, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}
     />
   );
 
-  if (isError) {
+  if (isError && !data) {
     return (
       <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => refetch()}>{t("common.retry", { defaultValue: "Retry" })}</Button>}>
         {(error as any)?.message || t("equipment.sheet.loadFailed")}
@@ -487,20 +520,20 @@ export function EquipmentSheet() {
           </Button>
         )}
         {dirty && (
-          <Button size="small" color="inherit" onClick={() => commit(() => EMPTY_STATE)} sx={{ height: 26, textTransform: "none", fontWeight: 700, fontSize: 12, flexShrink: 0 }}>
+          <Button size="small" color="inherit" disabled={saving} onClick={() => commit(() => EMPTY_STATE)} sx={{ height: 26, textTransform: "none", fontWeight: 700, fontSize: 12, flexShrink: 0 }}>
             {t("equipment.sheet.discard")}
           </Button>
         )}
         <Tooltip title={t("equipment.sheet.undo")}>
           <span>
-            <IconButton size="small" aria-label={t("equipment.sheet.undo")} disabled={!hist.past.length} onClick={undo} sx={{ p: 0.5 }}>
+            <IconButton size="small" aria-label={t("equipment.sheet.undo")} disabled={saving || !hist.past.length} onClick={undo} sx={{ p: 0.5 }}>
               <UndoIcon sx={{ fontSize: 17 }} />
             </IconButton>
           </span>
         </Tooltip>
         <Tooltip title={t("equipment.sheet.redo")}>
           <span>
-            <IconButton size="small" aria-label={t("equipment.sheet.redo")} disabled={!hist.future.length} onClick={redo} sx={{ p: 0.5 }}>
+            <IconButton size="small" aria-label={t("equipment.sheet.redo")} disabled={saving || !hist.future.length} onClick={redo} sx={{ p: 0.5 }}>
               <RedoIcon sx={{ fontSize: 17 }} />
             </IconButton>
           </span>
@@ -523,7 +556,7 @@ export function EquipmentSheet() {
           </IconButton>
         </Tooltip>
         {canCreate && (
-          <Button size="small" variant="outlined" startIcon={<AddIcon sx={{ fontSize: "15px !important" }} />} onClick={addRow} sx={{ height: 26, textTransform: "none", fontWeight: 700, fontSize: 12, whiteSpace: "nowrap", flexShrink: 0 }}>
+          <Button size="small" variant="outlined" startIcon={<AddIcon sx={{ fontSize: "15px !important" }} />} disabled={saving} onClick={addRow} sx={{ height: 26, textTransform: "none", fontWeight: 700, fontSize: 12, whiteSpace: "nowrap", flexShrink: 0 }}>
             {t("equipment.bulkGrid.addRow")}
           </Button>
         )}

@@ -828,7 +828,7 @@
             "sum": "Sum {{sum}}",
             "rowsShown": "{{shown}} of {{total}} rows",
             "shortcutsTitle": "Keyboard shortcuts",
-            "shortcuts": "Type to replace a cell. F2 or Enter edits it.\nDrag, or Shift + arrows, to select cells. Click a row number for the whole row.\nCtrl+C / Ctrl+V copy and paste, also from Excel.\nPaste one value on a selection to fill it. Ctrl+D fills down.\nCtrl+Enter while typing fills the selection.\nDelete clears cells. Ctrl+Z undoes. Ctrl+S saves.\nHover an edited cell to see its old value.",
+            "shortcuts": "Type to replace a cell. F2 or Enter edits it.\nDrag, or Shift + arrows, to select cells. Click a row number for the whole row.\nCtrl+C / Ctrl+V copy and paste, also from Excel.\nPaste one value on a selection to fill it. Ctrl+D fills down.\nWith several machines selected, typing or picking changes them all.\nDelete clears cells. Ctrl+Z undoes. Ctrl+S saves.\nHover an edited cell to see its old value.",
             "leaveTitle": "Leave without saving?",
             "leaveBody": "Your changes in the sheet haven't been saved and will be lost.",
             "leaveAnyway": "Leave anyway",
