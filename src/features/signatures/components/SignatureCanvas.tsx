@@ -4,16 +4,19 @@
 // so it stays fast on cheap Androids — React re-renders only on
 // start/clear, never per-stroke. Pointer events cover mouse, pen, and
 // touch on every modern browser including older Android Chrome.
+// The lines are kept too (lib/ink.ts), so turning the phone does not wipe
+// the signature and only the signature itself is sent.
 
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import { useTranslation } from "react-i18next";
+import { drawLines, fitLines, isBlank, pictureOf, withoutPalmMarks, type Line } from '../lib/ink';
 
 export interface SignatureCanvasHandle {
   isEmpty(): boolean;
   clear(): void;
-  // Returns a data URL (image/png). Null when the canvas is empty.
+  // Returns a data URL (image/png) of the signature alone. Null when nothing is drawn.
   toDataUrl(mime?: string, quality?: number): string | null;
 }
 
@@ -49,9 +52,21 @@ export const SignatureCanvas = forwardRef<SignatureCanvasHandle, SignatureCanvas
     const { t } = useTranslation();
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const [isDirty, setIsDirty] = useState(false);
-    const drawingRef = useRef(false);
-    const lastPointRef = useRef<{ x: number; y: number } | null>(null);
-    const sizeRef = useRef('');
+    const linesRef = useRef<Line[]>([]);
+    // One line per finger, so a resting palm does not pull the signature towards it.
+    const fingersRef = useRef(new Map<number, Line>());
+    const sizeRef = useRef({ w: 0, h: 0, dpr: 0 });
+    const pen = { color: strokeColor, width: strokeWidth };
+
+    const paint = () => {
+      const { w, h, dpr } = sizeRef.current;
+      const ctx = canvasRef.current?.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = backgroundColor;
+      ctx.fillRect(0, 0, w, h);
+      drawLines(ctx, linesRef.current, pen);
+    };
 
     // ── Resize observer — keeps the backing store sized to CSS pixels ────
     useEffect(() => {
@@ -62,32 +77,19 @@ export const SignatureCanvas = forwardRef<SignatureCanvasHandle, SignatureCanvas
 
       const sync = () => {
         const dpr = window.devicePixelRatio || 1;
-        const cssWidth = parent.clientWidth;
-        const cssHeight = height;
-        const size = `${cssWidth}x${cssHeight}x${dpr}`;
-        if (size === sizeRef.current) return; // same size: keep the drawing
-        // Resizing wipes the bitmap, so the pad is empty again; say so, or a
-        // blank image would be sent as the signature.
-        if (sizeRef.current) {
-          setIsDirty(false);
-          onDirtyChange?.(false);
-        }
-        sizeRef.current = size;
-        canvas.style.width = `${cssWidth}px`;
-        canvas.style.height = `${cssHeight}px`;
-        canvas.width = Math.round(cssWidth * dpr);
-        canvas.height = Math.round(cssHeight * dpr);
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.setTransform(1, 0, 0, 1, 0, 0);
-          ctx.scale(dpr, dpr);
-          ctx.fillStyle = backgroundColor;
-          ctx.fillRect(0, 0, cssWidth, cssHeight);
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.strokeStyle = strokeColor;
-          ctx.lineWidth = strokeWidth;
-        }
+        const w = parent.clientWidth;
+        const h = height;
+        const old = sizeRef.current;
+        if (w === old.w && h === old.h && dpr === old.dpr) return; // same size: keep the drawing
+        // Resizing wipes the bitmap, so draw the signature again in the new size.
+        linesRef.current = fitLines(linesRef.current, old, { w, h });
+        fingersRef.current.clear();
+        sizeRef.current = { w, h, dpr };
+        canvas.style.width = `${w}px`;
+        canvas.style.height = `${h}px`;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        paint();
       };
 
       sync();
@@ -107,8 +109,9 @@ export const SignatureCanvas = forwardRef<SignatureCanvasHandle, SignatureCanvas
     const start = (ev: React.PointerEvent<HTMLCanvasElement>) => {
       if (disabled) return;
       ev.currentTarget.setPointerCapture(ev.pointerId);
-      drawingRef.current = true;
-      lastPointRef.current = getPoint(ev);
+      const line: Line = [getPoint(ev)];
+      linesRef.current.push(line);
+      fingersRef.current.set(ev.pointerId, line);
       if (!isDirty) {
         setIsDirty(true);
         onDirtyChange?.(true);
@@ -116,53 +119,48 @@ export const SignatureCanvas = forwardRef<SignatureCanvasHandle, SignatureCanvas
     };
 
     const move = (ev: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!drawingRef.current || disabled) return;
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      const curr = getPoint(ev);
-      const prev = lastPointRef.current || curr;
-      ctx.beginPath();
-      ctx.moveTo(prev.x, prev.y);
-      ctx.lineTo(curr.x, curr.y);
-      ctx.stroke();
-      lastPointRef.current = curr;
+      const line = fingersRef.current.get(ev.pointerId);
+      if (!line || disabled) return;
+      const from = line[line.length - 1];
+      const to = getPoint(ev);
+      line.push(to);
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx) drawLines(ctx, [[from, to]], pen);
     };
 
-    const end = () => {
-      drawingRef.current = false;
-      lastPointRef.current = null;
+    const end = (ev: React.PointerEvent<HTMLCanvasElement>) => {
+      const line = fingersRef.current.get(ev.pointerId);
+      fingersRef.current.delete(ev.pointerId);
+      const ctx = canvasRef.current?.getContext('2d');
+      if (ctx && line?.length === 1) drawLines(ctx, [line], pen); // the dot on an "i"
     };
 
     const clear = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      const dpr = window.devicePixelRatio || 1;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.scale(dpr, dpr);
-      ctx.fillStyle = backgroundColor;
-      ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-      ctx.strokeStyle = strokeColor;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = strokeWidth;
+      linesRef.current = [];
+      fingersRef.current.clear();
+      paint();
       setIsDirty(false);
       onDirtyChange?.(false);
     };
 
     useImperativeHandle(ref, () => ({
-      isEmpty: () => !isDirty,
+      isEmpty: () => isBlank(linesRef.current),
       clear,
       toDataUrl: (mime = 'image/png', quality) => {
-        if (!isDirty) return null;
-        const canvas = canvasRef.current;
-        if (!canvas) return null;
-        return quality !== undefined
-          ? canvas.toDataURL(mime, quality)
-          : canvas.toDataURL(mime);
+        if (isBlank(linesRef.current)) return null;
+        const lines = withoutPalmMarks(linesRef.current);
+        const pic = pictureOf(lines);
+        const out = document.createElement('canvas');
+        out.width = pic.width;
+        out.height = pic.height;
+        const ctx = out.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = backgroundColor;
+          ctx.fillRect(0, 0, pic.width, pic.height);
+          ctx.setTransform(pic.scale, 0, 0, pic.scale, -pic.x * pic.scale, -pic.y * pic.scale);
+          drawLines(ctx, lines, pen);
+        }
+        return quality !== undefined ? out.toDataURL(mime, quality) : out.toDataURL(mime);
       },
     }));
 

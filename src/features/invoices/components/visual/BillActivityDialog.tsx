@@ -1,18 +1,14 @@
 import { useState } from "react";
 import {
-  Badge,
   Box,
   Button,
   Dialog,
   DialogContent,
-  IconButton,
-  Tooltip,
   Typography,
   alpha,
   useTheme,
 } from "@mui/material";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
-import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import { useTranslation } from "react-i18next";
 import { eventSentence } from "@/features/activity/lib/eventSentence";
@@ -132,74 +128,34 @@ function BillActivityDialogBody({ events, onLocalToggle }: BillActivityDialogBod
   );
 }
 
-interface BillActivityButtonProps {
+/** Things on this bill nobody has looked at yet. */
+export const uncheckedCount = (events: any[]) => events.filter((ev) => !ev.checked_at || ev.is_read === false).length;
+
+interface BillActivityDialogProps {
   events: any[];
   invoiceNumber?: string;
+  onClose: () => void;
 }
 
-/**
- * Icon button with unread/unchecked count badge placed right beside the WhatsApp button.
- * Opens a clean popup dialog showing the bill's activity events with Check actions.
- */
-export function BillActivityButton({ events, invoiceNumber }: BillActivityButtonProps) {
+/** Everything that happened on one bill, with a Check button on each. Render it only while open. */
+export function BillActivityDialog({ events, invoiceNumber, onClose }: BillActivityDialogProps) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const [open, setOpen] = useState(false);
-  const [optimisticChecked, setOptimisticChecked] = useState<Record<number, boolean>>({});
-  const border = (theme.palette as any).border?.subtle || theme.palette.divider;
-
-  const mergedEvents = events.map((ev) => {
-    if (ev.event_id in optimisticChecked) {
-      return {
-        ...ev,
-        checked_at: optimisticChecked[ev.event_id] ? new Date().toISOString() : null,
-      };
-    }
-    return ev;
-  });
-
-  const uncheckedCount = mergedEvents.filter((ev) => !ev.checked_at || ev.is_read === false).length;
+  // A pressed Check shows at once; the fresh list follows.
+  const [checkedNow, setCheckedNow] = useState<Record<number, boolean>>({});
+  const shown = events.map((ev) => (ev.event_id in checkedNow ? { ...ev, checked_at: checkedNow[ev.event_id] ? new Date().toISOString() : null } : ev));
 
   return (
-    <>
-      <Tooltip title={t("activity.billActivityTitle")}>
-        <IconButton
-          onClick={() => setOpen(true)}
-          aria-label={t("activity.billActivityTitle")}
-          data-testid="bill-activity-btn"
-          sx={{
-            minWidth: 44,
-            minHeight: 44,
-            border: `1px solid ${border}`,
-            borderRadius: "10px",
-            bgcolor: "background.paper",
-            color: uncheckedCount > 0 ? "warning.dark" : "text.primary",
-          }}
-        >
-          <Badge badgeContent={uncheckedCount} color="warning" max={99}>
-            <NotificationsNoneOutlinedIcon />
-          </Badge>
-        </IconButton>
-      </Tooltip>
-
-      {open && (
-        <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth slotProps={{ paper: { sx: { borderRadius: "18px", boxShadow: "none" } } }}>
-          <DialogHead
-            picture={<Icon name="list" size={28} />}
-            title={`${t("activity.billActivityTitle")}${invoiceNumber ? ` · ${invoiceNumber}` : ""}`}
-            closeLabel={t("common.close")}
-            onClose={() => setOpen(false)}
-          />
-          <DialogContent dividers>
-            <BillActivityDialogBody
-              events={mergedEvents}
-              onLocalToggle={(id, checked) =>
-                setOptimisticChecked((prev) => ({ ...prev, [id]: checked }))
-              }
-            />
-          </DialogContent>
-        </Dialog>
-      )}
-    </>
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth aria-labelledby="bill-activity-title" slotProps={{ paper: { sx: { borderRadius: "18px", boxShadow: "none" } } }}>
+      <DialogHead
+        id="bill-activity-title"
+        picture={<Icon name="list" size={28} />}
+        title={`${t("activity.billActivityTitle")}${invoiceNumber ? ` · ${invoiceNumber}` : ""}`}
+        closeLabel={t("common.close")}
+        onClose={onClose}
+      />
+      <DialogContent dividers>
+        <BillActivityDialogBody events={shown} onLocalToggle={(id, checked) => setCheckedNow((prev) => ({ ...prev, [id]: checked }))} />
+      </DialogContent>
+    </Dialog>
   );
 }

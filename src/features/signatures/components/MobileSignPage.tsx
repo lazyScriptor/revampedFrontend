@@ -40,6 +40,7 @@ import type { SignatureRole } from '@geargrid/contracts';
 import { SignatureCanvas, type SignatureCanvasHandle } from './SignatureCanvas';
 import { useSignatureSession, useSubmitSignature } from '../hooks/useSignatures';
 import { ROLE_LABEL } from '../lib/labels';
+import { useSurePress } from '../lib/useSurePress';
 import { useTranslation } from "react-i18next";
 
 const ROLE_ICON: Record<SignatureRole, React.ReactElement> = {
@@ -68,6 +69,7 @@ export function MobileSignPage({ token }: MobileSignPageProps) {
   const [showTerms, setShowTerms] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [justSigned, setJustSigned] = useState<SignatureRole | null>(null);
+  const sending = useRef(false);
 
   // Default-pick the first pending role on load so the user doesn't have to
   // tap. Updates when captured_roles changes under them (e.g. the operator
@@ -89,6 +91,63 @@ export function MobileSignPage({ token }: MobileSignPageProps) {
 
   const canUseStoredOperatorSig =
     activeRole === 'OPERATOR' && !!session?.operator_saved_signature?.has_saved_signature;
+
+  const signed = (role: SignatureRole) => {
+    setJustSigned(role);
+    setSelectedRole(null);
+    setSignatoryName('');
+    setAgreed(false);
+    canvasRef.current?.clear();
+  };
+
+  const handleSubmit = async (useStored = false) => {
+    if (!activeRole || !session || sending.current) return;
+    setSubmitError(null);
+    if (!agreed) {
+      setSubmitError(t("signatures.MobileSignPage.youMustAgreeToThe"));
+      return;
+    }
+
+    const name = (signatoryName || prefilledName).trim();
+    if (!name) {
+      setSubmitError(t("signatures.MobileSignPage.pleaseTypeYourName"));
+      return;
+    }
+
+    let imageDataUrl: string | null = null;
+    if (!useStored) {
+      imageDataUrl = canvasRef.current?.toDataUrl('image/png') ?? null;
+      if (!imageDataUrl) {
+        setSubmitError(t("signatures.MobileSignPage.pleaseDrawYourSignature"));
+        return;
+      }
+    }
+
+    sending.current = true;
+    try {
+      await submit.mutateAsync({
+        role: activeRole,
+        signatory_name: name,
+        agreed_to_terms: true,
+        terms_version: session.terms.version,
+        use_stored_operator_signature: useStored,
+        image_data_url: useStored ? undefined : imageDataUrl ?? undefined,
+      });
+      signed(activeRole);
+    } catch (err: any) {
+      // Already signed: the first try did arrive, or someone else signed. Move on.
+      if (err?.status === 409) {
+        signed(activeRole);
+        refetch();
+        return;
+      }
+      setSubmitError(err?.message || t("signatures.MobileSignPage.submissionFailedPleaseTryAgain"));
+    } finally {
+      sending.current = false;
+    }
+  };
+  const submitPress = useSurePress(() => void handleSubmit(false));
+  const savedPress = useSurePress(() => void handleSubmit(true));
 
   // ── Loading / error / terminal states ──────────────────────────────────
   if (isLoading) {
@@ -137,49 +196,6 @@ export function MobileSignPage({ token }: MobileSignPageProps) {
       </FullBleedCentered>
     );
   }
-
-  const handleSubmit = async (useStored = false) => {
-    setSubmitError(null);
-    if (!activeRole) return;
-    if (!agreed) {
-      setSubmitError(t("signatures.MobileSignPage.youMustAgreeToThe"));
-      return;
-    }
-
-    const name = (signatoryName || prefilledName).trim();
-    if (!name) {
-      setSubmitError(t("signatures.MobileSignPage.pleaseTypeYourName"));
-      return;
-    }
-
-    let imageDataUrl: string | null = null;
-    if (!useStored) {
-      imageDataUrl = canvasRef.current?.toDataUrl('image/png') ?? null;
-      if (!imageDataUrl) {
-        setSubmitError(t("signatures.MobileSignPage.pleaseDrawYourSignature"));
-        return;
-      }
-    }
-
-    try {
-      await submit.mutateAsync({
-        role: activeRole,
-        signatory_name: name,
-        agreed_to_terms: true,
-        terms_version: session.terms.version,
-        use_stored_operator_signature: useStored,
-        image_data_url: useStored ? undefined : imageDataUrl ?? undefined,
-      });
-      setJustSigned(activeRole);
-      setSelectedRole(null);
-      setSignatoryName('');
-      setAgreed(false);
-      canvasRef.current?.clear();
-      refetch();
-    } catch (err: any) {
-      setSubmitError(err?.message || t("signatures.MobileSignPage.submissionFailedPleaseTryAgain"));
-    }
-  };
 
   const theme = {
     primary: session.tenant.primary_color || '#1976d2',
@@ -408,8 +424,8 @@ export function MobileSignPage({ token }: MobileSignPageProps) {
                 fullWidth
                 size="large"
                 startIcon={<FlashOnIcon />}
-                disabled={submit.isPending || !agreed}
-                onClick={() => handleSubmit(true)}
+                disabled={submit.isPending}
+                {...savedPress}
                 sx={{
                   bgcolor: theme.primary,
                   textTransform: 'none',
@@ -424,8 +440,8 @@ export function MobileSignPage({ token }: MobileSignPageProps) {
               variant={canUseStoredOperatorSig ? 'outlined' : 'contained'}
               fullWidth
               size="large"
-              disabled={submit.isPending || !agreed}
-              onClick={() => handleSubmit(false)}
+              disabled={submit.isPending}
+              {...submitPress}
               sx={{
                 textTransform: 'none',
                 fontWeight: 700,

@@ -5,7 +5,7 @@ import { onPaper } from "@/features/season/LookArea";
 // expiry countdown + per-role status, listens on sockets, and closes clean
 // when all required roles have signed. Operator can hit Cancel at any time.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -26,7 +26,6 @@ import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import HourglassTopIcon from '@mui/icons-material/HourglassTop';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import type { SignatureCheckpoint, SignatureRole } from '@geargrid/contracts';
-import { connectSocket, getSocket } from '@/lib/socket';
 import { ROLE_LABEL, CHECKPOINT_LABEL } from '../lib/labels';
 import {
   useCreateSignatureRequest,
@@ -35,6 +34,9 @@ import {
   useSignatureSession,
 } from '../hooks/useSignatures';
 import { useTranslation } from "react-i18next";
+
+/** How often to ask while waiting, for when the live message does not come. */
+const ASK_EVERY_MS = 2_000;
 
 interface SignatureCaptureDialogProps {
   open: boolean;
@@ -66,11 +68,21 @@ export const SignatureCaptureDialog = onPaper(function SignatureCaptureDialog({
     request_id?: number;
   }>(null);
   const [capturedRoles, setCapturedRoles] = useState<SignatureRole[]>([]);
-  const [pendingRoles, setPendingRoles] = useState<SignatureRole[]>(required_roles);
   const [allDone, setAllDone] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
   const [requestId, setRequestId] = useState<number | null>(null);
+
+  // Everyone has signed. The live message and the check can both say so; it counts once.
+  const finished = useRef(false);
+  const completed = useRef(onCompleted);
+  completed.current = onCompleted;
+  const finish = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
+    setAllDone(true);
+    completed.current?.();
+  }, []);
 
   // ── Open: mint the session ─────────────────────────────────────────────
   useEffect(() => {
@@ -78,10 +90,10 @@ export const SignatureCaptureDialog = onPaper(function SignatureCaptureDialog({
     let cancelled = false;
     setSession(null);
     setCapturedRoles([]);
-    setPendingRoles(required_roles);
     setAllDone(false);
     setError(null);
     setRequestId(null);
+    finished.current = false;
 
     (async () => {
       try {
@@ -94,21 +106,9 @@ export const SignatureCaptureDialog = onPaper(function SignatureCaptureDialog({
         if (cancelled) return;
         setSession(result);
         // A saved operator signature is applied by the server on creation.
-        const created = result as typeof result & {
-          status?: string;
-          auto_signed_roles?: SignatureRole[];
-          pending_roles?: SignatureRole[];
-        };
-        if (created.auto_signed_roles?.length) setCapturedRoles(created.auto_signed_roles);
-        if (created.pending_roles) setPendingRoles(created.pending_roles);
-        if (created.status === 'COMPLETED') {
-          setAllDone(true);
-          onCompleted?.();
-        }
-        // The backend doesn't echo the DB row id in CreateSignatureRequest's
-        // response (token is sufficient to resume), but our socket channel
-        // keys by request_id. We'll fill request_id from the first socket
-        // event — see "capture-triggered id capture" below.
+        setRequestId(result.request_id ?? null);
+        if (result.auto_signed_roles?.length) setCapturedRoles(result.auto_signed_roles);
+        if (result.status === 'COMPLETED') finish();
       } catch (err: any) {
         if (cancelled) return;
         setError(err?.message || t("signatures.SignatureCaptureDialog.couldNotStartTheSignature"));
@@ -134,63 +134,28 @@ export const SignatureCaptureDialog = onPaper(function SignatureCaptureDialog({
     return () => clearInterval(interval);
   }, [session]);
 
-  // ── Socket subscription (instant feedback path). Resolves against the
-  //    first inbound event's request_id so we don't need the id up front.
+  // ── Live messages: the screen changes the moment the phone has signed. ──
   useSignatureSocketEvents({
-    activeRequestId: requestId,
-    onCaptured: (payload) => {
-      setCapturedRoles((prev) => (prev.includes(payload.role) ? prev : [...prev, payload.role]));
-      setPendingRoles(payload.pending_roles);
-    },
-    onAllCaptured: () => {
-      setAllDone(true);
-      onCompleted?.();
-    },
+    invoiceId: session && !allDone ? invoiceId : null,
+    requestId,
+    onCaptured: (payload) => setCapturedRoles((prev) => (prev.includes(payload.role) ? prev : [...prev, payload.role])),
+    onAllCaptured: finish,
     onCancelled: () => {
       setError(t("signatures.SignatureCaptureDialog.thisSessionWasCancelled"));
     },
   });
 
-  // ── Polling fallback. Sockets can race, drop messages, or (on strict
-  //    networks like corporate wifi + Brave Shields) never connect at all.
-  //    Polling the session every 2s while the dialog is open guarantees
-  //    the POS notices completion within 2s regardless of the socket layer.
-  const sessionPoll = useSignatureSession(session?.token || null);
+  // ── And ask every 2 seconds, for when a live message does not come
+  //    (weak line, strict wifi). Only while this window is waiting.
+  const sessionPoll = useSignatureSession(open && !allDone ? session?.token || null : null, { every: ASK_EVERY_MS });
   useEffect(() => {
     if (!sessionPoll.data || allDone) return;
     const liveCaptured = sessionPoll.data.captured_roles.map((r) => r.role);
-    const livePending = sessionPoll.data.pending_roles;
-    // Merge whatever the poll says is captured with whatever sockets have
-    // already shown us (keeps the roles chip from flickering).
+    // Merge what the server says is signed with what the live messages have
+    // already shown (keeps the ticks from flickering).
     setCapturedRoles((prev) => Array.from(new Set([...prev, ...liveCaptured])));
-    setPendingRoles(livePending);
-    if (sessionPoll.data.status === 'COMPLETED') {
-      setAllDone(true);
-      onCompleted?.();
-    }
-  }, [sessionPoll.data, allDone, onCompleted]);
-
-  // Attach the request_id from any first incoming event. Our socket channel
-  // is keyed by request_id (not invoice_id) because an invoice can have
-  // multiple capture sessions over time, but the backend only returns the
-  // id in socket payloads — not in CreateSignatureRequest's HTTP response.
-  useEffect(() => {
-    if (!session || requestId) return;
-    connectSocket();
-    const socket = getSocket();
-    const onCaptured = (p: any) => {
-      if (p?.invoice_id === invoiceId) setRequestId(p.request_id);
-    };
-    const onAll = (p: any) => {
-      if (p?.invoice_id === invoiceId) setRequestId(p.request_id);
-    };
-    socket.on('signature:captured', onCaptured);
-    socket.on('signature:all-captured', onAll);
-    return () => {
-      socket.off('signature:captured', onCaptured);
-      socket.off('signature:all-captured', onAll);
-    };
-  }, [session, requestId, invoiceId]);
+    if (sessionPoll.data.status === 'COMPLETED') finish();
+  }, [sessionPoll.data, allDone, finish]);
 
   const qrUrl = useMemo(() => {
     if (!session) return null;

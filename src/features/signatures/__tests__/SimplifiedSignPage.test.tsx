@@ -85,6 +85,46 @@ describe("phone sign page", () => {
     expect(hooks.session.refetch).not.toHaveBeenCalled();
   });
 
+  it("counts one press even when the finger slides or another finger is still on the pad", async () => {
+    hooks.mutateAsync = vi.fn().mockResolvedValue({ status: "COMPLETED", all_captured: true, pending_roles: [] });
+    renderPage();
+    drawOnPad();
+    const button = screen.getByRole("button", { name: "Confirm signature" });
+    // The browser sends no click for this press.
+    fireEvent.pointerDown(button, { pointerId: 5, pointerType: "touch", clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(button, { pointerId: 5, pointerType: "touch", clientX: 14, clientY: 9 });
+    await waitFor(() => expect(screen.getByText("All signatures captured")).toBeTruthy());
+    expect(hooks.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends once when the browser also reports the click, or the button is pressed again while sending", async () => {
+    let answer!: (v: unknown) => void;
+    hooks.mutateAsync = vi.fn(() => new Promise((r) => (answer = r)));
+    renderPage();
+    drawOnPad();
+    const button = screen.getByRole("button", { name: "Confirm signature" });
+    fireEvent.pointerDown(button, { pointerId: 5, pointerType: "touch", clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(button, { pointerId: 5, pointerType: "touch", clientX: 0, clientY: 0 });
+    fireEvent.click(button);
+    fireEvent.pointerDown(button, { pointerId: 6, pointerType: "touch", clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(button, { pointerId: 6, pointerType: "touch", clientX: 0, clientY: 0 });
+    expect(hooks.mutateAsync).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ status: "COMPLETED", all_captured: true }));
+    expect(screen.getByText("All signatures captured")).toBeTruthy();
+  });
+
+  it("keeps the signature when the screen changes size before Confirm", async () => {
+    hooks.mutateAsync = vi.fn().mockResolvedValue({ status: "COMPLETED", all_captured: true });
+    renderPage();
+    drawOnPad();
+    act(() => {
+      setViewport(390, 780); // the browser's address bar slid in
+      window.dispatchEvent(new Event("resize"));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm signature" }));
+    await waitFor(() => expect(hooks.mutateAsync).toHaveBeenCalledTimes(1));
+  });
+
   it("asks for a drawing instead of sending an empty pad", async () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Confirm signature" }));

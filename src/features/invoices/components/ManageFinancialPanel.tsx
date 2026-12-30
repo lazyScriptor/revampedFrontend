@@ -6,6 +6,7 @@ import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
 import { useInvoiceActivity, useVoidPayment } from "@/features/activity/hooks/useActivityHooks";
 import {
+  Badge,
   Box,
   Button,
   ButtonBase,
@@ -25,7 +26,6 @@ import {
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
-import HistoryIcon from "@mui/icons-material/History";
 
 import { Can } from "@/components/auth/Can";
 import { BigAction, ColumnHeader, Icon, MoneyInput, NoteButtons, PaymentTiles, DialogHead, dialogFoot, dialogPaper, NoButton } from "@/components/ui/pictures";
@@ -44,6 +44,7 @@ import { paymentErrorText } from "../lib/paymentErrors";
 import { DeleteInvoiceDialog } from "./DeleteInvoiceDialog";
 import { InvoicePrintHistoryDialog } from "./InvoicePrintHistoryDialog";
 import { useBillPrint } from "../billPrint/useBillPrint";
+import { BillPreviewDialog } from "../billPrint/BillPreviewDialog";
 import { PrintNoteDialog } from "../billPrint/PrintNoteDialog";
 import { BillSignatureButton } from "@/features/signatures/components/BillSignatureButton";
 import { GiveBackDocDialog } from "./GiveBackDocDialog";
@@ -51,7 +52,7 @@ import { UndoPaymentDialog } from "./UndoPaymentDialog";
 import { DOC_ICONS, methodIcon, Money, Payments, signed, useMethodName } from "./billWindow/BillMoney";
 import type { PaymentRow } from "./billWindow/model";
 import { CompletionRatingDialog } from "@/features/reviews/components/CompletionRatingDialog";
-import { BillActivityButton } from "./visual/BillActivityButton";
+import { BillActivityDialog, uncheckedCount } from "./visual/BillActivityDialog";
 import { formatCustomerDisplayName, heldDocumentLabelKey, resolveHeldDocument } from "./visual/heldDocument";
 
 const rs = (n: number) => `Rs. ${Number(n || 0).toLocaleString()}`;
@@ -68,6 +69,8 @@ const TILE = {
   textAlign: "left",
   "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" },
 } as const;
+
+const MENU_ITEM = { minHeight: 48, fontWeight: 600, "& .MuiListItemIcon-root": { minWidth: 38, color: "inherit" } } as const;
 
 type PayMode = "collect" | "refund";
 
@@ -127,9 +130,16 @@ export function ManageFinancialPanel({
   const [giveBackOpen, setGiveBackOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  /** A press in the ⋯ menu: the menu goes away and the window comes. */
+  const fromMenu = (open: (on: boolean) => void) => () => {
+    setMenuAnchor(null);
+    open(true);
+  };
   const [noteOpen, setNoteOpen] = useState(false);
   const printing = useBillPrint(invoice?.invoice_id);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [ratingOpen, setRatingOpen] = useState(false);
 
@@ -194,6 +204,7 @@ export function ManageFinancialPanel({
   const customerName = formatCustomerDisplayName(invoice.Customer);
   const printCount = Number(invoice.print_count || invoice.PrintLogs?.length || 0);
   const activityEvents = invoiceActivity?.events || invoice.activity_events || [];
+  const newActivity = uncheckedCount(activityEvents);
 
   const hero = {
     owes: { label: t("invoices.billWindow.owes"), color: "var(--gg-bad, #B91C1C)" },
@@ -578,18 +589,12 @@ export function ManageFinancialPanel({
               )}
             </BillSignatureButton>
           )}
-          {printCount > 0 && (
-            <Tooltip title={t("invoices.ManageInvoiceViews.viewBillPrintHistory")}>
-              <ButtonBase focusRipple data-testid="print-count-btn" onClick={() => setHistoryOpen(true)} sx={{ ...TILE, fontWeight: 700, fontSize: 13, color: "text.secondary", ...num }}>
-                {t("invoices.VisualPanel.printedCount", { count: printCount })}
-              </ButtonBase>
-            </Tooltip>
-          )}
           <WhatsAppButton invoiceId={invoiceId} templateKey={suggestedTemplate(invoice.status)} size="medium" />
-          <BillActivityButton events={activityEvents} invoiceNumber={`INV-${invoiceId}`} />
           <Tooltip title={t("invoices.FinancialPanel.more")}>
             <IconButton onClick={(e) => setMenuAnchor(e.currentTarget)} aria-label={t("invoices.FinancialPanel.more")} sx={{ width: 44, height: 44, border: "1px solid", borderColor: "divider", borderRadius: "10px" }}>
-              <Icon name="more" size={22} />
+              <Badge badgeContent={newActivity} color="warning" max={99} sx={num}>
+                <Icon name="more" size={22} />
+              </Badge>
             </IconButton>
           </Tooltip>
 
@@ -600,39 +605,36 @@ export function ManageFinancialPanel({
             anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             transformOrigin={{ vertical: "top", horizontal: "right" }}
           >
-            <MenuItem
-              data-testid="print-with-note"
-              onClick={() => {
-                setMenuAnchor(null);
-                setNoteOpen(true);
-              }}
-            >
+            <MenuItem data-testid="bill-preview-item" onClick={fromMenu(setPreviewOpen)} sx={MENU_ITEM}>
               <ListItemIcon>
-                <Icon name="print" size={20} />
+                <Icon name="find" size={22} />
+              </ListItemIcon>
+              {t("invoices.billPrint.preview")}
+            </MenuItem>
+            <MenuItem data-testid="print-with-note" onClick={fromMenu(setNoteOpen)} sx={MENU_ITEM}>
+              <ListItemIcon>
+                <Icon name="print" size={22} />
               </ListItemIcon>
               {t("invoices.billPrint.withNote")}
             </MenuItem>
+            <MenuItem data-testid="bill-activity-item" onClick={fromMenu(setActivityOpen)} sx={MENU_ITEM}>
+              <ListItemIcon>
+                <Icon name="list" size={22} />
+              </ListItemIcon>
+              <Box component="span" sx={{ flex: 1 }}>{t("activity.billActivityTitle")}</Box>
+              {newActivity > 0 && <Badge badgeContent={newActivity} color="warning" max={99} sx={{ ml: 3, mr: 1, ...num }} />}
+            </MenuItem>
             <Can perform="invoice:print_log:view">
-              <MenuItem
-                onClick={() => {
-                  setMenuAnchor(null);
-                  setHistoryOpen(true);
-                }}
-              >
+              <MenuItem data-testid="print-history-item" onClick={fromMenu(setHistoryOpen)} sx={MENU_ITEM}>
                 <ListItemIcon>
-                  <HistoryIcon fontSize="small" />
+                  <Icon name="clock" size={22} />
                 </ListItemIcon>
-                {t("invoices.ManageInvoiceViews.viewBillPrintHistory")}
+                <Box component="span" sx={{ flex: 1 }}>{t("invoices.ManageInvoiceViews.viewBillPrintHistory")}</Box>
+                {printCount > 0 && <Box component="span" sx={{ ml: 3, color: "text.secondary", fontWeight: 700, ...num }}>{printCount}×</Box>}
               </MenuItem>
             </Can>
             <Can perform={["invoice:delete", "invoice:delete:any"]}>
-              <MenuItem
-                onClick={() => {
-                  setMenuAnchor(null);
-                  setDeleteOpen(true);
-                }}
-                sx={{ color: "error.main" }}
-              >
+              <MenuItem onClick={fromMenu(setDeleteOpen)} sx={{ ...MENU_ITEM, color: "error.main" }}>
                 <ListItemIcon>
                   <DeleteOutlinedIcon fontSize="small" color="error" />
                 </ListItemIcon>
@@ -705,6 +707,8 @@ export function ManageFinancialPanel({
           }}
         />
       )}
+      {previewOpen && <BillPreviewDialog invoice={invoice} onClose={() => setPreviewOpen(false)} />}
+      {activityOpen && <BillActivityDialog events={activityEvents} invoiceNumber={`INV-${invoiceId}`} onClose={() => setActivityOpen(false)} />}
       <InvoicePrintHistoryDialog
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}

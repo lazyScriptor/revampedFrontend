@@ -32,6 +32,7 @@ vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({
 }));
 
 import { ManageFinancialPanel } from "../ManageFinancialPanel";
+import { useBillPrintStore } from "../../billPrint/useBillPrint";
 import { PosCheckoutPanel } from "../PosCheckoutPanel";
 import type { CartItem } from "../PosLedgerPanel";
 
@@ -254,14 +255,29 @@ describe("Collect vs Refund modes, finishing, payments, print count, and activit
     );
 
     expect(screen.getByTestId("print-bill-btn")).toHaveTextContent("Print bill");
-    expect(screen.getByTestId("print-count-btn")).toHaveTextContent("Printed 2×");
     expect(screen.getByTestId("mock-whatsapp")).toBeInTheDocument();
-
-    // Bill activity is no longer inline; it opens from the button beside WhatsApp
     expect(screen.queryByText("Discount Rs 200 given by Kasun")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("bill-activity-btn"));
-    const dialog = screen.getByRole("dialog");
+
+    // Bill history lives in the ⋯ menu, and ⋯ shows how many things are not checked yet.
+    const more = screen.getByRole("button", { name: "More actions" });
+    expect(more).toHaveTextContent("1");
+    fireEvent.click(more);
+    expect(screen.getByTestId("print-history-item")).toHaveTextContent("Print history2×");
+    fireEvent.click(screen.getByTestId("bill-activity-item"));
+    const dialog = screen.getByRole("dialog", { name: /Bill history/ });
     expect(within(dialog).getByText("Discount Rs 200 given by Kasun")).toBeInTheDocument();
+  });
+
+  it("shows the bill from the ⋯ menu without printing, and prints it from there", () => {
+    wrap(panel(realBills.rentalOwingNic));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByTestId("bill-preview-item"));
+    const dialog = screen.getByRole("dialog", { name: /Bill preview/ });
+    expect(within(dialog).getByTestId("bill-preview").textContent).toContain(`INV-${realBills.rentalOwingNic.invoice_id}`);
+    expect(useBillPrintStore.getState().queue).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Print bill" }));
+    expect(useBillPrintStore.getState().queue.map((j) => j.of)).toEqual([String(realBills.rentalOwingNic.invoice_id)]);
+    useBillPrintStore.setState({ queue: [], printed: null });
   });
 
   it("shows paid against total in EN and SI", async () => {

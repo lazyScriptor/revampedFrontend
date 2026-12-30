@@ -1317,7 +1317,7 @@
             "printPosBillInv": "POS බිල්පත මුද්‍රණය කරන්න (INV-{{invoice_id}})",
             "transportRsDiscountRs": "ප්‍රවාහනය: Rs.{{transport}} · වට්ටම: Rs.{{discount}}",
             "loadMoreInvoicesRemaining": "තවත් ඉන්වොයිස් පූරණය කරන්න (ඉතිරි {{value}})",
-            "viewBillPrintHistory": "බිල්පත් මුද්‍රණ ඉතිහාසය බලන්න",
+            "viewBillPrintHistory": "ප්‍රින්ට් ඉතිහාසය",
             "noInvoicesMatchYourSearch": "ඔබේ සෙවුමට ගැලපෙන ඉන්වොයිස් නැත.",
             "noInvoicesFound": "ඉන්වොයිස් හමු නොවීය.",
             "good": "හොඳ {{good}}",
@@ -1626,7 +1626,6 @@
             "moneyOutHint": "පාරිභෝගිකයාට ආපසු දෙන මුදල",
             "takeAmount": "{{amount}} ගන්න",
             "giveBackAmount": "{{amount}} ආපසු දෙන්න",
-            "printedCount": "{{count}}× මුද්‍රණය කළා",
             "closeGiveBackDoc": "{{doc}} ආපසු දෙන්න",
             "handedOver": "භාර දුන්නා",
             "activityEmpty": "මෙම බිල්පත සඳහා තවම ක්‍රියාකාරකම් සටහන් නැත.",
@@ -1867,7 +1866,8 @@
             "printerNot": "සම්බන්ධ වෙලා නෑ",
             "printerNotHelp": "මෙතන බිල් බ්‍රවුසරයේ ප්‍රින්ට් කවුළුවෙන් යනවා.",
             "checkAgain": "ආයෙත් බලන්න",
-            "example": "උදාහරණයක්"
+            "example": "උදාහරණයක්",
+            "preview": "බිල බලන්න"
         }
     },
     "orders": {
@@ -6135,7 +6135,7 @@
         "notCheckedSummary": "පරීක්ෂා නොකළ {{count}}, ඉහළ {{high}}",
         "totalsStripCount": "සිදුවීම් {{count}}",
         "highCountLabel": "ඉහළ {{count}}",
-        "billActivityTitle": "බිල්පත් ක්‍රියාකාරකම්",
+        "billActivityTitle": "බිලේ ඉතිහාසය",
         "dates": {
             "thisWeek": "මෙම සතිය",
             "last7Days": "පසුගිය දින 7",

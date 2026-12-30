@@ -6,7 +6,6 @@
 import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getSocket, connectSocket } from '@/lib/socket';
-import { useAuthStore } from '@/stores/useAuthStore';
 import {
   createSignatureRequest,
   getSignatureSession,
@@ -45,15 +44,15 @@ export const useCreateSignatureRequest = () =>
 export const useCancelSignatureRequest = () =>
   useMutation({ mutationFn: (token: string) => cancelSignatureRequest(token) });
 
-// Public hook — token-authed. Polls every 15s as a fallback for when the
-// phone's socket.io connection isn't available (user is on cellular, strict
-// corporate wifi, etc.); the main delivery channel is still websocket.
-export const useSignatureSession = (token: string | null) =>
+// Public hook — token-authed. Asks again now and then, for when the live message
+// does not come (weak line, strict wifi). `every` is short on the counter while it
+// waits for a signature; the phone only needs to notice a cancelled request.
+export const useSignatureSession = (token: string | null, { every = 15_000 }: { every?: number } = {}) =>
   useQuery({
     queryKey: ['signatures', 'session', token],
     queryFn: () => getSignatureSession(token!),
     enabled: !!token,
-    refetchInterval: 15_000,
+    refetchInterval: every,
     retry: 1,
   });
 
@@ -61,8 +60,23 @@ export const useSubmitSignature = (token: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: Parameters<typeof submitSignature>[1]) => submitSignature(token, body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['signatures', 'session', token] });
+    // No answer at all means the line dropped for a moment: send it again, so the person does not
+    // have to press again. If the first one did arrive, the server says "already signed" (409).
+    retry: (tries, err: any) => tries < 2 && 'status' in err && err.status === undefined,
+    retryDelay: 500,
+    // The answer already says who has signed and who is left: no second trip to ask.
+    onSuccess: (result, body) => {
+      qc.setQueryData<Awaited<ReturnType<typeof getSignatureSession>>>(['signatures', 'session', token], (old) =>
+        old && {
+          ...old,
+          status: result.status,
+          pending_roles: result.pending_roles,
+          captured_roles: [
+            ...old.captured_roles.filter((r) => r.role !== body.role),
+            { role: body.role, signatory_name: body.signatory_name, captured_at: new Date().toISOString() },
+          ],
+        },
+      );
     },
   });
 };
@@ -187,12 +201,16 @@ export const useUnpairDevice = () => {
 // our socket.io server joins automatically on handshake.
 // ─────────────────────────────────────────────────────────────────────────
 export const useSignatureSocketEvents = ({
-  activeRequestId,
+  invoiceId,
+  requestId,
   onCaptured,
   onAllCaptured,
   onCancelled,
 }: {
-  activeRequestId: number | null;
+  /** Listen for this bill; null while there is nothing to wait for. */
+  invoiceId: number | null;
+  /** The one request to listen for, when the server has told its number. */
+  requestId: number | null;
   onCaptured?: (payload: {
     request_id: number;
     role: SignatureRole;
@@ -203,20 +221,20 @@ export const useSignatureSocketEvents = ({
   onAllCaptured?: (payload: { request_id: number; invoice_id: number }) => void;
   onCancelled?: (payload: { request_id: number }) => void;
 }) => {
-  const token = useAuthStore((s) => s.token);
   useEffect(() => {
-    if (!activeRequestId || !token) return;
+    if (!invoiceId) return;
     connectSocket();
     const socket = getSocket();
 
+    const ours = (payload: any) => (requestId ? payload?.request_id === requestId : payload?.invoice_id === invoiceId);
     const captured = (payload: any) => {
-      if (payload?.request_id === activeRequestId) onCaptured?.(payload);
+      if (ours(payload)) onCaptured?.(payload);
     };
     const allCaptured = (payload: any) => {
-      if (payload?.request_id === activeRequestId) onAllCaptured?.(payload);
+      if (ours(payload)) onAllCaptured?.(payload);
     };
     const cancelled = (payload: any) => {
-      if (payload?.request_id === activeRequestId) onCancelled?.(payload);
+      if (ours(payload)) onCancelled?.(payload);
     };
 
     socket.on('signature:captured', captured);
@@ -228,5 +246,5 @@ export const useSignatureSocketEvents = ({
       socket.off('signature:all-captured', allCaptured);
       socket.off('signature:cancelled', cancelled);
     };
-  }, [activeRequestId, token, onCaptured, onAllCaptured, onCancelled]);
+  }, [invoiceId, requestId, onCaptured, onAllCaptured, onCancelled]);
 };

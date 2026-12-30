@@ -34,6 +34,7 @@ import type { SignatureRole } from '@geargrid/contracts';
 import { SignatureCanvas, type SignatureCanvasHandle } from './SignatureCanvas';
 import { useSignatureSession, useSubmitSignature } from '../hooks/useSignatures';
 import { ROLE_LABEL } from '../lib/labels';
+import { useSurePress } from '../lib/useSurePress';
 import { markRequestFinished, useDeviceManifest, useScreenWakeLock } from '../lib/deviceShell';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from "react-i18next";
@@ -103,6 +104,7 @@ export function SimplifiedSignPage({ token }: SimplifiedSignPageProps) {
   const [signedHere, setSignedHere] = useState<SignatureRole[]>([]);
   const [allSignedHere, setAllSignedHere] = useState(false);
   const autoOperatorTried = useRef(false);
+  const sending = useRef(false);
 
   const data = session.data; // may be undefined on first renders
   useDeviceManifest();
@@ -165,8 +167,8 @@ export function SimplifiedSignPage({ token }: SimplifiedSignPageProps) {
 
   const handleSubmit = useCallback(
     async (useStored = false) => {
+      if (!activeRole || !data || sending.current) return;
       setSubmitError(null);
-      if (!activeRole || !data || submit.isPending) return;
 
       let imageDataUrl: string | null = null;
       if (!useStored) {
@@ -177,6 +179,7 @@ export function SimplifiedSignPage({ token }: SimplifiedSignPageProps) {
         }
       }
 
+      sending.current = true;
       try {
         const result: any = await submit.mutateAsync({
           role: activeRole,
@@ -198,10 +201,14 @@ export function SimplifiedSignPage({ token }: SimplifiedSignPageProps) {
           return;
         }
         setSubmitError(err?.message || t("signatures.SimplifiedSignPage.submissionFailed"));
+      } finally {
+        sending.current = false;
       }
     },
     [activeRole, data, signatoryName, submit, session, t],
   );
+
+  const confirmPress = useSurePress(() => void handleSubmit(false));
 
   // Operator with a saved signature: sign for them, no drawing, no tap.
   const canUseStoredOperatorSig =
@@ -271,7 +278,7 @@ export function SimplifiedSignPage({ token }: SimplifiedSignPageProps) {
   const padH = portrait ? viewport.w : viewport.h;
   const canvasH = Math.max(120, padH - HEADER_PX - FOOTER_PX - GUTTER_PX * 2);
   const savingOperator = canUseStoredOperatorSig && submit.isPending;
-  const capturedRoles = data.captured_roles.map((r) => r.role).concat(signedHere);
+  const capturedRoles = [...new Set([...data.captured_roles.map((r) => r.role), ...signedHere])];
 
   return (
     <Box
@@ -405,7 +412,7 @@ export function SimplifiedSignPage({ token }: SimplifiedSignPageProps) {
           variant="contained"
           size="large"
           disabled={!activeRole || submit.isPending}
-          onClick={() => handleSubmit(false)}
+          {...confirmPress}
           startIcon={submit.isPending ? <CircularProgress size={18} color="inherit" /> : <CheckCircleOutlinedIcon />}
           sx={{ bgcolor: primary, textTransform: 'none', fontWeight: 800, fontSize: 17, px: 4, py: 1.25, minWidth: 220 }}
         >

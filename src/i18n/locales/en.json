@@ -1317,7 +1317,7 @@
             "printPosBillInv": "Print POS Bill (INV-{{invoice_id}})",
             "transportRsDiscountRs": "Transport: Rs.{{transport}} · Discount: Rs.{{discount}}",
             "loadMoreInvoicesRemaining": "Load More Invoices ({{value}} remaining)",
-            "viewBillPrintHistory": "View Bill Print History",
+            "viewBillPrintHistory": "Print history",
             "noInvoicesMatchYourSearch": "No invoices match your search.",
             "noInvoicesFound": "No invoices found.",
             "good": "{{good}} Good",
@@ -1626,7 +1626,6 @@
             "moneyOutHint": "Money going back to customer",
             "takeAmount": "Take {{amount}}",
             "giveBackAmount": "Give back {{amount}}",
-            "printedCount": "Printed {{count}}×",
             "closeGiveBackDoc": "Give back the {{doc}}",
             "handedOver": "Handed over",
             "activityEmpty": "No activity recorded for this bill yet.",
@@ -1867,7 +1866,8 @@
             "printerNot": "Not connected",
             "printerNotHelp": "Bills will open in the browser print window here.",
             "checkAgain": "Check again",
-            "example": "Example"
+            "example": "Example",
+            "preview": "Bill preview"
         }
     },
     "orders": {
@@ -6135,7 +6135,7 @@
         "notCheckedSummary": "{{count}} not checked, {{high}} high",
         "totalsStripCount": "{{count}} events",
         "highCountLabel": "{{count}} high",
-        "billActivityTitle": "Bill activity",
+        "billActivityTitle": "Bill history",
         "dates": {
             "thisWeek": "This week",
             "last7Days": "Last 7 days",
