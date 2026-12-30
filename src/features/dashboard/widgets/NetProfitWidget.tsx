@@ -1,6 +1,9 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Button, Typography } from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useDashboardMoney } from "@/features/accounting/utils/currency";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useDashboardKPIs } from "../hooks/useDashboardHooks";
 import { moneyParts, num, plain, type MoneyPart } from "../lib/figures";
 import { DashCard } from "../components/DashCard";
@@ -20,7 +23,12 @@ export default function NetProfitWidget() {
   const { data, isLoading, isError, isFetching, refetch } = useDashboardKPIs();
   const meta = WIDGET_META.net_profit_kpi;
 
+  const navigate = useNavigate();
+  const mayAdd = useAuthStore((s) => s.hasPermission("accounting:view"));
+
   const net = num(data?.netProfit);
+  // No spending written down: what is left is not known, so no number is shown for it.
+  const unknown = data?.expensesEntered === false;
   const lost = net < 0;
   const parts = data ? moneyParts(data) : [];
   const max = Math.max(1, Math.abs(net), ...parts.map((p) => Math.abs(p.value)));
@@ -52,7 +60,28 @@ export default function NetProfitWidget() {
     </Box>
   );
 
-  const sum = (tall: boolean) => (
+  const notEntered = (tall: boolean) => (
+    <Box data-testid="spending-not-entered" sx={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: tall ? "16px" : "6px", height: tall ? "auto" : "100%" }}>
+      {row("in", "+", t("dashboard.simple.in"), num(data?.totalRevenue), C.in, false, tall)}
+      <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
+        <Box component="span" aria-hidden="true" sx={{ width: 12, fontWeight: 800, fontSize: 14, color: "text.secondary" }}>−</Box>
+        <Typography component="span" sx={{ flex: 1, fontSize: tall ? 15 : 13, fontWeight: 700, lineHeight: 1.2 }}>{t("dashboard.simple.spentNotEntered")}</Typography>
+        {mayAdd && (
+          <Button
+            variant="outlined"
+            color="secondary"
+            startIcon={<AddIcon />}
+            onClick={() => navigate({ to: "/accounting", search: { tab: "expenses" } as any })}
+            sx={{ minHeight: tall ? 44 : 38, px: "10px", borderRadius: "10px", textTransform: "none", fontWeight: 800, whiteSpace: "nowrap", flexShrink: 0 }}
+          >
+            {t("dashboard.simple.addSpending")}
+          </Button>
+        )}
+      </Box>
+    </Box>
+  );
+
+  const sum = (tall: boolean) => unknown ? notEntered(tall) : (
     <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: tall ? "8px" : "1px", height: tall ? "auto" : "100%" }}>
       {parts.map((p) => row(p.key, PARTS[p.key].sign, t(PARTS[p.key].word), p.value, PARTS[p.key].colour, false, tall))}
       {row("left", "=", t(lost ? "dashboard.simple.lost" : "dashboard.simple.stays"), net, lost ? C.out : "primary.main", true, tall)}
@@ -61,8 +90,8 @@ export default function NetProfitWidget() {
 
   const figures = data
     ? [
-        ...parts.map((p) => ({ name: t(PARTS[p.key].word), value: p.value })),
-        { name: t(lost ? "dashboard.simple.lost" : "dashboard.simple.stays"), value: net },
+        ...(unknown ? parts.filter((p) => p.key === "in") : parts).map((p) => ({ name: t(PARTS[p.key].word), value: p.value })),
+        ...(unknown ? [] : [{ name: t(lost ? "dashboard.simple.lost" : "dashboard.simple.stays"), value: net }]),
         // Already taken out of "In" and "Spent"; shown only when there are any.
         ...(num(data.totalRefunds) ? [{ name: t("dashboard.simple.refunds"), value: num(data.totalRefunds) }] : []),
         ...(num(data.capitalPurchases) ? [{ name: t("dashboard.simple.assets"), value: num(data.capitalPurchases) }] : []),

@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/ui/pictures";
 import { useDashboardMoney } from "@/features/accounting/utils/currency";
-import { plain, short, type Day } from "../lib/figures";
+import { MAX_DAY_COLUMNS, byMonth, plain, short, type Day } from "../lib/figures";
 import { Columns } from "./Columns";
 import { DataTable } from "./DataTable";
 import { useDates } from "./useDates";
@@ -13,10 +13,14 @@ export function bestOf(days: Day[]): Day | null {
   return days.reduce<Day | null>((best, d) => (d.value > (best?.value ?? 0) ? d : best), null);
 }
 
-export function DayColumns({ days, today, mini = false }: { days: Day[]; today: string; mini?: boolean }) {
+/** One column a day; one a month when there are too many days to tell apart. */
+export function DayColumns({ days: all, today, mini = false }: { days: Day[]; today: string; mini?: boolean }) {
   const { t } = useTranslation();
-  const { format } = useDates();
+  const { format: formatDay } = useDates();
   const { full } = useDashboardMoney();
+  const months = all.length > MAX_DAY_COLUMNS;
+  const days = months ? byMonth(all) : all;
+  const format = (date: string) => (months ? formatDay(date, { month: "short", year: "numeric" }) : formatDay(date));
   const best = bestOf(days);
   const middle = Math.floor(days.length / 2);
   return (

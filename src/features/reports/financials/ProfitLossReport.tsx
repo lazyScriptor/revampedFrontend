@@ -10,7 +10,7 @@ import { KpiTile } from "@/components/reports/KpiTile";
 import { ExportMenu } from "@/components/reports/ExportMenu";
 import { useProfitLossReport } from "../hooks/useReportsHooks";
 import { api } from "@/lib/api";
-import { todayLocalStr, addDaysLocal } from "@/lib/dates";
+import { datesOf } from "@/lib/dates";
 import { useTranslation } from "react-i18next";
 
 const formatCurrency = (n: number) =>
@@ -21,10 +21,7 @@ export default function ProfitLossReport() {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
 
-  const [range, setRange] = useState({
-    from: addDaysLocal(todayLocalStr(), -30),
-    to: todayLocalStr(),
-  });
+  const [range, setRange] = useState(() => datesOf("month"));
   const { data, isLoading } = useProfitLossReport({
     startDate: range.from || undefined,
     endDate: range.to || undefined,
@@ -37,9 +34,9 @@ export default function ProfitLossReport() {
         `Gross revenue,${data?.grossRevenue || 0}`,
         `Refunds,${data?.totalRefunds || 0}`,
         `Net revenue,${data?.netRevenue || 0}`,
-        `Total expenses,${data?.totalExpenses || 0}`,
+        `Total expenses,${unknown ? "not entered" : data?.totalExpenses || 0}`,
         `Depreciation,${data?.periodDepreciation || 0}`,
-        `Net profit,${data?.netProfit || 0}`,
+        `Net profit,${unknown ? "not known (no expenses entered)" : data?.netProfit || 0}`,
       ];
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -74,6 +71,8 @@ export default function ProfitLossReport() {
 
   const expenses: any[] = data?.expenses || [];
   const totalExp = Number(data?.totalExpenses || 0);
+  // Without expenses the profit is not known: say so instead of showing a number.
+  const unknown = data?.expensesEntered === false;
 
   return (
     <ReportShell
@@ -94,15 +93,16 @@ export default function ProfitLossReport() {
         }}
       >
         <KpiTile
-          label={t("reports.ProfitLossReport.grossRevenue")}
-          value={formatCurrency(data?.grossRevenue || 0)}
+          label={t("dashboard.simple.moneyIn")}
+          value={formatCurrency(data?.netRevenue || 0)}
+          hint={data?.totalRefunds ? `${t("dashboard.simple.in")} ${formatCurrency(data.grossRevenue)} − ${t("dashboard.simple.refunds")} ${formatCurrency(data.totalRefunds)}` : undefined}
           icon={<AttachMoneyIcon />}
           tone="info"
           loading={isLoading}
         />
         <KpiTile
           label={t("accounting.ProfitLossTable.operatingExpenses")}
-          value={formatCurrency(data?.totalExpenses || 0)}
+          value={unknown ? t("accounting.KpiCards.notEntered") : formatCurrency(data?.totalExpenses || 0)}
           icon={<TrendingDownIcon />}
           tone="warning"
           loading={isLoading}
@@ -116,9 +116,10 @@ export default function ProfitLossReport() {
         />
         <KpiTile
           label={t("reports.ProfitLossReport.netOperatingProfit")}
-          value={formatCurrency(data?.netProfit || 0)}
+          value={unknown ? "—" : formatCurrency(data?.netProfit || 0)}
+          hint={unknown ? t("accounting.KpiCards.needsExpenses") : undefined}
           icon={<TrendingUpIcon />}
-          tone={(data?.netProfit ?? 0) >= 0 ? "success" : "error"}
+          tone={unknown ? "default" : (data?.netProfit ?? 0) >= 0 ? "success" : "error"}
           loading={isLoading}
         />
       </Box>

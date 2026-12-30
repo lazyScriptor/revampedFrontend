@@ -439,7 +439,15 @@
             "dateDMY": "{{year}} {{month}} {{day}}",
             "dateMY": "{{year}} {{month}}",
             "dateWDM": "{{month}} {{day}}, {{weekday}}",
-            "dateWDMY": "{{year}} {{month}} {{day}}, {{weekday}}"
+            "dateWDMY": "{{year}} {{month}} {{day}}, {{weekday}}",
+            "thisMonth": "මේ මාසය",
+            "running": "තව එකතු වෙනවා",
+            "runningHint": "තවම පිටත ඇති යන්ත්‍ර වල අමතර දින. ඒවා ආපසු ආවම බිලට එකතු වෙනවා.",
+            "billsOut": "යන්ත්‍ර පිටත",
+            "billsBack": "අවසන් කරන්න",
+            "billsBackHint": "යන්ත්‍ර ඔක්කොම ආවා. බිල තවම අවසන් කරලා නැහැ.",
+            "spentNotEntered": "වියදම් ඇතුළත් කරලා නැහැ",
+            "addSpending": "එකතු කරන්න"
         }
     },
     "equipment": {
@@ -2104,13 +2112,16 @@
         "InvoicesTab": {
             "days": "දින",
             "outstanding": "ගෙවීමට ඇති",
-            "stillOwed": "තවම ගෙවීමට ඇති",
             "chargesSoFar": "මෙතෙක් ගාස්තු {{amount}} ඇතුළුව",
             "chargesSoFarColumn": "මෙතෙක් ගාස්තු",
             "chargesSoFarHint": "තවම ආපසු නොලැබුණු යන්ත්‍ර සඳහා අමතර සහ ප්‍රමාද දින, එකතුවට සහ ගෙවීමට ඇති මුදලට දැනටමත් ඇතුළත් කර ඇත.",
             "grandTotals_one": "මුළු එකතුව (ඉන්වොයිස {{count}})",
             "grandTotals_other": "මුළු එකතුව (ඉන්වොයිස {{count}})",
-            "totalPaid": "මුළු ගෙවීම"
+            "paidOnThese": "මේ බිල් වලට ගෙවූ",
+            "paidOnTheseHint": "ඕනෑම දිනක",
+            "toPayOnThese": "තව ගෙවන්න ඇති",
+            "toPayOnTheseHint": "මේ බිල් වලට",
+            "receivedHint": "මේ දින වල, සියලු බිල් වලට"
         },
         "JournalTab": {
             "ref": "යොමුව",
@@ -2149,7 +2160,6 @@
             "capitalPurchasesMemo": "සටහන: මෙම කාලයේ උපකරණ මිලදී ගැනීම් (අඩු කර නැත — ක්ෂය වීමෙන් ආවරණය වේ)"
         },
         "RevenueTrendChart": {
-            "last30DaysDailyCollection": "පසුගිය දින 30 — දෛනික අයකිරීම්",
             "noRevenueDataForThis": "මෙම කාලය සඳහා ආදායම් දත්ත නැත"
         },
         "UtilizationMatrix": {
@@ -2159,13 +2169,15 @@
             "inUse": "භාවිතයේ ඇත"
         },
         "KpiCards": {
-            "totalExpenses": "මුළු වියදම්"
+            "totalExpenses": "මුළු වියදම්",
+            "notEntered": "ඇතුළත් කරලා නැහැ",
+            "needsExpenses": "මෙය බලන්න වියදම් ඇතුළත් කරන්න"
         },
         "ReportBuilder": {
             "generating": "සාදමින්..."
         },
         "OverviewTab": {
-            "definitions": "ශුද්ධ ආදායම = ලැබුණු ගෙවීම් − ආපසු ගෙවීම්. වියදම් = මෙහෙයුම් පිරිවැය (උපකරණ මිලදී ගැනීම් අඩු නොකෙරේ; ඒවා ක්ෂය වීමෙන් ආවරණය වේ). ශුද්ධ ලාභය = ශුද්ධ ආදායම − වියදම් − ක්ෂය වීම. ගෙවීමට ඇති = ඉන්වොයිස් මුළු මුදල − ශුද්ධ ගෙවීම්, තවමත් සක්‍රීය හෝ ගෙවීම බලාපොරොත්තුවෙන් ඇති ඉන්වොයිස් සඳහා."
+            "definitions": "ලැබුණු මුදල් = ගෙවීම් − ආපසු දුන් මුදල්. අවලංගු කළ ගෙවීම් ගණන් ගන්නේ නැහැ. අපට ඉතිරි = ලැබුණු මුදල් − වියදම් − යන්ත්‍ර ගෙවීයාම. යන්ත්‍ර මිලදී ගැනීම මෙහි වියදමක් නොවේ. අපට ලැබිය යුතු = අවසන් නොකළ සියලු බිල් − ඒවාට ගෙවූ මුදල්."
         },
         "subtitles": {
             "overview": "තෝරාගත් කාලය සඳහා ලැබුණු මුදල්, ගිය මුදල්, ලාභය සහ පාරිභෝගිකයන් ගෙවිය යුතු මුදල්.",
@@ -2199,7 +2211,7 @@
         "AllCustomersReport": {
             "balance": "ශේෂය",
             "lastRental": "අවසන් කුලිය",
-            "perCustomerRevenuePaidBalance": "තෝරාගත් කාලය සඳහා පාරිභෝගිකයෙකු අනුව ආදායම, ගෙවූ මුදල, ශේෂය සහ කල් ඉකුත් මුදල්",
+            "perCustomerRevenuePaidBalance": "මේ දින වල දැමූ බිල්: එක් එක් පාරිභෝගිකයාට බිල් කළ, ගෙවූ සහ තව ගෙවන්න ඇති මුදල",
             "searchNamePhoneNic": "නම, ජා.හැ.අ., දුරකථන අංකය හෝ ID අනුව සොයන්න…",
             "outstandingBalance": "ගෙවීමට ඇති ශේෂය",
             "overdueAmount": "කල් ඉකුත් වූ මුදල"
@@ -6050,7 +6062,6 @@
         "emptyPeriod": "මෙම කාලසීමාවේ ක්‍රියාකාරකම් නොමැත",
         "emptyFiltered": "තෝරාගත් පෙරහන් වලට ගැලපෙන සිදුවීම් නොමැත",
         "notCheckedSummary": "පරීක්ෂා නොකළ {{count}}, ඉහළ {{high}}",
-        "totalsStripWithAmount": "සිදුවීම් {{count}} · රු. {{amount}}",
         "totalsStripCount": "සිදුවීම් {{count}}",
         "highCountLabel": "ඉහළ {{count}}",
         "billActivityTitle": "බිල්පත් ක්‍රියාකාරකම්",

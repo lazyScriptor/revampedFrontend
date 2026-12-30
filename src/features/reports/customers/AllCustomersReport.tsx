@@ -21,7 +21,7 @@ import { KpiTile } from "@/components/reports/KpiTile";
 import { StatTable } from "@/components/reports/StatTable";
 import { ExportMenu } from "@/components/reports/ExportMenu";
 import { useAllCustomersReport } from "../hooks/useReportsHooks";
-import { todayLocalStr, addDaysLocal, formatDisplayDate } from "@/lib/dates";
+import { formatDisplayDate, datesOf } from "@/lib/dates";
 import { useTranslation } from "react-i18next";
 import { TierBadge } from "@/features/customers/components/TierBadge";
 import { TierFilterChips } from "@/features/customers/components/TierFilterChips";
@@ -34,10 +34,7 @@ export default function AllCustomersReport() {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
 
-  const [range, setRange] = useState({
-    from: addDaysLocal(todayLocalStr(), -30),
-    to: todayLocalStr(),
-  });
+  const [range, setRange] = useState(() => datesOf("month"));
   const [search, setSearch] = useState("");
   const [tier, setTier] = useState("");
 
@@ -66,7 +63,7 @@ export default function AllCustomersReport() {
       "Phone",
       "NIC",
       "Invoices",
-      "Revenue",
+      "Billed",
       "Paid",
       "Balance",
       "Overdue",
@@ -187,7 +184,7 @@ export default function AllCustomersReport() {
     },
     {
       field: "total_revenue",
-      headerName: t("dashboard.widgets.revenue"),
+      headerName: t("dashboard.simple.billed"),
       width: 140,
       type: "number",
       renderCell: (p) => (
@@ -400,7 +397,7 @@ export default function AllCustomersReport() {
           loading={isLoading}
         />
         <KpiTile
-          label={t("dashboard.widgets.totalRevenue")}
+          label={t("dashboard.simple.billed")}
           value={formatCurrency(totals.totalRevenue)}
           icon={<AttachMoneyIcon />}
           tone="success"

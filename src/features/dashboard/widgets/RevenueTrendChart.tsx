@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/ui/pictures";
 import { useDashboardMoney } from "@/features/accounting/utils/currency";
 import { tenantToday } from "@/lib/dates";
+import { useDashboardStore } from "@/stores/useDashboardStore";
 import { useDashboardKPIs } from "../hooks/useDashboardHooks";
 import { fillDays, plain, trendChange } from "../lib/figures";
 import { DashCard } from "../components/DashCard";
@@ -21,13 +22,14 @@ export default function RevenueTrendChart() {
   const { format } = useDates();
   const { full } = useDashboardMoney();
   const timeZone = useShopTimeZone();
+  const { startDate, endDate } = useDashboardStore((s) => s.globalFilters);
   const { data, isLoading, isError, isFetching, refetch } = useDashboardKPIs();
   const [view, setView] = useState<"columns" | "calendar">("columns");
   const meta = WIDGET_META.revenue_trend_chart;
 
   const today = tenantToday(timeZone || undefined);
   const trend = data?.revenueTrend ?? [];
-  const days = data ? fillDays(trend, timeZone) : [];
+  const days = data ? fillDays(trend, startDate, endDate) : [];
   const total = days.reduce((sum, d) => sum + d.value, 0);
   const best = bestOf(days);
 
@@ -85,7 +87,7 @@ export default function RevenueTrendChart() {
     <DashCard
       icon={meta.icon}
       title={t(meta.title)}
-      covers="last30"
+      covers="filter"
       wholeShop
       skeleton="chart"
       loading={isLoading}

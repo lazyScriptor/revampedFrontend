@@ -39,6 +39,7 @@ import { ActivityTypeIcon } from "../components/ActivityTypeIcon";
 import { ActivityCharts } from "../components/ActivityCharts";
 import { ActivityFiltersBar } from "../components/ActivityFiltersBar";
 import { ActivityEventRow } from "../components/ActivityEventRow";
+import { MoneyReceivedCard } from "../components/MoneyReceivedCard";
 import { formatDisplayDate } from "@/lib/dates";
 
 const DATE_PRESETS: Array<{ key: ActivityDatePreset; labelKey: string }> = [
@@ -213,7 +214,10 @@ export default function ActivityPage() {
         )}
       </Box>
 
-      {/* 2. Type tiles */}
+      <MoneyReceivedCard money={seeAmounts ? summary?.money : null} />
+
+      {/* 2. Type tiles: how many of each. No rupees: a bill, its advance and its return are separate
+          events about the same money, so their amounts must not be added up. */}
       <Box
         data-testid="activity-type-tiles"
         sx={{
@@ -294,19 +298,6 @@ export default function ActivityPage() {
               >
                 {tile.count}
               </Typography>
-              {seeAmounts && meta.hasAmount && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: "text.secondary",
-                    fontWeight: 700,
-                    fontFamily: "'JetBrains Mono', monospace",
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                >
-                  Rs. {Number(tile.amount || 0).toLocaleString()}
-                </Typography>
-              )}
             </Paper>
           );
         })}
@@ -384,12 +375,7 @@ export default function ActivityPage() {
           variant="body2"
           sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}
         >
-          {seeAmounts
-            ? t("activity.totalsStripWithAmount", {
-                count: totals.count,
-                amount: Number(totals.amount || 0).toLocaleString(),
-              })
-            : t("activity.totalsStripCount", { count: totals.count })}
+          {t("activity.totalsStripCount", { count: totals.count })}
         </Typography>
         {totals.high_count > 0 && (
           <Typography

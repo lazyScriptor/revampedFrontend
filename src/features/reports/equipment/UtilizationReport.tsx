@@ -10,7 +10,7 @@ import { KpiTile } from "@/components/reports/KpiTile";
 import { StatTable } from "@/components/reports/StatTable";
 import { ExportMenu } from "@/components/reports/ExportMenu";
 import { useEquipmentUtilization } from "../hooks/useReportsHooks";
-import { todayLocalStr, addDaysLocal } from "@/lib/dates";
+import { datesOf } from "@/lib/dates";
 import { useTranslation } from "react-i18next";
 
 const formatCurrency = (n: number) =>
@@ -21,10 +21,7 @@ export default function UtilizationReport() {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
 
-  const [range, setRange] = useState({
-    from: addDaysLocal(todayLocalStr(), -30),
-    to: todayLocalStr(),
-  });
+  const [range, setRange] = useState(() => datesOf(30));
 
   const { data, isLoading, isFetching } = useEquipmentUtilization({
     startDate: range.from || undefined,

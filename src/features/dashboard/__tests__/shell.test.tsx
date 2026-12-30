@@ -78,7 +78,7 @@ describe("customise panel", () => {
 
   it("uses our names, the server's for a card it does not know, and adds and removes", () => {
     wrap(<EditModePanel />);
-    expect(screen.getByText("Money in")).toBeTruthy();
+    expect(screen.getByText("Received")).toBeTruthy();
     expect(screen.getByText("Server name")).toBeTruthy();
 
     act(() => void fireEvent.click(screen.getByTestId("panel-idle_machines")));

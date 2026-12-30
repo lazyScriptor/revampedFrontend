@@ -1,6 +1,7 @@
 import { Box, Typography, Skeleton } from '@mui/material';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { formatDisplayDate } from '@/lib/dates';
+import { MAX_DAY_COLUMNS, byMonth, fillDays } from '@/features/dashboard/lib/figures';
 import { useTranslation } from "react-i18next";
 
 interface TrendPoint {
@@ -10,17 +11,22 @@ interface TrendPoint {
 
 interface Props {
     data?: TrendPoint[];
+    from: string;
+    to: string;
     isLoading: boolean;
     currency?: string;
 }
 
 const fmt = (v: number) => `Rs. ${Number(v).toLocaleString()}`;
 
-export default function RevenueTrendChart({ data, isLoading, currency = 'Rs.' }: Props) {
+export default function RevenueTrendChart({ data, from, to, isLoading }: Props) {
     const { t } = useTranslation();
-    const chartData = (data || []).map((d) => ({
-        date: formatDisplayDate(d.date, undefined, { month: 'short', day: 'numeric' }),
-        revenue: parseFloat(String(d.revenue)) || 0,
+    // Every day of the chosen dates (a day without a payment is 0), or months when there are many.
+    const days = data?.length ? fillDays(data, from, to) : [];
+    const months = days.length > MAX_DAY_COLUMNS;
+    const chartData = (months ? byMonth(days) : days).map((d) => ({
+        date: formatDisplayDate(d.date, undefined, months ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' }),
+        revenue: d.value,
     }));
 
     if (isLoading) {
@@ -38,10 +44,10 @@ export default function RevenueTrendChart({ data, isLoading, currency = 'Rs.' }:
             '&:hover': { borderColor: '#cbd5e1' }, transition: 'border-color 0.2s',
         }}>
             <Typography variant="subtitle2" fontWeight={700} color="text.primary" sx={{ mb: 0.5 }}>
-                {t("dashboard.widgets.revenueTrend")}
+                {t("dashboard.simple.daily")}
             </Typography>
             <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
-                {t("accounting.RevenueTrendChart.last30DaysDailyCollection")}
+                {[from, to].filter(Boolean).map((d) => formatDisplayDate(d)).join(' – ')}
             </Typography>
 
             {chartData.length === 0 ? (
@@ -72,7 +78,7 @@ export default function RevenueTrendChart({ data, isLoading, currency = 'Rs.' }:
                                 fontSize: 12, borderRadius: 8, border: '1px solid #e2e8f0',
                                 boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
                             }}
-                            formatter={(value: number) => [fmt(value), 'Revenue']}
+                            formatter={(value: number) => [fmt(value), t("dashboard.simple.moneyIn")]}
                         />
                         <Area
                             type="monotone" dataKey="revenue" stroke="#2563eb"

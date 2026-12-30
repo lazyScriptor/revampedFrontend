@@ -169,6 +169,13 @@ export interface ActivityStaffSummaryRow {
   total: number;
 }
 
+/** Payments that still stand, in the chosen dates. */
+export interface ActivityMoney {
+  in: number;
+  given_back: number;
+  received: number;
+}
+
 export interface ActivitySummaryResponse {
   by_type: ActivitySummaryTypeRow[];
   buckets: ActivitySummaryBucket[];
@@ -178,6 +185,8 @@ export interface ActivitySummaryResponse {
   by_staff?: ActivityStaffSummaryRow[];
   see_amounts?: boolean;
   totals?: ActivityTotals;
+  /** null while the page shows one person, customer or bill, or when amounts are hidden. */
+  money?: ActivityMoney | null;
   /** Phone only: whether the paired user may tick Checked. */
   can_check?: boolean;
 }

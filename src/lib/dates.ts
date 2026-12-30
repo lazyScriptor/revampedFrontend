@@ -56,6 +56,15 @@ export const tenantToday = (tz: string = DEFAULT_TZ): string => {
   return formatter.format(new Date());
 };
 
+/** A date button: this calendar month, or the last N days counting today. */
+export type Period = "month" | 7 | 30 | 90;
+
+/** The dates a button means on the shop's own calendar. Always worked out fresh: saved dates would stand still. */
+export const datesOf = (period: Period, today: string = tenantToday()): { from: string; to: string } => ({
+  from: period === "month" ? `${today.slice(0, 7)}-01` : addDaysLocal(today, 1 - period),
+  to: today,
+});
+
 // N days before today in the tenant's tz, as YYYY-MM-DD. The subtraction is
 // pure calendar arithmetic on UTC parts — no DST surprises because we never
 // touch the hours.

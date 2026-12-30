@@ -320,7 +320,7 @@
             "newData": "New data available. Refresh"
         },
         "simple": {
-            "moneyIn": "Money in",
+            "moneyIn": "Received",
             "left": "Left for us",
             "theyOwe": "They owe us",
             "billsOpen": "Bills open",
@@ -439,7 +439,15 @@
             "dateDMY": "{{day}} {{month}} {{year}}",
             "dateMY": "{{month}} {{year}}",
             "dateWDM": "{{weekday}}, {{day}} {{month}}",
-            "dateWDMY": "{{weekday}}, {{day}} {{month}} {{year}}"
+            "dateWDMY": "{{weekday}}, {{day}} {{month}} {{year}}",
+            "thisMonth": "This month",
+            "running": "Still running",
+            "runningHint": "Extra days on machines still out. Goes on the bill when they come back.",
+            "billsOut": "Machines out",
+            "billsBack": "To finish",
+            "billsBackHint": "All machines are back. The bill is not finished yet.",
+            "spentNotEntered": "Spending not entered",
+            "addSpending": "Add"
         }
     },
     "equipment": {
@@ -2104,13 +2112,16 @@
         "InvoicesTab": {
             "days": "Days",
             "outstanding": "Outstanding",
-            "stillOwed": "Still owed",
             "chargesSoFar": "incl. {{amount}} charges so far",
             "chargesSoFarColumn": "Charges so far",
             "chargesSoFarHint": "Extra and late days for machines still out, already counted in the total and outstanding.",
             "grandTotals_one": "Grand totals ({{count}} invoice)",
             "grandTotals_other": "Grand totals ({{count}} invoices)",
-            "totalPaid": "Total paid"
+            "paidOnThese": "Paid on these bills",
+            "paidOnTheseHint": "On any day",
+            "toPayOnThese": "Still to pay",
+            "toPayOnTheseHint": "On these bills",
+            "receivedHint": "In these dates, for all bills"
         },
         "JournalTab": {
             "ref": "Ref",
@@ -2149,7 +2160,6 @@
             "capitalPurchasesMemo": "Memo: asset purchases this period (not deducted — covered by depreciation)"
         },
         "RevenueTrendChart": {
-            "last30DaysDailyCollection": "Last 30 days — daily collection",
             "noRevenueDataForThis": "No revenue data for this period"
         },
         "UtilizationMatrix": {
@@ -2159,13 +2169,15 @@
             "inUse": "In Use"
         },
         "KpiCards": {
-            "totalExpenses": "Total Expenses"
+            "totalExpenses": "Total Expenses",
+            "notEntered": "Not entered",
+            "needsExpenses": "Enter expenses to see this"
         },
         "ReportBuilder": {
             "generating": "Generating..."
         },
         "OverviewTab": {
-            "definitions": "Net revenue = payments received − refunds. Expenses = operating costs (asset purchases are not deducted; they are covered by depreciation). Net profit = net revenue − expenses − depreciation. Owed = invoice total − net payments, for invoices still active or awaiting payment."
+            "definitions": "Received = payments − money given back. Cancelled payments are left out. Left for us = received − expenses − machine wear. Buying machines is not an expense here. They owe us = all bills not finished − what was paid on them."
         },
         "subtitles": {
             "overview": "Money in, money out, profit and what customers owe — for the selected period.",
@@ -2199,7 +2211,7 @@
         "AllCustomersReport": {
             "balance": "Balance",
             "lastRental": "Last Rental",
-            "perCustomerRevenuePaidBalance": "Per-customer revenue, paid, balance, and overdue figures for the selected period",
+            "perCustomerRevenuePaidBalance": "Bills made in these dates: billed, paid and still to pay for each customer",
             "searchNamePhoneNic": "Search by name, NIC, phone or customer ID…",
             "outstandingBalance": "Outstanding Balance",
             "overdueAmount": "Overdue Amount"
@@ -6050,7 +6062,6 @@
         "emptyPeriod": "No activity in this period",
         "emptyFiltered": "No events match the current filters",
         "notCheckedSummary": "{{count}} not checked, {{high}} high",
-        "totalsStripWithAmount": "{{count}} events · Rs. {{amount}}",
         "totalsStripCount": "{{count}} events",
         "highCountLabel": "{{count}} high",
         "billActivityTitle": "Bill activity",

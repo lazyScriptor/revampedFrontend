@@ -1,16 +1,16 @@
 import { create } from 'zustand';
 import { api } from '@/lib/api';
-import { todayLocalStr, addDaysLocal } from '@/lib/dates';
+import { datesOf, type Period } from '@/lib/dates';
 import type { LayoutItem, GlobalFilters, WidgetDefinition } from '@/features/dashboard/types';
 import { tk } from '@/i18n/marker';
 
-// Defaults are viewer-local — when the dashboard config request lands it
-// overrides them with tenant-tz-aware bounds from the server.
-const buildDefaultFilters = (): GlobalFilters => ({
-  startDate: addDaysLocal(todayLocalStr(), -30),
-  endDate: todayLocalStr(),
-  warehouseId: null,
-});
+const PERIODS: Period[] = ['month', 7, 30, 90];
+
+/** The filters for a date button, with the dates it means today. */
+const filtersFor = (period: Period, warehouseId: number | null = null): GlobalFilters => {
+  const { from, to } = datesOf(period);
+  return { period, startDate: from, endDate: to, warehouseId };
+};
 
 // ============================================================================
 // FRONTEND SOURCE OF TRUTH & CANONICAL LAYOUT
@@ -117,7 +117,13 @@ interface DashboardStore {
   isConfigLoaded: boolean;
   loadConfig: (config: { layout: LayoutItem[]; savedFilters: GlobalFilters | null; widgetCatalog: WidgetDefinition[] }) => void;
   setLayout: (layout: LayoutItem[]) => void;
-  updateFilter: (key: keyof GlobalFilters, value: string | number | null) => void;
+  /** The last date button pressed. Saved for next time; typed dates are not. */
+  savedPeriod: Period;
+  setWarehouse: (warehouseId: number | null) => void;
+  setPeriod: (period: Period) => void;
+  setOwnDates: (startDate: string, endDate: string) => void;
+  /** Moves the dates along when a new day has started (a shop tab stays open for days). */
+  keepDatesCurrent: () => void;
   toggleWidget: (def: WidgetDefinition) => void;
   setWidgetWidth: (key: string, w: number) => void;
   toggleEditMode: () => void;
@@ -127,7 +133,8 @@ interface DashboardStore {
 
 export const useDashboardStore = create<DashboardStore>((set, get) => ({
   layout: [],
-  globalFilters: buildDefaultFilters(),
+  globalFilters: filtersFor('month'),
+  savedPeriod: 'month',
   widgetCatalog: [],
   isEditMode: false,
   isPanelOpen: false,
@@ -144,9 +151,17 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
 
     const initialLayout = isOldFormat ? FRONTEND_DEFAULT_LAYOUT : layout;
 
+    // Only the button is trusted, never saved dates: "30 days" once saved as dates stayed on the same
+    // 30 days for weeks. Settings saved before that have no button and open on this month.
+    const savedPeriod = PERIODS.find((p) => p === savedFilters?.period) ?? 'month';
+    const now = get();
+    // The settings are read again now and then; dates typed since then stay.
+    const own = now.isConfigLoaded && now.globalFilters.period === 'own' ? now.globalFilters : null;
+
     set({
       layout: compactAndPackLayout(initialLayout),
-      globalFilters: savedFilters ?? buildDefaultFilters(),
+      savedPeriod,
+      globalFilters: own ?? filtersFor(savedPeriod, savedFilters?.warehouseId ?? null),
       widgetCatalog: finalCatalog,
       isConfigLoaded: true,
     });
@@ -157,9 +172,24 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
     get()._debouncedSync();
   },
 
-  updateFilter: (key, value) => {
-    set((state) => ({ globalFilters: { ...state.globalFilters, [key]: value } }));
+  setWarehouse: (warehouseId) => {
+    set((state) => ({ globalFilters: { ...state.globalFilters, warehouseId } }));
     get()._debouncedSync();
+  },
+
+  setPeriod: (period) => {
+    set((state) => ({ savedPeriod: period, globalFilters: filtersFor(period, state.globalFilters.warehouseId) }));
+    get()._debouncedSync();
+  },
+
+  setOwnDates: (startDate, endDate) =>
+    set((state) => ({ globalFilters: { ...state.globalFilters, period: 'own', startDate, endDate } })),
+
+  keepDatesCurrent: () => {
+    const { period, startDate, endDate, warehouseId } = get().globalFilters;
+    if (!period || period === 'own') return;
+    const next = filtersFor(period, warehouseId);
+    if (next.startDate !== startDate || next.endDate !== endDate) set({ globalFilters: next });
   },
 
   toggleWidget: (def) => {
@@ -210,10 +240,10 @@ export const useDashboardStore = create<DashboardStore>((set, get) => ({
   _debouncedSync: () => {
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(async () => {
-      const { layout, globalFilters, isConfigLoaded } = get();
+      const { layout, globalFilters, savedPeriod, isConfigLoaded } = get();
       if (!isConfigLoaded || layout.length === 0) return;
       try {
-        await api.patch('/dashboard/preferences', { layout, filters: globalFilters });
+        await api.patch('/dashboard/preferences', { layout, filters: filtersFor(savedPeriod, globalFilters.warehouseId) });
       } catch { /* silent */ }
     }, 1500);
   },

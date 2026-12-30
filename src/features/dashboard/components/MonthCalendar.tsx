@@ -20,7 +20,8 @@ export function MonthCalendar({ days, today }: { days: Day[]; today: string }) {
   const theme = useTheme();
   const months = [...new Set(days.map((d) => d.date.slice(0, 7)))];
   const [picked, setPicked] = useState<string | null>(null);
-  const month = picked && months.includes(picked) ? picked : today.slice(0, 7);
+  const thisMonth = today.slice(0, 7);
+  const month = picked && months.includes(picked) ? picked : months.includes(thisMonth) || !months.length ? thisMonth : months[months.length - 1];
   const at = months.indexOf(month);
   const byDate = new Map(days.map((d) => [d.date, d.value]));
   const max = Math.max(1, ...days.map((d) => d.value));

@@ -15,8 +15,7 @@ import OutstandingDebtWidget from "../widgets/OutstandingDebtWidget";
 import ActiveRentalsWidget from "../widgets/ActiveRentalsWidget";
 import RevenueTrendChart from "../widgets/RevenueTrendChart";
 import UtilizationSparkline from "../widgets/UtilizationSparkline";
-import { fillDays, filledOfTen, moneyParts, monthWeeks, niceCeil, trendChange } from "../lib/figures";
-import { addDaysLocal, todayLocalStr } from "@/lib/dates";
+import { byMonth, fillDays, filledOfTen, moneyParts, monthWeeks, niceCeil, trendChange } from "../lib/figures";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useDashboardStore } from "@/stores/useDashboardStore";
 
@@ -47,18 +46,29 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-03-01T20:00:00Z"));
   vi.mocked(api.fetchKPIs).mockResolvedValue(kpis);
+  useDashboardStore.getState().setPeriod(30);
 });
 afterEach(() => vi.useRealTimers());
 
 describe("figures", () => {
-  it("fills every day of the server's window across a month end, in the shop's time zone", () => {
-    const days = fillDays(kpis.revenueTrend, "Asia/Colombo");
+  it("fills every day of the chosen dates across a month end", () => {
+    const days = fillDays(kpis.revenueTrend, "2026-01-31", "2026-03-02");
     expect(days).toHaveLength(31);
     expect(days[0].date).toBe("2026-01-31");
     expect(days[days.length - 1].date).toBe("2026-03-02");
     expect(days.find((d) => d.date === "2026-02-28")!.value).toBe(-500);
     expect(days.find((d) => d.date === "2026-02-11")!.value).toBe(0);
-    expect(fillDays([], "UTC")[30].date).toBe("2026-03-01");
+    expect(fillDays([], "2026-03-01", "2026-03-01")).toEqual([{ date: "2026-03-01", value: 0 }]);
+    expect(fillDays([], "", "")).toEqual([]);
+  });
+
+  it("adds long periods up by month, losing nothing", () => {
+    const days = fillDays(kpis.revenueTrend, "2026-01-31", "2026-03-02");
+    expect(byMonth(days)).toEqual([
+      { date: "2026-01-01", value: 0 },
+      { date: "2026-02-01", value: 500 },
+      { date: "2026-03-01", value: 15000 },
+    ]);
   });
 
   it("compares the latest day with money against the first, without a percent", () => {
@@ -89,13 +99,12 @@ describe("figures", () => {
 
 describe("cards 1 to 6", () => {
   it("money in: the period once on the card, the two days compared only in the big view", async () => {
-    useDashboardStore.setState({ globalFilters: { startDate: addDaysLocal(todayLocalStr(), -30), endDate: todayLocalStr(), warehouseId: null } });
     wrap(<RevenueKPIWidget />);
     expect(await screen.findByText("Rs. 98,000")).toBeTruthy();
     expect(screen.queryByTestId("compare")).toBeNull();
-    expect(screen.queryByText("Last 30 days")).toBeNull();
+    expect(screen.getByTestId("time-marker").textContent).toBe("30 days");
     fireEvent.click(screen.getByRole("button", { name: "Expand" }));
-    expect(within(screen.getByRole("dialog")).getAllByRole("row")).toHaveLength(32);
+    expect(within(screen.getByRole("dialog")).getAllByRole("row")).toHaveLength(31);
     expect(within(screen.getByRole("dialog")).getByTestId("compare").textContent).toBe("1 Mar 15,000, 10 Feb 1,000");
   });
 
@@ -107,6 +116,24 @@ describe("cards 1 to 6", () => {
     vi.mocked(api.fetchKPIs).mockResolvedValue({ ...kpis, totalRevenue: 1000, netProfit: -37000 });
     wrap(<NetProfitWidget />);
     expect(await screen.findByLabelText("Lost: Rs. -37,000")).toBeTruthy();
+  });
+
+  it("left for us: no profit number while no spending is written down", async () => {
+    useAuthStore.setState({ user: { user_id: 1, username: "u", permissions: ["accounting:view"] } as any });
+    vi.mocked(api.fetchKPIs).mockResolvedValue({ ...kpis, totalExpenses: 0, depreciation: 31, netProfit: 97969, expensesEntered: false });
+    wrap(<NetProfitWidget />);
+    expect(await screen.findByText("Spending not entered")).toBeTruthy();
+    expect(screen.queryByTestId("sum-left")).toBeNull();
+    expect(screen.queryByText(/97,969/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(mockNavigate).toHaveBeenCalledWith({ to: "/accounting", search: { tab: "expenses" } });
+  });
+
+  it("they owe us and bills open say what the number is made of", async () => {
+    vi.mocked(api.fetchKPIs).mockResolvedValue({ ...kpis, outstandingBilled: 15710, outstandingRunning: 30000, openBillsCount: 20, waitingBillsCount: 8 });
+    wrap(<><OutstandingDebtWidget /><ActiveRentalsWidget /></>);
+    expect(await screen.findByRole("button", { name: /They owe us: Rs\. 45,710\. Billed 15,710\. Still running 30,000\./ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Bills open: 20\. Machines out 12\. To finish 8\./ })).toBeTruthy();
   });
 
   it("they owe us and bills open lead to their lists", async () => {

@@ -1,5 +1,6 @@
 import type { CustomerBadgeData } from "@/features/customers/components/CustomerBadge";
 import type { CallFilterKey, LastCallSummary } from "@/features/collections/types";
+import type { Period } from "@/lib/dates";
 
 // ============================================================================
 // LAYOUT & CONFIG
@@ -16,6 +17,8 @@ export interface LayoutItem {
 }
 
 export interface GlobalFilters {
+  /** The date button in use; "own" = typed dates. The dates follow the button from day to day. */
+  period?: Period | "own";
   startDate: string;   // YYYY-MM-DD
   endDate: string;     // YYYY-MM-DD
   warehouseId: number | null;
@@ -53,6 +56,14 @@ export interface KPIData {
   totalRefunds?: number;
   capitalPurchases?: number;
   depreciation?: number;
+  /** false: no expense is written down for these dates, so `netProfit` is not a profit. */
+  expensesEntered?: boolean;
+  /** `outstandingDebt` in two parts: already on a bill, and extra days still running. */
+  outstandingBilled?: number;
+  outstandingRunning?: number;
+  /** Every bill not finished: machines still out + everything back. */
+  openBillsCount?: number;
+  waitingBillsCount?: number;
 }
 
 export interface SparklinePoint {

@@ -11,7 +11,7 @@ import { KpiTile } from "@/components/reports/KpiTile";
 import { StatTable } from "@/components/reports/StatTable";
 import { ExportMenu } from "@/components/reports/ExportMenu";
 import { useOutstandingBalancesReport } from "../hooks/useReportsHooks";
-import { todayLocalStr, addDaysLocal, formatDisplayDate } from "@/lib/dates";
+import { formatDisplayDate, datesOf } from "@/lib/dates";
 import { useTranslation } from "react-i18next";
 
 const formatCurrency = (n: number) =>
@@ -22,10 +22,7 @@ export default function OutstandingBalancesReport() {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
 
-  const [range, setRange] = useState({
-    from: addDaysLocal(todayLocalStr(), -90),
-    to: todayLocalStr(),
-  });
+  const [range, setRange] = useState(() => datesOf(90));
 
   const { data, isLoading, isFetching } = useOutstandingBalancesReport({
     startDate: range.from || undefined,

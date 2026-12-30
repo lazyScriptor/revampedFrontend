@@ -4,6 +4,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import ClearAllIcon from "@mui/icons-material/ClearAll";
 import TodayIcon from "@mui/icons-material/Today";
 import dayjs from "dayjs";
+import { datesOf } from "@/lib/dates";
 import type { AccountingFilters } from "../hooks/useAccountingFilters";
 import { useTranslation } from "react-i18next";
 import { tk } from "@/i18n/marker";
@@ -34,9 +35,9 @@ interface FilterBarProps {
 const buildDatePresets = () => [
   { label: tk("common.today"), from: dayjs().format("YYYY-MM-DD"), to: dayjs().format("YYYY-MM-DD") },
   { label: tk("accounting.AccountingFilterBar.thisWeek"), from: dayjs().startOf("week").format("YYYY-MM-DD"), to: dayjs().format("YYYY-MM-DD") },
-  { label: tk("accounting.thisMonth"), from: dayjs().startOf("month").format("YYYY-MM-DD"), to: dayjs().format("YYYY-MM-DD") },
-  { label: tk("accounting.last30Days"), from: dayjs().subtract(30, "day").format("YYYY-MM-DD"), to: dayjs().format("YYYY-MM-DD") },
-  { label: tk("accounting.last90Days"), from: dayjs().subtract(90, "day").format("YYYY-MM-DD"), to: dayjs().format("YYYY-MM-DD") },
+  { label: tk("accounting.thisMonth"), ...datesOf("month") },
+  { label: tk("accounting.last30Days"), ...datesOf(30) },
+  { label: tk("accounting.last90Days"), ...datesOf(90) },
   { label: tk("accounting.thisYear"), from: dayjs().startOf("year").format("YYYY-MM-DD"), to: dayjs().format("YYYY-MM-DD") },
   { label: tk("accounting.AccountingFilterBar.allTime"), from: "", to: "" },
 ];

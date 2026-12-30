@@ -17,7 +17,7 @@ import { StatTable } from "@/components/reports/StatTable";
 import { ExportMenu } from "@/components/reports/ExportMenu";
 import { useEquipmentPerformance } from "../hooks/useReportsHooks";
 import { useWarehouseOptions } from "@/features/warehouses/hooks/useWarehouseOptions";
-import { todayLocalStr, addDaysLocal } from "@/lib/dates";
+import { datesOf } from "@/lib/dates";
 import { PerfGroup, PerfMachine } from "./performance.types";
 
 const money = (n: number) => `LKR ${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -46,7 +46,7 @@ export default function CategoryPerformanceReport() {
   const { t } = useTranslation();
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
-  const [range, setRange] = useState({ from: addDaysLocal(todayLocalStr(), -30), to: todayLocalStr() });
+  const [range, setRange] = useState(() => datesOf(30));
   const [warehouseId, setWarehouseId] = useState<number | "">("");
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [sortModel, setSortModel] = useState<GridSortModel>([{ field: "revenue", sort: "desc" }]);

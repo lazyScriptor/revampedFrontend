@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Box, Typography, Chip, Tooltip } from "@mui/material";
 import { DataGrid, GridColDef, GridFooterContainer, GridPagination } from "@mui/x-data-grid";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import PaymentsIcon from "@mui/icons-material/PaymentsOutlined";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { ListPageShell } from "@/components/layout/ListPageShell";
@@ -13,21 +14,13 @@ import { useAccountingInvoices } from "../hooks/useAccountingQueries";
 import { useCurrencyFormatter } from "../utils/currency";
 import { formatDisplayDate } from "@/lib/dates";
 import { useTranslation } from "react-i18next";
-import { tk } from "@/i18n/marker";
+import { invoiceStatusColor, invoiceStatusLabel } from "@/features/invoices/lib/invoiceStatus";
 
 const STATUS_OPTIONS = [
-  { value: "Active", label: tk("common.active") },
-  { value: "Completed", label: tk("invoices.completed") },
-  { value: "Settled", label: tk("orders.settled") },
-  { value: "Overdue", label: tk("invoices.overdue") },
+  { value: "Active", label: invoiceStatusLabel("Active") },
+  { value: "PendingPayment", label: invoiceStatusLabel("PendingPayment") },
+  { value: "Completed", label: invoiceStatusLabel("Completed") },
 ];
-
-const STATUS_COLORS: Record<string, "primary" | "success" | "error" | "default" | "warning"> = {
-  Active: "primary",
-  Completed: "success",
-  Settled: "default",
-  Overdue: "error",
-};
 
 interface InvoicesTableFooterProps {
   summary?: {
@@ -35,6 +28,8 @@ interface InvoicesTableFooterProps {
     total_paid: number;
     outstanding: number;
     accrued_charges?: number;
+    /** What the shop received in the same dates, on any bill. null while the list is narrowed. */
+    received?: number | null;
   };
   totalCount: number;
 }
@@ -128,7 +123,7 @@ function InvoicesTableFooter({ summary, totalCount }: InvoicesTableFooterProps) 
               color="text.secondary"
               sx={{ display: "block", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}
             >
-              {t("accounting.InvoicesTab.totalPaid")}
+              {t("accounting.InvoicesTab.paidOnThese")}
             </Typography>
             <span style={{ fontWeight: 800, fontSize: "0.88rem", color: "#16a34a" }}>
               {format(summary?.total_paid || 0)}
@@ -141,7 +136,7 @@ function InvoicesTableFooter({ summary, totalCount }: InvoicesTableFooterProps) 
               color="text.secondary"
               sx={{ display: "block", fontSize: "0.65rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}
             >
-              {t("accounting.InvoicesTab.outstanding")}
+              {t("accounting.InvoicesTab.toPayOnThese")}
             </Typography>
             <span
               style={{
@@ -292,11 +287,11 @@ export default function InvoicesTab() {
     {
       field: "status",
       headerName: t("common.status"),
-      width: 120,
+      width: 150,
       renderCell: (p) => (
         <Chip
-          label={p.value}
-          color={STATUS_COLORS[p.value] || "default"}
+          label={t(invoiceStatusLabel(p.value))}
+          color={invoiceStatusColor(p.value)}
           size="small"
           sx={{ fontSize: "0.7rem", fontWeight: 600, height: 24 }}
         />
@@ -311,8 +306,18 @@ export default function InvoicesTab() {
       subtitle={t("accounting.subtitles.invoices")}
       kpis={
         <ResponsiveKpiStrip mobileLabel={t("accounting.invoices")}>
+          {/* Two different questions: what came in on these dates (any bill), and how these bills stand. */}
+          {data?.summary?.received != null && (
+            <KpiTile
+              label={t("dashboard.simple.moneyIn")}
+              value={format(data.summary.received)}
+              hint={t("accounting.InvoicesTab.receivedHint")}
+              icon={<PaymentsIcon />}
+              tone="info"
+            />
+          )}
           <KpiTile
-            label={t("common.total")}
+            label={t("dashboard.simple.billed")}
             value={format(summary.total_amount)}
             hint={
               (summary.accrued_charges || 0) > 0
@@ -323,16 +328,16 @@ export default function InvoicesTab() {
             tone="default"
           />
           <KpiTile
-            label={t("invoices.paid")}
+            label={t("accounting.InvoicesTab.paidOnThese")}
             value={format(summary.total_paid)}
-            hint={t("orders.settled")}
+            hint={t("accounting.InvoicesTab.paidOnTheseHint")}
             icon={<TrendingUpIcon />}
             tone="success"
           />
           <KpiTile
-            label={t("accounting.InvoicesTab.outstanding")}
+            label={t("accounting.InvoicesTab.toPayOnThese")}
             value={format(summary.outstanding)}
-            hint={t("accounting.InvoicesTab.stillOwed")}
+            hint={t("accounting.InvoicesTab.toPayOnTheseHint")}
             icon={<WarningAmberIcon />}
             tone={summary.outstanding > 0 ? "error" : "success"}
           />

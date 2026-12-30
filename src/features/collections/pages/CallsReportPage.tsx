@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { ReportShell } from "@/components/reports/ReportShell";
 import { DateRangeFilter } from "@/components/reports/DateRangeFilter";
 import { KpiTile } from "@/components/reports/KpiTile";
-import { todayLocalStr, addDaysLocal } from "@/lib/dates";
+import { datesOf } from "@/lib/dates";
 import { useCallsReport } from "../hooks/useCollections";
 import type { CallLogEntry } from "../types";
 import { RecordingPlayer } from "../components/RecordingPlayer";
@@ -27,10 +27,7 @@ const formatLkr = (n: number) =>
 
 export default function CallsReportPage() {
   const { t } = useTranslation();
-  const [range, setRange] = useState({
-    from: addDaysLocal(todayLocalStr(), -7),
-    to: todayLocalStr(),
-  });
+  const [range, setRange] = useState(() => datesOf(7));
   const [outcome, setOutcome] = useState<string>("");
   const [promiseStatus, setPromiseStatus] = useState<string>("");
   const [search, setSearch] = useState<string>("");

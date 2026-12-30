@@ -1,5 +1,5 @@
 // The sums behind the dashboard pictures. Pure, so they can be tested.
-import { addDaysLocal, tenantToday } from "@/lib/dates";
+import { addDaysLocal } from "@/lib/dates";
 import type { KPIData, OpenInvoiceAgeDays, OpenInvoiceBucketKey } from "../types";
 
 export const num = (v: unknown) => Number(v) || 0;
@@ -15,24 +15,28 @@ export interface Day {
   value: number;
 }
 
-/**
- * Every calendar day the server covers (today and the 30 before it), in the shop's time zone.
- * The server only sends days that had a payment; a day without one really is 0.
- */
-export function fillDays(trend: KPIData["revenueTrend"], timeZone?: string): Day[] {
-  const today = tenantToday(timeZone || undefined);
+/** Every calendar day of the chosen dates. The server only sends days that had a payment; a day without one really is 0. */
+export function fillDays(trend: KPIData["revenueTrend"], from: string, to: string): Day[] {
   const byDay = new Map<string, number>();
   for (const d of trend) {
     const key = String(d.date).slice(0, 10);
     byDay.set(key, (byDay.get(key) ?? 0) + num(d.revenue));
   }
-  const last = [...byDay.keys()].sort().pop();
-  const end = last && last > today ? last : today;
   const days: Day[] = [];
-  for (let date = addDaysLocal(today, -30); date <= end && days.length < 62; date = addDaysLocal(date, 1)) {
+  if (!from || !to) return days; // a cleared date box
+  for (let date = from; date <= to && days.length < 3700; date = addDaysLocal(date, 1)) {
     days.push({ date, value: byDay.get(date) ?? 0 });
   }
   return days;
+}
+
+/** More days than fit as columns are drawn as months, so the picture still adds up to the whole period. */
+export const MAX_DAY_COLUMNS = 92;
+
+export function byMonth(days: Day[]): Day[] {
+  const months = new Map<string, number>();
+  for (const d of days) months.set(d.date.slice(0, 7), (months.get(d.date.slice(0, 7)) ?? 0) + d.value);
+  return [...months].map(([month, value]) => ({ date: `${month}-01`, value }));
 }
 
 /** The latest day with money beside the first one. One day against one day, so no percent. */

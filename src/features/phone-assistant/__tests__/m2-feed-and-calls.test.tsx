@@ -97,6 +97,7 @@ const SUMMARY = {
   granularity: "day",
   see_amounts: true,
   totals: { count: 6, amount: 24500, high_count: 2, not_checked: 3 },
+  money: { in: 18000, given_back: 0, received: 18000 },
   by_type: { payment: { count: 4, amount: 20000, high_count: 1 }, discount: { count: 2, amount: 4500, high_count: 1 } },
   buckets: [{ bucket: "2026-11-25", types: { payment: { count: 4, amount: 20000 } }, total_count: 4 }],
   not_checked: 3,
@@ -193,12 +194,14 @@ describe("activity API shapes the server really sends", () => {
 });
 
 describe("Alerts screen", () => {
-  it("shows tiles with counts and money, the totals strip and the not-checked chip", async () => {
+  it("shows the money received once, tiles with counts, the totals strip and the not-checked chip", async () => {
     wrap(<DeviceAlertsPage />);
     const tile = await screen.findByTestId("device-type-tile-payment");
     expect(tile).toHaveTextContent("4");
-    expect(tile).toHaveTextContent("20,000");
-    await waitFor(() => expect(screen.getByTestId("device-alerts-totals-strip")).toHaveTextContent("24,500"));
+    expect(tile).not.toHaveTextContent("20,000");
+    expect(screen.getByTestId("money-received")).toHaveTextContent("18,000");
+    await waitFor(() => expect(screen.getByTestId("device-alerts-totals-strip")).toHaveTextContent(/^6 /));
+    expect(screen.getByTestId("device-alerts-totals-strip")).not.toHaveTextContent("24,500");
     expect(screen.getByTestId("device-not-checked-highlight")).toHaveTextContent("3");
   });
 

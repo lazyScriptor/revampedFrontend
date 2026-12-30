@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { todayLocalStr, addDaysLocal } from "@/lib/dates";
+import { useState, useCallback, useMemo } from "react";
+import { datesOf } from "@/lib/dates";
 
 export interface AccountingFilters {
   dateFrom: string;
@@ -18,9 +18,10 @@ export interface AccountingFilters {
   sortOrder: "asc" | "desc";
 }
 
-const DEFAULT_FILTERS: AccountingFilters = {
-  dateFrom: addDaysLocal(todayLocalStr(), -30),
-  dateTo: todayLocalStr(),
+/** Dates nobody chose are empty here and mean "this month", worked out on every render. */
+type Stored = Omit<AccountingFilters, "dateFrom" | "dateTo"> & { dateFrom?: string; dateTo?: string };
+
+const DEFAULT_FILTERS: Stored = {
   status: [],
   search: "",
   minAmount: "",
@@ -36,10 +37,15 @@ const DEFAULT_FILTERS: AccountingFilters = {
 };
 
 export function useAccountingFilters(overrides?: Partial<AccountingFilters>) {
-  const [filters, setFilters] = useState<AccountingFilters>({
+  const [stored, setFilters] = useState<Stored>({
     ...DEFAULT_FILTERS,
     ...overrides,
   });
+  const month = datesOf("month");
+  const filters = useMemo<AccountingFilters>(
+    () => ({ ...stored, dateFrom: stored.dateFrom ?? month.from, dateTo: stored.dateTo ?? month.to }),
+    [stored, month.from, month.to],
+  );
 
   const updateFilter = useCallback(
     <K extends keyof AccountingFilters>(key: K, value: AccountingFilters[K]) => {
@@ -50,7 +56,8 @@ export function useAccountingFilters(overrides?: Partial<AccountingFilters>) {
 
   const updateMultiple = useCallback(
     (updates: Partial<AccountingFilters>) => {
-      setFilters((prev) => ({ ...prev, ...updates, page: 1 }));
+      // The table changes its page through here too; anything else starts again at page 1.
+      setFilters((prev) => ({ ...prev, ...updates, page: updates.page ?? 1 }));
     },
     []
   );

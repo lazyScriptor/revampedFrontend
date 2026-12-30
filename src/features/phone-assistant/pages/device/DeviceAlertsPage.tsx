@@ -46,6 +46,7 @@ import { ActivityTypeIcon } from "@/features/activity/components/ActivityTypeIco
 import { ActivityCharts } from "@/features/activity/components/ActivityCharts";
 import { ActivityFiltersBar } from "@/features/activity/components/ActivityFiltersBar";
 import { ActivityEventRow } from "@/features/activity/components/ActivityEventRow";
+import { MoneyReceivedCard } from "@/features/activity/components/MoneyReceivedCard";
 import { formatDisplayDate } from "@/lib/dates";
 import { useDeviceCallsToNote } from "../../hooks/useDeviceCalls";
 import { localDay } from "../../lib/callFormat";
@@ -434,6 +435,8 @@ export function DeviceAlertsPage() {
           </Box>
         )}
 
+        {!useFallback && <MoneyReceivedCard money={seeAmounts ? summary?.money : null} />}
+
         {/* 2. 2-column type tiles (spec §8.1 phone layout) */}
         {!useFallback && summary && (
           <Box
@@ -518,19 +521,6 @@ export function DeviceAlertsPage() {
                   >
                     {tile.count}
                   </Typography>
-                  {seeAmounts && meta.hasAmount && (
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: "text.secondary",
-                        fontWeight: 700,
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontVariantNumeric: "tabular-nums",
-                      }}
-                    >
-                      Rs. {Number(tile.amount || 0).toLocaleString()}
-                    </Typography>
-                  )}
                 </Paper>
               );
             })}
@@ -602,12 +592,7 @@ export function DeviceAlertsPage() {
             }}
           >
             <Typography variant="body2" sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
-              {seeAmounts
-                ? t("activity.totalsStripWithAmount", {
-                    count: totals.count,
-                    amount: Number(totals.amount || 0).toLocaleString(),
-                  })
-                : t("activity.totalsStripCount", { count: totals.count })}
+              {t("activity.totalsStripCount", { count: totals.count })}
             </Typography>
             {totals.high_count > 0 && (
               <Typography

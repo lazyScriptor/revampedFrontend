@@ -46,7 +46,8 @@ export const useDashboardConfig = () => {
 };
 
 export const useDashboardKPIs = () => {
-  const filters = useDashboardStore((s) => s.globalFilters);
+  const { startDate, endDate, warehouseId } = useDashboardStore((s) => s.globalFilters);
+  const filters = { startDate, endDate, warehouseId };
   return useQuery<KPIData>({
     queryKey: ['dashboard', 'kpis', filters],
     queryFn: () => dashboardApi.fetchKPIs(filters),

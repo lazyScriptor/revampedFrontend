@@ -100,6 +100,8 @@ const SAMPLE_SUMMARY = {
     },
   ],
   granularity: "day",
+  // One payment in the list was cancelled later, so this is less than the messages add up to.
+  money: { in: 4500, given_back: 500, received: 4000 },
   not_checked_count: 1,
   high_not_checked_count: 1,
   by_staff: [
@@ -209,8 +211,15 @@ describe("ActivityPage", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("type-tile-discount")).toBeInTheDocument();
-      expect(screen.getByTestId("activity-totals-strip")).toHaveTextContent("2 events · Rs. 7,000");
+      expect(screen.getByTestId("activity-totals-strip")).toHaveTextContent(/^2 events/);
     });
+
+    // The money received is said once, from the payments; tiles and the strip only count events.
+    expect(screen.getByTestId("money-received")).toHaveTextContent("Received");
+    expect(screen.getByTestId("money-received")).toHaveTextContent("Rs. 4,000");
+    expect(screen.getByTestId("money-received")).toHaveTextContent("Given back Rs. 500");
+    expect(screen.getByTestId("type-tile-payment")).not.toHaveTextContent("Rs.");
+    expect(screen.getByTestId("activity-totals-strip")).not.toHaveTextContent("Rs.");
 
     // Change date filter to Yesterday
     fireEvent.click(screen.getByText("Yesterday"));
@@ -227,13 +236,13 @@ describe("ActivityPage", () => {
     });
     fireEvent.click(screen.getByTestId("type-tile-discount"));
     await waitFor(() => {
-      expect(screen.getByTestId("activity-totals-strip")).toHaveTextContent("1 events · Rs. 2,000");
+      expect(screen.getByTestId("activity-totals-strip")).toHaveTextContent(/^1 events/);
     });
 
     // Tap discount tile again -> clears filter
     fireEvent.click(screen.getByTestId("type-tile-discount"));
     await waitFor(() => {
-      expect(screen.getByTestId("activity-totals-strip")).toHaveTextContent("2 events · Rs. 7,000");
+      expect(screen.getByTestId("activity-totals-strip")).toHaveTextContent(/^2 events/);
     });
   });
 
@@ -311,6 +320,7 @@ describe("ActivityPage", () => {
     });
 
     expect(screen.queryByTestId("per-staff-bars")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("money-received")).not.toBeInTheDocument();
     expect(screen.getByTestId("activity-totals-strip")).toHaveTextContent("2 events");
     expect(screen.getByTestId("activity-totals-strip")).not.toHaveTextContent("Rs.");
   });

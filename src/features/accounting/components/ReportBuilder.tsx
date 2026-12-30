@@ -1,7 +1,7 @@
 import { Box, Button, TextField, MenuItem, Typography } from '@mui/material';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined';
-import { useReportStore } from '@/stores/useReportStore';
+import { useReportDates, useReportStore } from '@/stores/useReportStore';
 import { downloadReport } from '../hooks/useReportHooks';
 import { useState } from 'react';
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,8 @@ export default function ReportBuilder({
     reportName = 'report',
 }: ReportBuilderProps) {
     const { t } = useTranslation();
-    const { startDate, endDate, cashFlowDate, setDateRange, setCashFlowDate } = useReportStore();
+    const { cashFlowDate, setDateRange, setCashFlowDate } = useReportStore();
+    const { startDate, endDate } = useReportDates();
     const [downloading, setDownloading] = useState<string | null>(null);
 
     const handleDownload = async (type: 'pdf' | 'excel') => {

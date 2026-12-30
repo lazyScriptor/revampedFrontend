@@ -130,6 +130,7 @@ export const fetchActivitySummary = async (
     high_not_checked_count: payload.high_not_checked_count ?? payload.high_not_checked ?? 0,
     by_staff: payload.by_staff ?? undefined,
     see_amounts: payload.see_amounts ?? true,
+    money: payload.money ?? null,
   };
 };
 

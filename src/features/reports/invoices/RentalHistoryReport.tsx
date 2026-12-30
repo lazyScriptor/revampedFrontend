@@ -14,7 +14,7 @@ import { DateRangeFilter } from "@/components/reports/DateRangeFilter";
 import { StatTable } from "@/components/reports/StatTable";
 import { ExportMenu } from "@/components/reports/ExportMenu";
 import { useRentalHistoryReport } from "../hooks/useReportsHooks";
-import { todayLocalStr, addDaysLocal, formatDisplayDate } from "@/lib/dates";
+import { todayLocalStr, formatDisplayDate, datesOf } from "@/lib/dates";
 import { dueDateOf } from "@/features/invoices/lib/lineCost";
 import { useTranslation } from "react-i18next";
 
@@ -37,10 +37,7 @@ export default function RentalHistoryReport() {
   const theme = useTheme();
   const isDark = theme.palette.mode === "dark";
 
-  const [range, setRange] = useState({
-    from: addDaysLocal(todayLocalStr(), -90),
-    to: todayLocalStr(),
-  });
+  const [range, setRange] = useState(() => datesOf(90));
   const [status, setStatus] = useState<string>("All");
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 25 });
 

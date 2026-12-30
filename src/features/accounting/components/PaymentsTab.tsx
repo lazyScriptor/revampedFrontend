@@ -7,6 +7,8 @@ import { useCurrencyFormatter } from "../utils/currency";
 import { formatDisplayDate } from "@/lib/dates";
 import { useTranslation } from "react-i18next";
 import { tk } from "@/i18n/marker";
+import { ResponsiveKpiStrip } from "@/components/ui/ResponsiveKpiStrip";
+import { KpiTile } from "@/components/reports/KpiTile";
 
 const METHOD_OPTIONS = [
   { value: "Cash", label: tk("orders.methodCash") },
@@ -77,7 +79,7 @@ export default function PaymentsTab() {
       align: "right",
       headerAlign: "right",
       renderCell: (p) => (
-        <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700, color: "#16a34a" }}>
+        <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700, color: Number(p.value) < 0 ? "#dc2626" : "#16a34a" }}>
           {format(p.value)}
         </span>
       ),
@@ -114,6 +116,13 @@ export default function PaymentsTab() {
         show={{ search: true, dateRange: true, datePresets: true, method: true, amountRange: true }}
         methodOptions={METHOD_OPTIONS}
       />
+      {data?.summary && (
+        <ResponsiveKpiStrip mobileLabel={t("accounting.payments")}>
+          <KpiTile label={t("dashboard.simple.moneyIn")} value={format(data.summary.received)} tone="info" />
+          <KpiTile label={t("dashboard.simple.in")} value={format(data.summary.in)} tone="success" />
+          <KpiTile label={t("dashboard.simple.refunds")} value={format(data.summary.given_back)} tone={data.summary.given_back > 0 ? "error" : "default"} />
+        </ResponsiveKpiStrip>
+      )}
       <Box sx={{ bgcolor: "white", borderRadius: 2.5, border: "1px solid #e2e8f0", overflow: "hidden" }}>
         <DataGrid
           rows={data?.rows || []}

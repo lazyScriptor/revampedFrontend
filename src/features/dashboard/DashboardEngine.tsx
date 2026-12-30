@@ -1,5 +1,5 @@
 import { useFeature } from "@/features/plan/usePlan";
-import React, { Suspense, useMemo } from "react";
+import React, { Suspense, useEffect, useMemo } from "react";
 import {
   Box,
   Skeleton,
@@ -46,6 +46,8 @@ const MOBILE_WIDE = ["revenue_kpi", "net_profit_kpi"];
 
 /** Phone heights of the cards whose pictures or rows need more than the usual room. */
 const MOBILE_HEIGHT: Record<string, number> = {
+  outstanding_debt_kpi: 180, // room for what the number is made of
+  active_rentals_kpi: 180,
   revenue_trend_chart: 440,
   returns_today: 460,
   open_money: 600,
@@ -94,6 +96,18 @@ const DashboardEngine: React.FC = () => {
   );
 
   const { width: gridWidth, containerRef } = useContainerWidth();
+
+  // A shop's screen stays open for days: when the day changes, "this month" and "30 days" move along.
+  const keepDatesCurrent = useDashboardStore((s) => s.keepDatesCurrent);
+  useEffect(() => {
+    keepDatesCurrent();
+    const timer = window.setInterval(keepDatesCurrent, 60_000);
+    document.addEventListener("visibilitychange", keepDatesCurrent);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", keepDatesCurrent);
+    };
+  }, [keepDatesCurrent]);
 
   const handleRemoveWidget = (widgetKey: string) => {
     const def = catalogMap[widgetKey];

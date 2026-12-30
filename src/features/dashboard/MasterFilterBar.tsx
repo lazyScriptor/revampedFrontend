@@ -6,9 +6,9 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/ui/pictures";
 import { useDashboardStore } from "@/stores/useDashboardStore";
 import { useWarehouseOptions } from "@/features/warehouses/hooks/useWarehouseOptions";
-import { todayLocalStr, addDaysLocal } from "@/lib/dates";
+import type { Period } from "@/lib/dates";
 import { useDashboardFreshness } from "./hooks/useDashboardFreshness";
-import { PRESET_DAYS, presetOf } from "./components/TimeMarker";
+import { PERIODS, presetOf } from "./components/TimeMarker";
 import { useDates } from "./components/useDates";
 import { nums } from "./components/look";
 
@@ -19,7 +19,9 @@ const MasterFilterBar: React.FC = () => {
   const { t } = useTranslation();
   const { format } = useDates();
   const globalFilters = useDashboardStore((s) => s.globalFilters);
-  const updateFilter = useDashboardStore((s) => s.updateFilter);
+  const setWarehouse = useDashboardStore((s) => s.setWarehouse);
+  const setPeriod = useDashboardStore((s) => s.setPeriod);
+  const setOwnDates = useDashboardStore((s) => s.setOwnDates);
   const queryClient = useQueryClient();
   const { data: warehouseList = [] } = useWarehouseOptions();
   const { minutesAgo, hasNewData } = useDashboardFreshness();
@@ -29,19 +31,12 @@ const MasterFilterBar: React.FC = () => {
   const [customStart, setCustomStart] = useState(globalFilters.startDate);
   const [customEnd, setCustomEnd] = useState(globalFilters.endDate);
 
-  const today = todayLocalStr();
-  const activePreset = presetOf(globalFilters.startDate, globalFilters.endDate);
-
-  const handleSelectPreset = (days: number) => {
-    updateFilter("startDate", addDaysLocal(today, -days));
-    updateFilter("endDate", today);
-  };
+  const activePreset = presetOf(globalFilters);
+  const periodLabel = (p: Period) => (p === "month" ? t("dashboard.simple.thisMonth") : t("dashboard.simple.days", { count: p }));
 
   const handleApplyCustom = () => {
-    if (customStart && customEnd) {
-      updateFilter("startDate", customStart);
-      updateFilter("endDate", customEnd);
-    }
+    // Typed the wrong way round still means the same days.
+    if (customStart && customEnd) setOwnDates(...([customStart, customEnd].sort() as [string, string]));
     setCustomAnchorEl(null);
   };
 
@@ -78,7 +73,7 @@ const MasterFilterBar: React.FC = () => {
       {warehouseList.length !== 1 && (
         <Select
           value={globalFilters.warehouseId ? String(globalFilters.warehouseId) : "all"}
-          onChange={(e) => updateFilter("warehouseId", e.target.value === "all" ? null : Number(e.target.value))}
+          onChange={(e) => setWarehouse(e.target.value === "all" ? null : Number(e.target.value))}
           displayEmpty
           inputProps={{ "aria-label": t("dashboard.simple.depot") }}
           startAdornment={<StorefrontOutlined sx={{ fontSize: 18, mr: "6px", flexShrink: 0, color: "text.secondary" }} />}
@@ -92,9 +87,9 @@ const MasterFilterBar: React.FC = () => {
       )}
 
       <Box sx={{ display: "flex", gap: "2px", p: "2px", borderRadius: "12px", bgcolor: "surface.muted", flexShrink: 0 }}>
-        {PRESET_DAYS.map((days) => (
-          <ButtonBase key={days} aria-pressed={activePreset === days} onClick={() => handleSelectPreset(days)} sx={segment(activePreset === days)}>
-            {t("dashboard.simple.days", { count: days })}
+        {PERIODS.map((p) => (
+          <ButtonBase key={p} aria-pressed={activePreset === p} onClick={() => setPeriod(p)} sx={segment(activePreset === p)}>
+            {periodLabel(p)}
           </ButtonBase>
         ))}
         <ButtonBase
