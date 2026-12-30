@@ -40,6 +40,8 @@ import {
   ActivitySettingsPage,
   CustomerTiersSettingsPage,
   BillSettingsPage,
+  CallTodayPage,
+  RiskSettingsPage,
   MobileSignPage,
   PairDevicePage,
   DeviceHomePage,
@@ -450,6 +452,20 @@ const customerTiersSettingsRoute = createRoute({
   component: () => <CustomerTiersSettingsPage />,
 });
 
+// Late customers: who to call today, and the rules for a new bill
+const callTodayRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/call-today",
+  beforeLoad: () => requirePermission("customer:view"),
+  component: () => <CallTodayPage />,
+});
+const riskSettingsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/settings/new-bill",
+  beforeLoad: () => requirePermission("config:manage"),
+  component: () => <RiskSettingsPage />,
+});
+
 // How bills print (Settings → Bill)
 const billSettingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
@@ -537,6 +553,8 @@ const routeTree = rootRoute.addChildren([
     activitySettingsRoute,
     customerTiersSettingsRoute,
     billSettingsRoute,
+    callTodayRoute,
+    riskSettingsRoute,
     permissionsRoute,
     adminUsersRoute,
     adminRolesRoute,

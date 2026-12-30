@@ -48,6 +48,8 @@ import { mixedCartTotals } from "@/features/invoices/lib/mixedBill";
 import type { SaleSubmitParams } from "@/features/retail/pos/SaleCheckoutSection";
 import { PriceChangedDialog } from "@/features/retail/pos/PriceChangedDialog";
 import { LockWhileLoading } from "@/features/invoices/components/LockWhileLoading";
+import { OwnerCodeDialog, type RiskApproval } from "@/features/customers/risk/OwnerCodeDialog";
+import { newBillRiskQuery, useRiskSettings, type NewBillRisk } from "@/features/customers/risk/risk.api";
 
 export default function InvoicesRoute() {
   const { t } = useTranslation();
@@ -239,6 +241,7 @@ export default function InvoicesRoute() {
         held_document_type: heldDocumentType,
         ...(fees.discount > 0 && fees.discount_reason ? { discount_reason: fees.discount_reason } : {}),
         ...(billDateIso ? { issued_date: billDateIso } : {}),
+        ...riskBody(),
       });
 
       const backendInv = response.data?.data?.invoice || response.data?.invoice || {};
@@ -283,6 +286,7 @@ export default function InvoicesRoute() {
       // Reset cart and customer selection
       resetAll();
     } catch (error: any) {
+      if (await refusedForRisk(error)) return;
       showToast(error.response?.data?.message || t("pages.Invoices.failedToCreateInvoice"), "error");
     } finally {
       setIsSubmitting(false);
@@ -300,8 +304,36 @@ export default function InvoicesRoute() {
   // The limit is measured on rent + goods, as the server does (transport is not discountable stock).
   const discountGate = useBillDiscountGate(Number(fees.discount) || 0, subTotal + saleSubTotal);
 
+  // A late customer: the server says whether the owner's code is needed, asked fresh at the press.
+  const riskSettings = useRiskSettings().data;
+  const [codeAsk, setCodeAsk] = useState<{ data: NewBillRisk; error?: string } | null>(null);
+  const riskApproval = useRef<RiskApproval | null>(null);
+  useEffect(() => {
+    riskApproval.current = null;
+  }, [selectedCustomer?.customer_id, onBehalfOfCustomer?.customer_id]);
+  const askRisk = () =>
+    queryClient.fetchQuery(newBillRiskQuery(selectedCustomer.customer_id, onBehalfOfCustomer?.customer_id)).catch(() => null);
+  const riskBody = () => (riskApproval.current ? { risk_approval: riskApproval.current } : {});
+  /** The bill was refused because of the customer or the code: ask for the code again. */
+  const refusedForRisk = async (error: any): Promise<boolean> => {
+    const code = error?.data?.code ?? error?.response?.data?.code;
+    const locked = (error?.status ?? error?.response?.status) === 423;
+    if (code !== "customer_risk" && code !== "wrong_code" && !locked) return false;
+    riskApproval.current = null;
+    const data = await askRisk();
+    if (!data?.needs_code) return false;
+    setIsConfirmDispatchOpen(false);
+    setCodeAsk({ data, error: locked ? t("risk.locked") : code === "wrong_code" ? t("risk.wrongCode") : undefined });
+    return true;
+  };
+
   const requestDispatch = async () => {
     if (isMixedCart && !(await discountGate.ensureApproved())) return;
+    const risk = riskApproval.current || selectedCustomer?.is_walk_in ? null : await askRisk();
+    if (risk?.needs_code) {
+      setCodeAsk({ data: risk });
+      return;
+    }
     setIsConfirmDispatchOpen(true);
   };
 
@@ -333,7 +365,7 @@ export default function InvoicesRoute() {
         billDiscountApprovalToken: st.billDiscountApprovalToken,
         heldDocumentType: st.heldDocumentType,
       });
-      const serverInv = await postSaleInvoice(payload, st.idempotencyKey);
+      const serverInv = await postSaleInvoice({ ...payload, ...riskBody() }, st.idempotencyKey);
 
       const hydratedInvoice = {
         ...serverInv,
@@ -657,6 +689,7 @@ export default function InvoicesRoute() {
           })
         }
         onBlocked={handleBlocked}
+        askReturnDay={riskSettings?.askReturnDay ?? false}
         isSubmitting={isSubmitting}
         billDate={billDate}
         onBillDateChange={setBillDate}
@@ -748,6 +781,19 @@ export default function InvoicesRoute() {
         total={grandTotal}
         balance={balanceDue}
       />
+
+      {codeAsk && (
+        <OwnerCodeDialog
+          data={codeAsk.data}
+          error={codeAsk.error}
+          onClose={() => setCodeAsk(null)}
+          onCode={(approval) => {
+            riskApproval.current = approval;
+            setCodeAsk(null);
+            setIsConfirmDispatchOpen(true);
+          }}
+        />
+      )}
 
       <AfterGiveDialog
         open={isPostDispatchOpen}

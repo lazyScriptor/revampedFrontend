@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import GppMaybeOutlinedIcon from "@mui/icons-material/GppMaybeOutlined";
+import PhoneInTalkOutlinedIcon from "@mui/icons-material/PhoneInTalkOutlined";
 import GridOnIcon from "@mui/icons-material/GridOn";
 import { createRoute, Outlet, redirect, Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { Route as rootRoute } from "./__root";
@@ -312,6 +314,13 @@ function AuthenticatedLayout() {
       requiredPermission: "customer:view",
     },
     {
+      text: "Call today",
+      label: t("nav.callToday"),
+      icon: <PhoneInTalkOutlinedIcon />,
+      path: "/call-today",
+      requiredPermission: "customer:view",
+    },
+    {
       text: "Invoices",
       label: t("nav.invoices"),
       icon: <ReceiptIcon />,
@@ -393,6 +402,7 @@ function AuthenticatedLayout() {
         { text: "Roles", label: t("nav.roles"), path: "/admin/roles", icon: <AdminPanelSettingsIcon fontSize="small" /> },
         { text: "Permissions", label: t("nav.permissions"), path: "/permissions", icon: <SecurityIcon fontSize="small" /> },
         { text: "Bill", label: t("nav.billSettings"), path: "/settings/bill", icon: <PrintIcon fontSize="small" />, requiredPermission: "config:manage" },
+        { text: "New bill rules", label: t("nav.billRules"), path: "/settings/new-bill", icon: <GppMaybeOutlinedIcon fontSize="small" />, requiredPermission: "config:manage" },
         { text: "Phone Assistant", label: t("nav.phoneAssistant"), path: "/settings/phone-assistant", icon: <PhoneAndroidOutlinedIcon fontSize="small" />, requiredPermission: "devices:manage" },
         { text: "Activity & Reasons", label: t("nav.activitySettings"), path: "/settings/activity", icon: <TuneOutlinedIcon fontSize="small" />, requiredPermission: "activity:view" },
         { text: "Customer Tiers", label: t("nav.customerTiers"), path: "/settings/customers/tiers", icon: <StarOutlineIcon fontSize="small" />, requiredPermission: "config:manage" },

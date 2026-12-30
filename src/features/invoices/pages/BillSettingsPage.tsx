@@ -1,66 +1,15 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Box, ButtonBase, Switch, Tooltip, Typography, useMediaQuery } from "@mui/material";
+import { useEffect, useMemo, useState } from "react";
+import { Box, ButtonBase, Typography, useMediaQuery } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { Icon, type IconName } from "@/components/ui/pictures";
+import { Icon } from "@/components/ui/pictures";
 import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { RetailReceiptSettings } from "@/features/retail/receipts/RetailReceiptSettings";
 import { BillDetailsEditor } from "../components/BillDetailsEditor";
 import { InvoiceReceipt } from "../components/InvoiceReceipt";
 import { checkPrintAgent, type PrintAgentHealth } from "../utils/thermalPrint";
+import { Choice, FOCUS, OnOff, Section } from "../billPrint/settingParts";
 import { sampleBill } from "../billPrint/sampleBill";
 import { useBillPrintData, useSaveBillPrint, type BillPaper, type BillPrintSettings, type ReceiptDesign } from "../billPrint/settings";
-
-const FOCUS = { "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" } } as const;
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Box component="section" sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: "16px", p: { xs: "14px", sm: "18px" } }}>
-      <Typography component="h2" sx={{ fontSize: 17, fontWeight: 800, mb: "12px" }}>{title}</Typography>
-      {children}
-    </Box>
-  );
-}
-
-/** One choice out of a few: a picture, a word, and a tick on the chosen one. */
-function Choice({ chosen, onClick, label, hint, children, testId }: { chosen: boolean; onClick: () => void; label: string; hint?: string; children?: ReactNode; testId: string }) {
-  return (
-    <Tooltip describeChild title={hint ?? ""}>
-      <ButtonBase
-        focusRipple
-        role="radio"
-        aria-checked={chosen}
-        data-testid={testId}
-        onClick={() => !chosen && onClick()}
-        sx={{
-          position: "relative",
-          flex: 1,
-          minWidth: 0,
-          minHeight: 62,
-          p: "10px",
-          gap: "8px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          borderRadius: "14px",
-          border: "3px solid",
-          borderColor: chosen ? "primary.main" : "divider",
-          bgcolor: chosen ? "surface.muted" : "transparent",
-          fontSize: 16,
-          fontWeight: 800,
-          ...FOCUS,
-        }}
-      >
-        {children}
-        <Box component="span" sx={{ overflowWrap: "anywhere" }}>{label}</Box>
-        {chosen && (
-          <Box component="span" aria-hidden="true" sx={{ position: "absolute", top: "-11px", right: "-9px", width: 28, height: 28, borderRadius: "50%", bgcolor: "primary.main", color: "primary.contrastText", display: "grid", placeItems: "center" }}>
-            <Icon name="ok" size={18} />
-          </Box>
-        )}
-      </ButtonBase>
-    </Tooltip>
-  );
-}
 
 /** The top of the real bill, made small. */
 function SmallBill({ design, print, bill }: { design: ReceiptDesign; print: BillPrintSettings; bill: any }) {
@@ -83,18 +32,6 @@ function PaperPicture({ width, sheet }: { width: number; sheet?: boolean }) {
         <path d={`M${28 - width / 2} 10V40l4-3 4 3 4-3 4 3${width > 20 ? " 4-3 4 3 4-3 4 3" : ""}V10M${28 - width / 2 - 4} 10a${width / 2 + 4} 8 0 0 1 ${width + 8} 0zM${28 - width / 2 + 5} 19h${width - 10}M${28 - width / 2 + 5} 26h${width - 10}`} />
       )}
     </svg>
-  );
-}
-
-function OnOff({ icon, label, hint, on, onChange, testId }: { icon: IconName; label: string; hint?: string; on: boolean; onChange: (on: boolean) => void; testId: string }) {
-  return (
-    <Tooltip describeChild title={hint ?? ""} placement="top-start">
-      <Box component="label" sx={{ display: "flex", alignItems: "center", gap: "12px", minHeight: 56, cursor: "pointer", "& + &": { borderTop: "1px solid", borderColor: "divider" } }}>
-        <Icon name={icon} size={24} />
-        <Box component="span" sx={{ flex: 1, fontSize: 16, fontWeight: 700 }}>{label}</Box>
-        <Switch checked={on} onChange={(e) => onChange(e.target.checked)} slotProps={{ input: { "aria-label": label, "data-testid": testId } as any }} />
-      </Box>
-    </Tooltip>
   );
 }
 

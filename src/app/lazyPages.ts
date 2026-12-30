@@ -32,6 +32,8 @@ export const ActivityPage = lazyRouteComponent(
 export const ActivitySettingsPage = lazyRouteComponent(
   () => import("@/features/activity/pages/ActivitySettingsPage"),
 );
+export const CallTodayPage = lazyRouteComponent(() => import("@/features/customers/risk/CallTodayPage"));
+export const RiskSettingsPage = lazyRouteComponent(() => import("@/features/customers/risk/RiskSettingsPage"));
 export const BillSettingsPage = lazyRouteComponent(
   () => import("@/features/invoices/pages/BillSettingsPage"),
 );
@@ -112,6 +114,8 @@ const BACKGROUND_ORDER = [
   ActivitySettingsPage,
   CustomerTiersSettingsPage,
   BillSettingsPage,
+  CallTodayPage,
+  RiskSettingsPage,
 ];
 
 /**

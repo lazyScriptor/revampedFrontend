@@ -34,6 +34,7 @@ export const applyDataChanges = (qc: QueryClient, notices: DataChangedNotice[]) 
     void qc.invalidateQueries({ queryKey: ["invoices"] });
     void qc.invalidateQueries({ queryKey: ["invoice-search"] });
     void qc.invalidateQueries({ queryKey: ["customer-invoices"] });
+    void qc.invalidateQueries({ queryKey: ["customer-risk"] });
     void qc.invalidateQueries({ queryKey: ["activity"] });
     if (invoiceIds.size) for (const id of invoiceIds) void qc.invalidateQueries({ queryKey: ["invoice", id] });
     else void qc.invalidateQueries({ queryKey: ["invoice"] });

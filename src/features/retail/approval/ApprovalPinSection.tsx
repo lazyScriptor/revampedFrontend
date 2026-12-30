@@ -5,12 +5,16 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { setApprovalPin } from "../api/retail.api";
 import { errorMessage } from "../api/http";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useCanUseDesk } from "../desk/useDesk";
 
 /** Profile > Security: a manager sets or changes their approval PIN (needs the current password). */
-export function ApprovalPinSection() {
+export function ApprovalPinSection({ title, hint }: { title?: string; hint?: string }) {
   const { t } = useTranslation();
-  const allowed = useCanUseDesk();
+  const desk = useCanUseDesk();
+  // Also without the retail part: the code lets a late customer have a new bill.
+  const mayDecide = useAuthStore((s) => s.hasPermission("approvals:decide"));
+  const allowed = desk || mayDecide;
   const [password, setPassword] = useState("");
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -44,10 +48,10 @@ export function ApprovalPinSection() {
         <PinOutlinedIcon color="primary" />
         <Box>
           <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-            {t("approvalPin.title")}
+            {title ?? t("approvalPin.title")}
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {t("approvalPin.hint")}
+            {hint ?? t("approvalPin.hint")}
           </Typography>
         </Box>
       </Box>

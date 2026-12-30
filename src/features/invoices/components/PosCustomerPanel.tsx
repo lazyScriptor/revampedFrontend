@@ -34,6 +34,8 @@ import type { PhoneContactMatch } from "@/features/phone-assistant/api/phoneAssi
 import { useTranslation } from "react-i18next";
 import { isContactSearch, MIN_CONTACT_SEARCH_DIGITS } from "@/lib/phoneSearch";
 import { CustomerPriceLevelChip, PosWalkInButton } from "@/features/retail/pos/PosWalkInControl";
+import { RiskCard } from "@/features/customers/risk/RiskCard";
+import { useNewBillRisk } from "@/features/customers/risk/risk.api";
 import { CustomerBadge } from "@/features/customers/components/CustomerBadge";
 import { usePosCartStore } from "../store/posCartStore";
 import { Icon, LetterFace } from "@/components/ui/pictures";
@@ -166,6 +168,7 @@ export function PosCustomerPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCustomer?.customer_id]);
 
+  const { data: newBill } = useNewBillRisk(selectedCustomer, onBehalfOfCustomer?.customer_id);
   const isBlacklisted = selectedCustomer?.status === "Blacklisted";
   const hasWallet = Number(selectedCustomer?.deposit_balance) > 0;
   const idInVault = selectedCustomer?.is_id_retained_currently;
@@ -457,6 +460,8 @@ export function PosCustomerPanel({
               {t("invoices.newBill.doNotGive")}
             </Box>
           )}
+
+          {!isBlacklisted && newBill?.risk && <RiskCard risk={newBill.risk} customerId={selectedCustomer.customer_id} warnOnly={newBill.mode === "warn"} />}
 
           {/* three across; with the wallet 2 × 2, or four across when they fit */}
           <Box sx={{ containerType: "inline-size" }}>

@@ -128,14 +128,14 @@ describe("manager desk badge", () => {
 describe("approval PIN section", () => {
   const fill = (label: RegExp | string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-  it("renders only for approvers in a retail shop", () => {
+  it("renders for approvers, with or without the retail part", () => {
     signIn({ permissions: [] });
     const { unmount } = renderWithProviders(<ApprovalPinSection />);
     expect(screen.queryByText("Approval PIN")).toBeNull();
     unmount();
     signIn({ retail: false, permissions: ["approvals:decide"] });
     renderWithProviders(<ApprovalPinSection />);
-    expect(screen.queryByText("Approval PIN")).toBeNull();
+    expect(screen.getByText("Approval PIN")).toBeTruthy();
   });
 
   it("rejects non-digits and mismatches, then saves with the current password", async () => {

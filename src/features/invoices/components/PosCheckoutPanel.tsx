@@ -45,6 +45,8 @@ interface PosCheckoutPanelProps {
   onHeldDocumentTypeChange?: (value: HeldDocumentType) => void;
   /** The grey Give button was pressed: which column is missing something, and what. */
   onBlocked?: (column: 0 | 1 | 2, message: string) => void;
+  /** Every machine needs the day it comes back. */
+  askReturnDay?: boolean;
   /** One column at a time: there is nothing to collapse. */
   hideCollapse?: boolean;
 }
@@ -67,6 +69,7 @@ export function PosCheckoutPanel({
   onHeldDocumentTypeChange,
   onBlocked,
   hideCollapse,
+  askReturnDay = false,
 }: PosCheckoutPanelProps) {
   const { t, i18n } = useTranslation();
   const [announced, setAnnounced] = useState("");
@@ -166,6 +169,7 @@ export function PosCheckoutPanel({
       saleLines.some((l) => l.tracking === "serial" && (l.serials?.length ?? 0) !== Math.max(1, Math.round(l.base_qty))));
   const discountReason = fees.discount_reason ?? null;
   const discountNeedsReason = fees.discount > 0 && !isReasonValid(discountReason, true);
+  const noReturnDay = askReturnDay && cartItems.some((i) => !i.track_overdue);
   const blacklisted = selectedCustomer?.status === "Blacklisted";
   const canDispatch =
     !!selectedCustomer &&
@@ -174,6 +178,7 @@ export function PosCheckoutPanel({
     cartItems.length > 0 &&
     !isSubmitting &&
     !goodsBlocked &&
+    !noReturnDay &&
     !discountNeedsReason;
 
   // What is missing, in the order the columns are filled: the word on the button and the sentence behind it.
@@ -191,6 +196,8 @@ export function PosCheckoutPanel({
                 word: t("invoices.newBill.what"),
                 reason: saleLines.some((l) => l.out_of_stock) ? t("retail.pos.resolveStockFirst") : t("retail.pos.selectSerialsFirst"),
               }
+            : noReturnDay
+              ? { column: 1, word: t("risk.returnDay"), reason: t("risk.returnDayHint") }
             : discountNeedsReason
               ? { column: 2, word: t("invoices.newBill.why"), reason: t("reasons.discountReasonRequired") }
               : null;
