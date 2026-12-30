@@ -18,7 +18,7 @@ export function OwnerCodeDialog({ data, error, onClose, onCode }: { data: NewBil
   const [code, setCode] = useState("");
   const ready = who !== null && /^\d{4,6}$/.test(code);
   return (
-    <Dialog open onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="owner-code-title" slotProps={{ paper: { sx: dialogPaper } }}>
+    <Dialog open onClose={onClose} maxWidth="xs" fullWidth aria-labelledby="owner-code-title" slotProps={{ paper: dialogPaper }}>
       <DialogHead id="owner-code-title" picture={<Icon name="broke" size={28} />} title={t("risk.codeTitle")} closeLabel={t("common.close")} onClose={onClose} />
       <DialogContent dividers>
         <Box

@@ -46,7 +46,7 @@ import {
   PairDevicePage,
   DeviceHomePage,
   SimplifiedSignPage,
-  PhonePhotoPage,
+  PhoneCameraPage,
   DeviceInvoicePage,
   DeviceCallsPage,
   DeviceCallCardPage,
@@ -147,14 +147,14 @@ const signPairedRoute = createRoute({
   },
 });
 
-// Paired phone: photograph a machine the counter tapped in the equipment
+// Paired phone: photograph a customer's ID, or a machine the counter tapped in the equipment
 // table. Public (device_id + token authorise), like /sign-paired.
 const phonePhotoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/photo/$token",
   component: function PhonePhotoComponent() {
     const { token } = phonePhotoRoute.useParams();
-    return <PhonePhotoPage token={token} />;
+    return <PhoneCameraPage token={token} />;
   },
 });
 

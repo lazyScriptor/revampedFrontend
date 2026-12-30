@@ -58,9 +58,9 @@ export const SimplifiedSignPage = lazyRouteComponent(
   () => import("@/features/signatures/components/SimplifiedSignPage"),
   "SimplifiedSignPage",
 );
-export const PhonePhotoPage = lazyRouteComponent(
-  () => import("@/features/equipment/components/PhonePhotoPage"),
-  "PhonePhotoPage",
+export const PhoneCameraPage = lazyRouteComponent(
+  () => import("@/features/customers/photos/PhoneCameraPage"),
+  "PhoneCameraPage",
 );
 export const DeviceInvoicePage = lazyRouteComponent(
   () => import("@/features/phone-assistant/pages/DeviceInvoicePage"),

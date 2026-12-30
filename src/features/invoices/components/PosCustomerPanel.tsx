@@ -34,6 +34,7 @@ import type { PhoneContactMatch } from "@/features/phone-assistant/api/phoneAssi
 import { useTranslation } from "react-i18next";
 import { isContactSearch, MIN_CONTACT_SEARCH_DIGITS } from "@/lib/phoneSearch";
 import { CustomerPriceLevelChip, PosWalkInButton } from "@/features/retail/pos/PosWalkInControl";
+import { CustomerPhotoButton } from "@/features/customers/photos/CustomerPhotos";
 import { RiskCard } from "@/features/customers/risk/RiskCard";
 import { useNewBillRisk } from "@/features/customers/risk/risk.api";
 import { CustomerBadge } from "@/features/customers/components/CustomerBadge";
@@ -454,6 +455,8 @@ export function PosCustomerPanel({
             <CustomerPriceLevelChip customer={selectedCustomer} />
           </Box>
 
+          {!selectedCustomer.is_walk_in && <CustomerPhotoButton key={selectedCustomer.customer_id} customerId={selectedCustomer.customer_id} name={displayName(selectedCustomer)} />}
+
           {isBlacklisted && (
             <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px", p: "14px", borderRadius: "9px", bgcolor: "var(--gg-bad-soft, #FBE0DD)", color: RED, fontWeight: 800, fontSize: 17 }}>
               <Icon name="broke" size={20} />
@@ -617,6 +620,7 @@ export function PosCustomerPanel({
         }}
         prefill={contactPrefill ?? prefill}
         sourceContactId={sourceContactId}
+        pickExisting
         onCreated={(c) => {
           setContactPrefill(undefined);
           setSourceContactId(null);
