@@ -3,6 +3,7 @@ import type { SetStateAction } from "react";
 import { addDaysLocal } from "@/lib/dates";
 import { calculateLineMath, type CartItem } from "../components/PosLedgerPanel";
 import type { CatalogProduct, CatalogUnit, SerialCapture, Tracking } from "@/features/retail/api/catalog.types";
+import type { HardwareItem } from "../lib/hardware";
 import type { HeldDocumentType } from "../components/visual/heldDocument";
 import type { OutOfStockItem, PriceChangeItem } from "@/features/retail/api/pos.api";
 import {
@@ -67,6 +68,9 @@ export interface CartFees {
   discount_reason?: import("@/features/activity/types").ReasonValue | null;
 }
 
+/** A hardware item typed on the bill (see lib/hardware.ts). */
+export type HardwareLine = HardwareItem & { id: string };
+
 const EMPTY_FEES: CartFees = { transport: 0, discount: 0, advance: 0 };
 
 const newIdempotencyKey = () =>
@@ -104,6 +108,8 @@ export interface PosCartState {
   selectedCustomer: any | null;
   onBehalfOfCustomer: any | null;
   lines: CartLine[];
+  /** Hardware typed on this bill: not stock, not a cart line. */
+  hardware: HardwareLine[];
   fees: CartFees;
   /** Optional bill date/time (local "YYYY-MM-DDTHH:mm"); null means dated now. */
   billDate: string | null;
@@ -136,6 +142,8 @@ export interface PosCartState {
   ) => void;
   removeSaleLine: (cartId: string) => void;
   setFees: (action: SetStateAction<any>) => void;
+  addHardware: (item: HardwareItem) => void;
+  removeHardware: (id: string) => void;
   setBillDate: (v: string | null) => void;
   setHeldDocumentType: (v: HeldDocumentType) => void;
   setJobSite: (v: string) => void;
@@ -161,6 +169,7 @@ export const usePosCartStore = create<PosCartState>((set) => ({
   selectedCustomer: null,
   onBehalfOfCustomer: null,
   lines: [],
+  hardware: [],
   fees: EMPTY_FEES,
   billDate: null,
   heldDocumentType: "nic",
@@ -261,20 +270,23 @@ export const usePosCartStore = create<PosCartState>((set) => ({
       lines: s.lines.filter((l) => !(isSaleLine(l) && l.cart_id === cartId)),
     })),
   setFees: (action) => set((s) => ({ fees: resolve(action, s.fees) })),
+  addHardware: (item) => set((s) => ({ hardware: [...s.hardware, { ...item, id: newIdempotencyKey() }] })),
+  removeHardware: (id) => set((s) => ({ hardware: s.hardware.filter((h) => h.id !== id) })),
   setBillDate: (billDate) => set({ billDate }),
   setHeldDocumentType: (heldDocumentType) => set({ heldDocumentType }),
   setJobSite: (jobSite) => set({ jobSite }),
   setCustomerPo: (customerPo) => set({ customerPo }),
   setBillDiscountApprovalToken: (billDiscountApprovalToken) => set({ billDiscountApprovalToken }),
   applyCustomerPriceLevel: (byId, priceLevel, showContractorPrice = true) =>
-    set((s) => ({
-      lines: s.lines.map((line) => {
+    set((s) => {
+      const lines = s.lines.map((line) => {
         if (!isSaleLine(line) || line.line_kind !== "item" || line.product_id == null) return line;
         if (line.price_source === "manual" || line.price_approval_token) return line;
         const product = byId.get(line.product_id);
         if (!product) return line;
         const unit = (product.units ?? line.units ?? []).find((u) => (u.unit_id ?? null) === (line.unit_id ?? null)) ?? null;
         const { unit_price, price_source } = resolveCatalogPrice(product, unit, priceLevel, showContractorPrice);
+        if (line.unit_price === unit_price && line.catalog_unit_price === unit_price && line.price_source === price_source) return line;
         return {
           ...line,
           unit_price,
@@ -282,8 +294,10 @@ export const usePosCartStore = create<PosCartState>((set) => ({
           price_source,
           line_total: computeSaleLineTotal(line.qty, unit_price, line.line_discount),
         };
-      }),
-    })),
+      });
+      // Nothing changed price: leave the bill exactly as it is, so nothing is drawn again.
+      return lines.every((l, i) => l === s.lines[i]) ? s : { lines };
+    }),
   applyServerPriceChanges: (changes) =>
     set((s) => ({
       lines: s.lines.map((line) => {
@@ -340,6 +354,7 @@ export const usePosCartStore = create<PosCartState>((set) => ({
   clearCart: () =>
     set({
       lines: [],
+      hardware: [],
       fees: { ...EMPTY_FEES },
       billDate: null,
       heldDocumentType: "nic",
@@ -355,6 +370,7 @@ export const usePosCartStore = create<PosCartState>((set) => ({
       selectedCustomer: null,
       onBehalfOfCustomer: null,
       lines: [],
+      hardware: [],
       fees: { ...EMPTY_FEES },
       billDate: null,
       heldDocumentType: "nic",

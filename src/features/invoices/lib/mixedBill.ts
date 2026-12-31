@@ -4,6 +4,8 @@
  * One bill, one balance: Rent + Items + Transport − Discount = Total. The same rows are used at the
  * counter (before the bill exists) and on a saved bill (read from the API), so the two always agree.
  */
+import { rentalBillTotal } from "./hardware";
+
 const round = (n: number) => Math.round(n * 100) / 100;
 
 export interface MixedCartTotals {
@@ -18,6 +20,7 @@ export function mixedCartTotals(
   rentSubtotal: number,
   itemsSubtotal: number,
   fees: { transport?: number; discount?: number },
+  hardware = 0,
 ): MixedCartTotals {
   const transport = Number(fees.transport) || 0;
   const discount = Number(fees.discount) || 0;
@@ -26,7 +29,7 @@ export function mixedCartTotals(
     items: round(itemsSubtotal),
     transport,
     discount,
-    total: Math.max(0, round(rentSubtotal + itemsSubtotal + transport - discount)),
+    total: rentalBillTotal(rentSubtotal + itemsSubtotal, fees, hardware),
   };
 }
 

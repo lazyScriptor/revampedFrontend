@@ -7,6 +7,7 @@ import { FeatureLocked, usePlanChecker } from "@/features/plan/usePlan";
 import OverviewTab from "@/features/accounting/components/OverviewTab";
 import InvoicesTab from "@/features/accounting/components/InvoicesTab";
 import PaymentsTab from "@/features/accounting/components/PaymentsTab";
+import HardwareTab from "@/features/accounting/components/HardwareTab";
 import ExpensesTab from "@/features/accounting/components/ExpensesTab";
 import ReceivablesTab from "@/features/accounting/components/ReceivablesTab";
 import JournalTab from "@/features/accounting/components/JournalTab";
@@ -16,16 +17,20 @@ const ACCOUNTING_TAB_KEYS = [
   "overview",
   "invoices",
   "payments",
+  "hardware",
   "expenses",
   "receivables",
   "journal",
 ] as const;
 type AccountingTabKey = (typeof ACCOUNTING_TAB_KEYS)[number];
+/** Hardware money comes with the payments page of the plan. */
+const planKey = (tab: AccountingTabKey) => `accounting.${tab === "hardware" ? "payments" : tab}`;
 
 const buildTabConfig = (t: (k: string) => string): { key: AccountingTabKey; label: string; subtitle: string; component: React.ComponentType }[] => [
   { key: "overview", label: t("accounting.overview"), subtitle: t("accounting.subtitles.overview"), component: OverviewTab },
   { key: "invoices", label: t("accounting.invoices"), subtitle: t("accounting.subtitles.invoices"), component: InvoicesTab },
   { key: "payments", label: t("accounting.payments"), subtitle: t("accounting.subtitles.payments"), component: PaymentsTab },
+  { key: "hardware", label: t("accounting.hardware.title"), subtitle: t("accounting.hardware.subtitle"), component: HardwareTab },
   { key: "expenses", label: t("accounting.expenses"), subtitle: t("accounting.subtitles.expenses"), component: ExpensesTab },
   { key: "receivables", label: t("accounting.receivables"), subtitle: t("accounting.subtitles.receivables"), component: ReceivablesTab },
   { key: "journal", label: t("accounting.journal"), subtitle: t("accounting.subtitles.journal"), component: JournalTab },
@@ -49,7 +54,7 @@ export default function AccountingRoute() {
     }
   }, [dedicatedIdx, isDedicated]);
 
-  if (isDedicated && !planCheck(`accounting.${ACCOUNTING_TAB_KEYS[dedicatedIdx]}`)) return <FeatureLocked />;
+  if (isDedicated && !planCheck(planKey(ACCOUNTING_TAB_KEYS[dedicatedIdx]))) return <FeatureLocked />;
 
   // ── Dedicated single-tab view (sidebar deep-link target) ────────────────────
   if (isDedicated) {
@@ -99,7 +104,7 @@ function RedirectToOverview() {
   const navigate = useNavigate();
   const planCheck = usePlanChecker();
   // The first tab this shop's plan includes: usually the Overview.
-  const first = ACCOUNTING_TAB_KEYS.find((k) => planCheck(`accounting.${k}`));
+  const first = ACCOUNTING_TAB_KEYS.find((k) => planCheck(planKey(k)));
   useEffect(() => {
     if (first) navigate({ to: "/accounting", search: { tab: first } as any, replace: true });
   }, [navigate, first]);

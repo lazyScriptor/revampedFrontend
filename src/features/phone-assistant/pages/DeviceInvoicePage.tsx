@@ -538,6 +538,16 @@ export function DeviceInvoicePage({ invoiceId }: { invoiceId: number }) {
                           </Typography>
                         </Stack>
                       )}
+                      {(data.hardware_amount ?? 0) > 0 && (
+                        <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+                          <Typography variant="caption" color="text.secondary">
+                            {t("invoices.hardware.short")}
+                          </Typography>
+                          <Typography variant="caption" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                            {fmtMoney(data.hardware_amount)}
+                          </Typography>
+                        </Stack>
+                      )}
                       {(data.transport_fee ?? 0) > 0 && (
                         <Stack direction="row" sx={{ justifyContent: "space-between" }}>
                           <Typography variant="caption" color="text.secondary">

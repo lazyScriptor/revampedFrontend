@@ -7,7 +7,8 @@ import { equipmentName } from "@/lib/equipmentName";
 import { BillSignatureButton } from "@/features/signatures/components/BillSignatureButton";
 import { useBillPrint } from "../../billPrint/useBillPrint";
 import { calculateLineMath, type CartItem } from "../PosLedgerPanel";
-import type { CartFees, SaleCartLine } from "../../store/posCartStore";
+import { ItemTag } from "./Hardware";
+import type { CartFees, HardwareLine, SaleCartLine } from "../../store/posCartStore";
 import { formatCustomerDisplayName } from "../visual/heldDocument";
 import { GREEN, money, NUM, RED, SumRow, WARN } from "./shared";
 
@@ -23,6 +24,7 @@ interface ConfirmProps {
   onBehalfOf: any | null;
   rentals: CartItem[];
   sales: SaleCartLine[];
+  hardware: HardwareLine[];
   fees: CartFees;
   total: number;
   balance: number;
@@ -41,7 +43,7 @@ function Line({ picture, name, qty, tag, amount }: { picture: ReactNode; name: s
 }
 
 /** Who gets what, and the money, before it is saved. */
-export function ConfirmGiveDialog({ open, onClose, onGive, submitting, billDateIso, customer, onBehalfOf, rentals, sales, fees, total, balance }: ConfirmProps) {
+export function ConfirmGiveDialog({ open, onClose, onGive, submitting, billDateIso, customer, onBehalfOf, rentals, sales, hardware, fees, total, balance }: ConfirmProps) {
   const { t, i18n } = useTranslation();
   const name = formatCustomerDisplayName(customer);
   return (
@@ -80,6 +82,14 @@ export function ConfirmGiveDialog({ open, onClose, onGive, submitting, billDateI
         })}
         {sales.map((l) => (
           <Line key={l.cart_id} picture={<MachinePicture name={l.description} imageUrl={l.image_url} seed={l.cart_id} size={48} />} name={l.description} qty={l.qty} amount={l.line_total} />
+        ))}
+        {hardware.map((h, i) => (
+          <Box key={h.id} data-testid="confirm-hardware" sx={{ display: "flex", alignItems: "center", gap: "13px" }}>
+            <Box sx={{ width: 48, height: 48, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: "11px", bgcolor: "surface.muted" }}><Icon name="nut" size={26} /></Box>
+            <Box sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 15, overflowWrap: "anywhere" }}>{h.name}</Box>
+            <ItemTag n={i + 1} />
+            <Box sx={{ minWidth: 72, textAlign: "right", fontWeight: 800, fontSize: 15, ...NUM }}>{money(h.amount)}</Box>
+          </Box>
         ))}
         <Box sx={{ borderRadius: "14px", bgcolor: "surface.muted", p: "12px 14px" }}>
           {fees.transport > 0 && <SumRow label={t("invoices.transport")} value={`+${money(fees.transport)}`} />}

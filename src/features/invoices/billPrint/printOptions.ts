@@ -1,4 +1,5 @@
 import { calculateLineMath } from "../components/PosLedgerPanel";
+import { hardwareOf, hardwareTotal, rentalBillTotal } from "../lib/hardware";
 import type { PrintInvoiceOptions } from "../utils/thermalPrint";
 import type { InvoiceReceiptProps } from "../components/InvoiceReceipt";
 import { billKindOf } from "@/features/retail/receipts/receiptModel";
@@ -38,7 +39,7 @@ export function printOptionsFor({ invoice, draftData, note }: BillToPrint, print
     : money(saleOnly ? invoice?.sale_total ?? invoice?.sub_total : invoice?.sub_total);
   const transportFee = money(isDraft ? draftData?.fees?.transport : invoice?.transport_fee);
   const discountAmount = money(isDraft ? draftData?.fees?.discount : invoice?.discount_amount);
-  const grandTotal = isDraft ? Math.max(0, subtotal + transportFee - discountAmount) : money(invoice?.total_amount);
+  const grandTotal = isDraft ? rentalBillTotal(subtotal, { transport: transportFee, discount: discountAmount }, hardwareTotal(hardwareOf(draftData))) : money(invoice?.total_amount);
   const payments: any[] = invoice?.Payments || [];
   const totalPaid = isDraft ? money(draftData?.fees?.advance) : payments.reduce((sum, p) => sum + money(p.payment_amount), 0);
   const balanceDue = Math.max(0, grandTotal - totalPaid);

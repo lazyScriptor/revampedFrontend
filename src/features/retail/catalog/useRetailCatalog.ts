@@ -89,6 +89,28 @@ export interface RetailCatalogState {
 }
 
 /**
+ * Many parts of the counter read the catalogue at once (every line on the bill does), so the filled-in
+ * catalogue and its search index are made once per copy of the data and shared by all of them.
+ */
+let shared: { parts: unknown[]; catalog: LocalCatalog; index: CatalogIndex } | null = null;
+
+function sharedCatalog(data: LocalCatalog, cats?: RetailCategory[], brands?: RetailBrand[], aliases?: RetailAlias[]) {
+  const parts = [data, cats, brands, aliases];
+  if (!shared || shared.parts.some((p, i) => p !== parts[i])) {
+    const catalog: LocalCatalog = {
+      ...data,
+      categories: cats ? flattenCategories(cats) : data.categories,
+      brands: brands ?? data.brands,
+      aliases: aliases ?? data.aliases,
+    };
+    shared = { parts, catalog, index: buildIndex(catalog) };
+  }
+  return shared;
+}
+
+const EMPTY = { catalog: EMPTY_CATALOG, index: buildIndex(EMPTY_CATALOG) };
+
+/**
  * The catalogue plus its search index. When the catalogue answer carries no categories, brands or
  * shop words, they are loaded from their own endpoints and merged in.
  */
@@ -102,17 +124,10 @@ export function useRetailCatalog(): RetailCatalogState {
   const brands = useBrandsQuery(needBrands);
   const aliases = useAliasesQuery(needAliases);
 
-  const catalog = useMemo<LocalCatalog>(() => {
-    if (!data) return EMPTY_CATALOG;
-    return {
-      ...data,
-      categories: needCats ? flattenCategories(cats.data ?? []) : data.categories,
-      brands: needBrands ? (brands.data ?? []) : data.brands,
-      aliases: needAliases ? (aliases.data ?? []) : data.aliases,
-    };
-  }, [data, needCats, needBrands, needAliases, cats.data, brands.data, aliases.data]);
-
-  const index = useMemo(() => buildIndex(catalog), [catalog]);
+  const { catalog, index } = useMemo(
+    () => (data ? sharedCatalog(data, needCats ? cats.data : undefined, needBrands ? brands.data : undefined, needAliases ? aliases.data : undefined) : EMPTY),
+    [data, needCats, needBrands, needAliases, cats.data, brands.data, aliases.data],
+  );
   return { catalog, index, ready: !!data, isLoading: q.isLoading, isError: q.isError && !data };
 }
 

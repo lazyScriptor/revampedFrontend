@@ -2,7 +2,7 @@ import { Box } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
 import { formatCustomerDisplayName } from "@/features/invoices/components/visual/heldDocument";
-import { Goods, Machines } from "./BillLines";
+import { Goods, HardwareItems, Machines } from "./BillLines";
 import { KeptDocument, Money, Payments } from "./BillMoney";
 import { History } from "./BillHistory";
 import { linesOf, outAtOf, personName } from "./model";
@@ -62,6 +62,7 @@ export function BillBody({ invoice, narrow, onClose }: { invoice: any; narrow: b
         <Box sx={side}>
           <Machines invoice={invoice} lines={lines} />
           <Goods invoice={invoice} onBeforeReturn={onClose} />
+          <HardwareItems invoice={invoice} />
           <History invoice={invoice} order={narrow ? 1 : undefined} />
         </Box>
         <Box sx={side}>

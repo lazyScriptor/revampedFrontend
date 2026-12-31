@@ -48,6 +48,8 @@ export interface ClearBill {
   kind: "rental" | "sale" | "mixed";
   sold: SoldReceiptLine[];
   soldTotals: SoldBillTotals | null;
+  /** The amounts of the hardware items; their names stay in the shop. */
+  hardware?: number[];
 }
 
 interface Props {
@@ -145,6 +147,7 @@ export function ClearReceiptBody(p: Props) {
         : t("receipt.minimal.billDispatch");
 
   const totals = b.soldTotals;
+  const hardware = b.hardware ?? [];
   const rules = [t("receipt.clear.rule1"), t("receipt.clear.rule2"), t("receipt.clear.rule3"), t("receipt.clear.rule4"), p.extraRule].filter(Boolean) as string[];
 
   return (
@@ -243,6 +246,15 @@ export function ClearReceiptBody(p: Props) {
         </>
       )}
 
+      {hardware.length > 0 && (
+        <div data-testid="receipt-hardware" className="avoid-break" style={KEEP}>
+          {heading(t("receipt.hardware.title"))}
+          {hardware.map((n, i) => (
+            <div key={i}>{amount(t("receipt.hardware.item", { n: i + 1 }), money(n))}</div>
+          ))}
+        </div>
+      )}
+
       {heading(t("receipt.clear.cost"))}
       {totals ? (
         <>
@@ -256,6 +268,7 @@ export function ClearReceiptBody(p: Props) {
       {b.discount > 0 && amount(t("receipt.minimal.discount"), `− ${money(b.discount)}`)}
       {totals && totals.returned > 0 && amount(t("receipt.clear.goodsBack"), `− ${money(totals.returned)}`)}
       {b.lateFees > 0 && amount(t("receipt.clear.late"), `+ ${money(b.lateFees)}`)}
+      {hardware.length > 0 && amount(t("receipt.hardware.title"), `+ ${money(hardware.reduce((sum, n) => sum + n, 0))}`)}
       {amount(t("receipt.minimal.total"), money(b.grandTotal), totalLine)}
 
       {!estimate && b.payments.length > 0 && (

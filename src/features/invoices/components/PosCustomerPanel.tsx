@@ -1,6 +1,6 @@
 import { equipmentName } from "@/lib/equipmentName";
 import { BillStatusBoxes } from "./BillStatusBoxes";
-import { useState, useEffect, useId, useMemo, useRef, type KeyboardEvent } from "react";
+import { memo, useState, useEffect, useId, useMemo, useRef, type KeyboardEvent } from "react";
 import { formatDateTime } from "@/lib/dates";
 import {
   Box,
@@ -67,7 +67,7 @@ interface PosCustomerPanelProps {
   onChangeOnBehalfOfCustomer?: (c: any | null) => void;
 }
 
-export function PosCustomerPanel({
+export const PosCustomerPanel = memo(function PosCustomerPanel({
   selectedCustomer,
   onSelectCustomer,
   onBehalfOfCustomer,
@@ -646,4 +646,4 @@ export function PosCustomerPanel({
       />
     </Box>
   );
-}
+});

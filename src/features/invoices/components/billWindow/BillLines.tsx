@@ -11,6 +11,8 @@ import type { LineToday } from "@/features/invoices/lib/lineCost";
 import { lineValueSoFar } from "@/features/invoices/lib/invoiceTotals";
 import { handoversFor, outAtOf, outstandingFor, personName, priceParts, type PriceParts } from "./model";
 import { formatWhen } from "./formatWhen";
+import { hardwareOf } from "@/features/invoices/lib/hardware";
+import { ItemTag } from "@/features/invoices/components/newBill/Hardware";
 import { AMBER, CARD, GREEN, Meta, RED, rs, Section, WARN } from "./parts";
 
 function Calculation({ parts }: { parts: PriceParts }) {
@@ -184,6 +186,26 @@ export function Goods({ invoice, onBeforeReturn }: { invoice: any; onBeforeRetur
             {t("retail.returns.returnItems")}
           </Button>
         )}
+      </Box>
+    </Section>
+  );
+}
+
+/** Hardware typed on the bill. Staff see the names; the customer's bill only says "Item 1". */
+export function HardwareItems({ invoice }: { invoice: any }) {
+  const { t } = useTranslation();
+  const items = hardwareOf(invoice);
+  if (items.length === 0) return null;
+  return (
+    <Section icon="nut" title={t("invoices.hardware.title")}>
+      <Box data-testid="bill-hardware" sx={{ ...CARD, display: "flex", flexDirection: "column", gap: "10px" }}>
+        {items.map((item, i) => (
+          <Box key={i} sx={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <ItemTag n={i + 1} />
+            <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 700, overflowWrap: "anywhere" }}>{item.name}</Typography>
+            <Typography sx={{ fontSize: 17, fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{rs(item.amount)}</Typography>
+          </Box>
+        ))}
       </Box>
     </Section>
   );

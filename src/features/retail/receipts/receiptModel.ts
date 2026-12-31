@@ -1,3 +1,4 @@
+import { hardwareAmounts } from "@/features/invoices/lib/hardware";
 import { normalizeSaleLines } from "../api/pos.api";
 
 // The facts a printed bill needs, worked out once from a bill (or its print snapshot). Pure, so the
@@ -80,6 +81,8 @@ export interface SoldBillTotals {
   discount: number;
   /** Value of sold items taken back so far. */
   returned: number;
+  /** Hardware items typed on the bill. */
+  hardware: number;
   /** Charges for machines kept past their date (mixed bills). */
   lateFees: number;
   total: number;
@@ -108,8 +111,9 @@ export function soldBillTotals(invoice: any): SoldBillTotals {
   const discount = num(invoice?.discount_amount ?? invoice?.fees?.discountAmount ?? invoice?.fees?.discount);
   const lineReturned = normalizeSaleLines(invoice).reduce((sum, l) => sum + (l.returned_value ?? 0), 0);
   const returned = Math.max(0, round2(invoice?.returned_total != null ? num(invoice.returned_total) : lineReturned));
-  const total = num(invoice?.total_amount ?? invoice?.fees?.grandTotal) || Math.max(0, round2(rent + items + transport - discount - returned));
-  const lateFees = kind === "mixed" ? Math.max(0, round2(total - (rent + items + transport - discount - returned))) : 0;
+  const hardware = round2(hardwareAmounts(invoice).reduce((sum, n) => sum + n, 0));
+  const total = num(invoice?.total_amount ?? invoice?.fees?.grandTotal) || Math.max(0, round2(rent + items + transport - discount - returned + hardware));
+  const lateFees = kind === "mixed" ? Math.max(0, round2(total - hardware - (rent + items + transport - discount - returned))) : 0;
 
   const rows = paymentsOf(invoice);
   const payments: PaymentRow[] = rows.map((p) => {
@@ -123,7 +127,7 @@ export function soldBillTotals(invoice: any): SoldBillTotals {
   const changeDue = Math.max(0, num(invoice?.change_due));
   const balance =
     invoice?.fees?.balanceDue !== undefined && rows.length === 0 ? Math.max(0, num(invoice.fees.balanceDue)) : Math.max(0, round2(total - paid));
-  return { kind, rent, items, transport, discount, returned, lateFees, total, paid, tendered: round2(paid + changeDue), balance, changeDue, payments };
+  return { kind, rent, items, transport, discount, returned, hardware, lateFees, total, paid, tendered: round2(paid + changeDue), balance, changeDue, payments };
 }
 
 // ─── Return slips ──────────────────────────────────────────────────────────────────────

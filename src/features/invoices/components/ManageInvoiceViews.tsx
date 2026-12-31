@@ -17,7 +17,7 @@ import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { normalizeSaleLines } from "@/features/retail/api/pos.api";
 import { BillStatusBoxes, NARROW } from "./BillStatusBoxes";
 import { GiveBackDocDialog } from "./GiveBackDocDialog";
-import { Goods, Machines } from "./billWindow/BillLines";
+import { Goods, HardwareItems, Machines } from "./billWindow/BillLines";
 import { linesOf } from "./billWindow/model";
 import { Meta, rs } from "./billWindow/parts";
 import { PickTile, focusRing } from "./newBill/shared";
@@ -302,6 +302,7 @@ export function ManageLedgerPanel({
 
         <Machines invoice={invoice} lines={lines} info={summary.lines} />
         <Goods invoice={invoice} onBeforeReturn={() => {}} />
+        <HardwareItems invoice={invoice} />
 
         {/* Reviews thread — staff-only ratings + comments for this invoice */}
         <InvoiceReviewsSection invoiceId={invoice.invoice_id} />

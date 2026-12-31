@@ -18,6 +18,8 @@ interface CashFlowData {
         totalNet: number;
         walletUsed?: number;
         totalCashIn?: number;
+        /** Money for hardware items: in the drawer, not in the numbers above. */
+        hardware?: number;
         totalTransactions: number;
     };
 }
@@ -95,6 +97,12 @@ export default function CashFlowSummary({ data, isLoading, currency = 'Rs.' }: P
             {Number(data.totals.walletUsed) > 0 && (
                 <Typography variant="caption" sx={{ display: 'block', color: '#92400e', bgcolor: '#fffbeb', border: '1px solid #fde68a', borderRadius: 1.5, px: 1.5, py: 0.75 }}>
                     {t("accounting.CashFlowSummary.walletNote", { wallet: fmt(Number(data.totals.walletUsed), currency), cash: fmt(Number(data.totals.totalCashIn), currency) })}
+                </Typography>
+            )}
+
+            {Number(data.totals.hardware) !== 0 && data.totals.hardware !== undefined && (
+                <Typography variant="body2" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }}>
+                    {t("accounting.hardware.dayNote", { amount: fmt(Number(data.totals.hardware), currency) })}
                 </Typography>
             )}
 

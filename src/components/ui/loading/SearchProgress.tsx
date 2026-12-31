@@ -34,7 +34,8 @@ export function SearchProgress({ active, delayMs = 120 }: { active: boolean; del
         pointerEvents: "none",
       }}
     >
-      <LinearProgress color="primary" sx={{ height: 2, bgcolor: "transparent" }} />
+      {/* Only while it is seen: an unseen bar still moves, and kept the processor busy all day. */}
+      {shown && <LinearProgress color="primary" sx={{ height: 2, bgcolor: "transparent" }} />}
     </Box>
   );
 }

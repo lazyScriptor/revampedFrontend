@@ -10,6 +10,8 @@ import { tk } from "@/i18n/marker";
 import { RECEIPT_SINHALA_FAMILY, ensureReceiptFontInApp } from "../lib/receiptFont";
 import { useBillPrintData, type ReceiptDesign } from "../billPrint/settings";
 import { ClearReceiptBody } from "./ClearReceiptBody";
+import { HardwareReceiptBlock } from "./HardwareReceiptBlock";
+import { hardwareAmounts, rentalBillTotal } from "../lib/hardware";
 import { resolveHeldDocument } from "./visual/heldDocument";
 import { printableSignatureStyle, usePrintableSignature } from "../lib/printableSignature";
 import { normalizeSaleLines } from "@/features/retail/api/pos.api";
@@ -290,6 +292,7 @@ const RECEIPT_KEYS = {
   transport: tk("receipt.transport"),
   discount: tk("receipt.discount"),
   lateFees: tk("receipt.lateFees"),
+  hardware: tk("receipt.hardware.title"),
   netTotal: tk("receipt.netTotal"),
   advanceDeposit: tk("receipt.advanceDeposit"),
   initialAdvance: tk("receipt.initialAdvance"),
@@ -390,6 +393,8 @@ export interface InvoiceReceiptProps {
     items?: CartItem[];
     /** Goods in the cart (a mixed estimate lists them under the machines). */
     saleLines?: any[];
+    /** Hardware typed on the bill: only its amounts are printed. */
+    hardware_items?: { name: string; amount: number }[];
     fees?: { transport?: number; discount?: number; advance?: number };
     draftId?: string;
   };
@@ -655,9 +660,11 @@ export const InvoiceReceipt = ({
       const subtotal =
         Number(fees.subtotal || 0) || lines.reduce((acc, l) => acc + l.lineTotal, 0);
       const transport = Number(fees.transport ?? fees.transportFee ?? 0);
+      const hardware = hardwareAmounts(draftData);
+      const hardwareSum = hardware.reduce((sum, n) => sum + n, 0);
       const discount = Number(fees.discount ?? fees.discountAmount ?? 0);
       const advance = Number(fees.advance ?? fees.totalPaid ?? 0);
-      const grandTotal = Number(fees.grandTotal ?? Math.max(0, subtotal + draftItems + transport - discount));
+      const grandTotal = Number(fees.grandTotal ?? rentalBillTotal(subtotal + draftItems, { transport, discount }, hardwareSum));
       const balanceDue = Number(fees.balanceDue ?? Math.max(0, grandTotal - advance));
       const draftKind: "rental" | "sale" | "mixed" = draftSold.length === 0 ? "rental" : lines.length === 0 ? "sale" : "mixed";
       const draftSoldTotals =
@@ -670,6 +677,7 @@ export const InvoiceReceipt = ({
               transport,
               discount,
               returned: 0,
+              hardware: hardwareSum,
               lateFees: 0,
               total: grandTotal,
               paid: advance,
@@ -735,6 +743,7 @@ export const InvoiceReceipt = ({
         kind: draftKind,
         sold: draftSold,
         soldTotals: draftSoldTotals,
+        hardware,
         issuedBy: null as string | null,
         changeDue: 0,
       };
@@ -833,10 +842,12 @@ export const InvoiceReceipt = ({
     const discount = Number(
       invoice.discount_amount ?? invoice.fees?.discountAmount ?? invoice.fees?.discount ?? 0
     );
+    const hardware = hardwareAmounts(invoice);
+    const hardwareSum = hardware.reduce((sum, n) => sum + n, 0);
     const grandTotal =
       Number(invoice.total_amount ?? invoice.fees?.grandTotal ?? 0) ||
-      Math.max(0, subtotal + transport - discount);
-    const lateFees = soldTotals ? soldTotals.lateFees : Math.max(0, grandTotal - (subtotal + transport - discount));
+      rentalBillTotal(subtotal, { transport, discount }, hardwareSum);
+    const lateFees = soldTotals ? soldTotals.lateFees : Math.max(0, Math.round((grandTotal - hardwareSum - (subtotal + transport - discount)) * 100) / 100);
 
     const paidFromPayments = rawPayments.reduce(
       (sum: number, p: any) => sum + Number(p.payment_amount ?? p.amount ?? 0),
@@ -933,6 +944,7 @@ export const InvoiceReceipt = ({
       kind,
       sold,
       soldTotals,
+      hardware,
       issuedBy: (invoice.issued_by?.name || invoice.issued_by_name || null) as string | null,
       changeDue: soldTotals?.changeDue ?? 0,
     };
@@ -1082,6 +1094,7 @@ export const InvoiceReceipt = ({
           soldHeading={soldHeading}
           showSoldList={showSoldList}
           partsCtx={partsCtx}
+          lng={activeLang}
           t={t}
           normalized={normalized}
           company={{ name: companyName, address: companyAddress, contactLine }}
@@ -1353,6 +1366,12 @@ export const InvoiceReceipt = ({
         </div>
       )}
 
+      {normalized.hardware.length > 0 && (
+        <div style={{ fontSize: fontSizeBase }}>
+          <HardwareReceiptBlock amounts={normalized.hardware} lng={activeLang} fmt={partsCtx.fmt} />
+        </div>
+      )}
+
       {/* Equipment Metrics Count */}
       {normalized.lines.length > 0 && (
       <div
@@ -1404,6 +1423,13 @@ export const InvoiceReceipt = ({
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span>{t.lateFees}</span>
             <span style={{ fontWeight: 600 }}>+{fmtMoney(normalized.lateFees, currencyCode)}</span>
+          </div>
+        )}
+
+        {normalized.hardware.length > 0 && (
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span>{t.hardware}</span>
+            <span style={{ fontWeight: 600 }}>+{fmtMoney(normalized.hardware.reduce((sum, n) => sum + n, 0), currencyCode)}</span>
           </div>
         )}
 
@@ -1622,6 +1648,7 @@ interface MinimalLine {
 }
 
 interface MinimalReceiptBodyProps {
+  lng: ReceiptLanguage;
   t: ReceiptLabels;
   normalized: {
     docType: "ESTIMATE" | "DISPATCH" | "COMPLETED";
@@ -1642,6 +1669,7 @@ interface MinimalReceiptBodyProps {
     kind: "rental" | "sale" | "mixed";
     sold: SoldReceiptLine[];
     soldTotals: import("@/features/retail/receipts/receiptModel").SoldBillTotals | null;
+    hardware: number[];
   };
   soldHeading: string;
   showSoldList: boolean;
@@ -1663,6 +1691,7 @@ interface MinimalReceiptBodyProps {
 }
 
 function MinimalReceiptBody({
+  lng,
   soldHeading,
   showSoldList,
   partsCtx,
@@ -1702,7 +1731,7 @@ function MinimalReceiptBody({
     n.docType === "ESTIMATE" ? t.mBillEstimate : n.kind === "sale" ? t.sSaleBill : n.docType === "COMPLETED" ? t.mBillCompleted : t.mBillDispatch;
   const hasSold = n.kind !== "rental";
   const saleOnly = n.kind === "sale";
-  const hasExtras = n.transport > 0 || n.discount > 0 || n.lateFees > 0;
+  const hasExtras = n.transport > 0 || n.discount > 0 || n.lateFees > 0 || n.hardware.length > 0;
   const nicKnown = n.customer.nic && n.customer.nic !== t.notOnFile;
   const phoneKnown = n.customer.phone && n.customer.phone !== "N/A";
 
@@ -1784,6 +1813,13 @@ function MinimalReceiptBody({
         </>
       )}
 
+      {n.hardware.length > 0 && (
+        <>
+          {rule}
+          <HardwareReceiptBlock amounts={n.hardware} lng={lng} fmt={partsCtx.fmt} />
+        </>
+      )}
+
       {rule}
 
       {/* Money */}
@@ -1792,6 +1828,7 @@ function MinimalReceiptBody({
       {n.transport > 0 && row(t.mTransport, `+${fmtMoney(n.transport, currency)}`)}
       {n.discount > 0 && row(t.mDiscount, `-${fmtMoney(n.discount, currency)}`)}
       {n.lateFees > 0 && row(t.mLateFees, `+${fmtMoney(n.lateFees, currency)}`)}
+      {n.hardware.length > 0 && row(t.hardware, `+${fmtMoney(n.hardware.reduce((sum, a) => sum + a, 0), currency)}`)}
       <div style={{ marginTop: hasExtras ? "2px" : 0 }}>{row(t.mTotal, fmtMoney(n.grandTotal, currency), { strong: true, size: big })}</div>
       {n.payments.map((p, i) => (
         <div key={i} style={{ fontSize: small }}>

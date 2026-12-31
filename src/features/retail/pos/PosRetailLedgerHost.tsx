@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useStableCallback } from "@/hooks/useStableCallback";
 import { Box, Button, Tab, Tabs } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
@@ -38,6 +39,13 @@ interface Props {
   addMachineByCode?: (code: string) => Promise<boolean>;
 }
 
+/** One goods line; it is drawn again only when that line or the customer changes. */
+const SaleLine = memo(function SaleLine({ line, selectedCustomer }: { line: SaleCartLine; selectedCustomer: any | null }) {
+  const update = usePosCartStore((s) => s.updateSaleLine);
+  const remove = usePosCartStore((s) => s.removeSaleLine);
+  return <SaleCartLineRow line={line} selectedCustomer={selectedCustomer} onUpdate={(patch) => update(line.cart_id, patch)} onRemove={() => remove(line.cart_id)} />;
+});
+
 function CartGroupHeader({ icon, label, count, total, testId }: { icon: IconName; label: string; count: number; total: number; testId: string }) {
   return (
     <Box data-testid={testId} sx={{ display: "flex", alignItems: "center", gap: "8px", px: "4px", fontSize: 14, fontWeight: 800, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
@@ -72,8 +80,6 @@ export function PosRetailLedgerHost({
   const selectedCustomer = usePosCartStore((s) => s.selectedCustomer);
   const lines = usePosCartStore((s) => s.lines);
   const addSaleLine = usePosCartStore((s) => s.addSaleLine);
-  const updateSaleLine = usePosCartStore((s) => s.updateSaleLine);
-  const removeSaleLine = usePosCartStore((s) => s.removeSaleLine);
   const applyCustomerPriceLevel = usePosCartStore((s) => s.applyCustomerPriceLevel);
 
   const saleLines = useMemo(() => selectSaleLines(lines), [lines]);
@@ -194,27 +200,25 @@ export function PosRetailLedgerHost({
     return map;
   }, [saleLines]);
 
+  const addOne = useStableCallback((p: CatalogProduct) => handleAddProduct(p, 1));
+  const addMany = useStableCallback((p: CatalogProduct, qty: number) => handleAddProduct(p, qty));
+  const addUnlisted = useStableCallback((prefill: string) => openUnlisted(prefill, null));
+
   const sellSection = (
     <SellCatalogGrid
       searchQuery={inputValue}
       priceLevel={priceLevel}
       warehouseId={warehouseId}
       cartQtyByProductId={cartQtyByProductId}
-      onAddProduct={(p) => handleAddProduct(p, 1)}
-      onAddUnlisted={(prefill) => openUnlisted(prefill, null)}
+      onAddProduct={addOne}
+      onAddUnlisted={addUnlisted}
     />
   );
 
   const hold = useHoldUnderFinger(lines);
 
   const goods = saleLines.map((line) => (
-    <SaleCartLineRow
-      key={line.cart_id}
-      line={line}
-      selectedCustomer={selectedCustomer}
-      onUpdate={(patch) => updateSaleLine(line.cart_id, patch)}
-      onRemove={() => removeSaleLine(line.cart_id)}
-    />
+    <SaleLine key={line.cart_id} line={line} selectedCustomer={selectedCustomer} />
   ));
   const mixed = saleLines.length > 0 && rentalCount > 0;
   const smallButton = { minHeight: 44, borderRadius: "10px", fontWeight: 800, fontSize: 14, textTransform: "none" } as const;
@@ -283,7 +287,7 @@ export function PosRetailLedgerHost({
             renderRentalCatalog()
           ) : (
             <>
-              <PosQuickPad priceLevel={priceLevel} warehouseId={warehouseId} onAdd={(p, q) => handleAddProduct(p, q)} />
+              <PosQuickPad priceLevel={priceLevel} warehouseId={warehouseId} onAdd={addMany} />
               {sellSection}
             </>
           )}

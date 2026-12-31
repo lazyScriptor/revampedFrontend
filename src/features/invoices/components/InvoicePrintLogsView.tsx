@@ -1,4 +1,5 @@
 // features/invoices/components/InvoicePrintLogsView.tsx
+import { hardwareOf, hardwareTotal } from "../lib/hardware";
 import React, { useState } from "react";
 import {
   Box,
@@ -793,6 +794,12 @@ export function InvoicePrintLogsView() {
                       <span style={{ color: isDark ? "#94a3b8" : "#64748b" }}>{t("invoices.InvoicePrintLogsView.subtotal")}</span>
                       <span style={{ fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: "tabular-nums", color: isDark ? "#f8fafc" : "#0f172a" }}>{formatCurrency(selectedLog.subtotal)}</span>
                     </Box>
+                    {hardwareTotal(hardwareOf(selectedLog.bill_snapshot)) > 0 && (
+                      <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: isDark ? "#94a3b8" : "#64748b" }}>{t("invoices.hardware.short")}</span>
+                        <span style={{ fontVariantNumeric: "tabular-nums", color: isDark ? "#f8fafc" : "#0f172a" }}>+{formatCurrency(hardwareTotal(hardwareOf(selectedLog.bill_snapshot)))}</span>
+                      </Box>
+                    )}
                     {Number(selectedLog.transport_fee) > 0 && (
                       <Box sx={{ display: "flex", justifyContent: "space-between" }}>
                         <span style={{ color: isDark ? "#94a3b8" : "#64748b" }}>{t("invoices.InvoicePrintLogsView.transport")}</span>

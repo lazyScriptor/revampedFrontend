@@ -42,6 +42,7 @@ export function Money({ invoice }: { invoice: any }) {
       <Box data-testid="bill-money" sx={{ borderRadius: "14px", bgcolor: "surface.muted", px: "14px", py: "12px", fontVariantNumeric: "tabular-nums", display: "flex", flexDirection: "column", gap: "2px" }}>
         {rent > 0 && <Row testId="totals-rent" label={t("invoices.billWindow.rent")} value={rs(rent)} />}
         {goods > 0 && <Row testId="totals-items" label={t("invoices.billWindow.goods")} value={rs(goods)} />}
+        {totals.hardware > 0 && <Row testId="totals-hardware" label={t("invoices.hardware.short")} value={rs(totals.hardware)} />}
         {totals.lateFees > 0 && <Row testId="totals-late" colour={RED} label={t("invoices.billWindow.lateFee")} value={rs(totals.lateFees)} />}
         {totals.transport > 0 && <Row testId="totals-transport" label={t("invoices.billWindow.transport")} value={rs(totals.transport)} />}
         {totals.discount > 0 && <Row testId="totals-discount" label={t("invoices.billWindow.discount")} value={`−${rs(totals.discount)}`} />}

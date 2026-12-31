@@ -120,6 +120,40 @@ describe("new bill: what is sent", () => {
   });
 });
 
+describe("new bill: hardware", () => {
+  it("adds it to the total and sends the names and amounts", async () => {
+    renderRoute();
+    act(() => store().setSelectedCustomer(nimal));
+    addDrill();
+    const before = Number(screen.getByTestId("checkout-total").textContent!.replace(/\D/g, ""));
+    fireEvent.click(screen.getByTestId("hardware-bar"));
+    const d = within(await screen.findByRole("dialog"));
+    fireEvent.change(d.getByRole("textbox", { name: "Item name" }), { target: { value: "Cutting disc" } });
+    fireEvent.change(d.getByRole("textbox", { name: "Amount" }), { target: { value: "700" } });
+    fireEvent.click(d.getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByTestId("checkout-hardware")).toHaveTextContent("+700");
+    expect(Number(screen.getByTestId("checkout-total").textContent!.replace(/\D/g, ""))).toBe(before + 700);
+    fireEvent.click(give());
+    const confirm = within(await screen.findByRole("dialog"));
+    expect(confirm.getByTestId("confirm-hardware")).toHaveTextContent("Cutting discItem 1700");
+    fireEvent.click(confirm.getByRole("button", { name: "Give" }));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1]).toMatchObject({ hardware_items: [{ name: "Cutting disc", amount: 700 }], items: [{ equipment_id: 3 }] });
+    await waitFor(() => expect(store().hardware).toEqual([]));
+  });
+
+  it("hardware alone still asks for a machine", () => {
+    renderRoute();
+    act(() => {
+      store().setSelectedCustomer(nimal);
+      store().addHardware({ name: "Rope", amount: 50 });
+    });
+    expect(give()).toHaveAttribute("aria-disabled", "true");
+    expect(give()).toHaveTextContent("What?");
+  });
+});
+
 describe("new bill: why Give is grey", () => {
   const press = () => {
     expect(give()).toHaveAttribute("aria-disabled", "true");

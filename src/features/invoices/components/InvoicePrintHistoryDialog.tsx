@@ -1,3 +1,4 @@
+import { hardwareOf, hardwareTotal } from "../lib/hardware";
 import { onPaper } from "@/features/season/LookArea";
 import { useState } from "react";
 import {
@@ -411,6 +412,11 @@ export const InvoicePrintHistoryDialog = onPaper(function InvoicePrintHistoryDia
                   <Typography variant="body2">
                     {t("invoices.InvoicePrintHistoryDialog.subtotalRs", { subtotal: Number(selectedSnapshot.subtotal).toLocaleString() })}
                   </Typography>
+                  {hardwareTotal(hardwareOf(selectedSnapshot.bill_snapshot)) > 0 && (
+                    <Typography variant="body2">
+                      {t("invoices.hardware.short")}: Rs. {hardwareTotal(hardwareOf(selectedSnapshot.bill_snapshot)).toLocaleString()}
+                    </Typography>
+                  )}
                   {Number(selectedSnapshot.transport_fee) > 0 && (
                     <Typography variant="body2">
                       {t("invoices.InvoicePrintHistoryDialog.transportRs", { transport_fee: Number(selectedSnapshot.transport_fee).toLocaleString() })}

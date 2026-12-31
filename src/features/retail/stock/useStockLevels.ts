@@ -12,6 +12,29 @@ import { EMPTY_LEVELS, levelKey, mergeStockLevels, statusForProduct } from "./le
 export const STOCK_LEVELS_KEY = ["retail", "stock", "levels"] as const;
 export const STOCK_SUMMARY_KEY = ["retail", "stock", "summary"] as const;
 
+interface Lookups {
+  byKey: Map<string, StockLevel>;
+  byProduct: Map<number, StockLevel[]>;
+}
+
+/** The lookups for one copy of the levels, made once and shared by every line and tile that asks. */
+const lookups = new WeakMap<StockLevel[], Lookups>();
+function lookupsFor(levels: StockLevel[]): Lookups {
+  const made = lookups.get(levels);
+  if (made) return made;
+  const byKey = new Map<string, StockLevel>();
+  const byProduct = new Map<number, StockLevel[]>();
+  for (const l of levels) {
+    byKey.set(levelKey(l.product_id, l.warehouse_id), l);
+    const list = byProduct.get(l.product_id);
+    if (list) list.push(l);
+    else byProduct.set(l.product_id, [l]);
+  }
+  const next = { byKey, byProduct };
+  lookups.set(levels, next);
+  return next;
+}
+
 export interface StockLevelsState {
   levels: StockLevel[];
   warehouseId: number | null;
@@ -63,21 +86,7 @@ export function useStockLevels(warehouseIdOverride?: number | null): StockLevels
     return levels[0]?.warehouse_id ?? null;
   }, [warehouseIdOverride, settings.defaultWarehouseId, warehouses, levels]);
 
-  const byKey = useMemo(() => {
-    const m = new Map<string, StockLevel>();
-    for (const l of levels) m.set(levelKey(l.product_id, l.warehouse_id), l);
-    return m;
-  }, [levels]);
-
-  const byProduct = useMemo(() => {
-    const m = new Map<number, StockLevel[]>();
-    for (const l of levels) {
-      const list = m.get(l.product_id);
-      if (list) list.push(l);
-      else m.set(l.product_id, [l]);
-    }
-    return m;
-  }, [levels]);
+  const { byKey, byProduct } = lookupsFor(levels);
 
   const levelFor = useCallback(
     (productId: number, whId?: number | null): StockLevel | undefined => {

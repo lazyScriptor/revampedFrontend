@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { periodCharge } from "../lib/lineCost";
 import { Box } from "@mui/material";
 import { api } from "@/lib/api";
@@ -11,7 +11,9 @@ import i18n from "@/i18n";
 import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { PosRetailLedgerHost } from "@/features/retail/pos/PosRetailLedgerHost";
 import { usePosCartStore } from "../store/posCartStore";
+import { HardwareBar } from "./newBill/Hardware";
 import { RentalLine } from "./newBill/RentalLine";
+import { useStableCallback } from "@/hooks/useStableCallback";
 import { useHoldUnderFinger } from "./newBill/useHoldUnderFinger";
 
 // ─── CartItem and calculateLineMath ───────────────────────────────────────────
@@ -195,6 +197,8 @@ function useRentalLedgerController({
     setCartItems((prev) => [...prev, newItem]);
   };
 
+  const addFromTile = useStableCallback(handleAddEquipment);
+
   // Enter (or a barcode scanner's trailing Enter) adds the match when it is unambiguous.
   const handleSearchSubmit = () => {
     const custom = onCustomEnter?.();
@@ -306,7 +310,7 @@ function useRentalLedgerController({
       onInStockChange={setInStockOnly}
       searching={inputValue.trim().length > 0}
       cartQtyById={cartQtyById}
-      onAdd={handleAddEquipment}
+      onAdd={addFromTile}
       onClearFilters={clearCatalogFilters}
     />
   );
@@ -399,7 +403,14 @@ function RetailAwarePosLedgerPanel({ cartItems, setCartItems, showToast }: PosLe
   );
 }
 
-export function PosLedgerPanel(props: PosLedgerPanelProps) {
+export const PosLedgerPanel = memo(function PosLedgerPanel(props: PosLedgerPanelProps) {
   const retailEnabled = useRetailEnabled();
-  return retailEnabled ? <RetailAwarePosLedgerPanel {...props} /> : <RentalOnlyPosLedgerPanel {...props} />;
-}
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
+      <Box sx={{ flex: 1, minHeight: 0 }}>
+        {retailEnabled ? <RetailAwarePosLedgerPanel {...props} /> : <RentalOnlyPosLedgerPanel {...props} />}
+      </Box>
+      <HardwareBar />
+    </Box>
+  );
+});

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -35,7 +35,7 @@ interface Props {
 
 const LONG_PRESS_MS = 450;
 
-export function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
+export const PosQuickPad = memo(function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
   const { t } = useTranslation();
   const { catalog, index } = useRetailCatalog();
   const { settings } = useRetailSettings();
@@ -359,4 +359,4 @@ export function PosQuickPad({ priceLevel, warehouseId, onAdd }: Props) {
       </Dialog>
     </>
   );
-}
+});

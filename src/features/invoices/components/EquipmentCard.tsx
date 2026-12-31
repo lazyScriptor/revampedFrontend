@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Box, ButtonBase } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { MachinePicture } from "@/components/ui/pictures";
@@ -12,7 +13,7 @@ interface EquipmentCardProps {
 }
 
 /** One machine as a picture tile; a tap adds one. */
-export function EquipmentCard({ item, inCartQty, onAdd }: EquipmentCardProps) {
+export const EquipmentCard = memo(function EquipmentCard({ item, inCartQty, onAdd }: EquipmentCardProps) {
   const { t } = useTranslation();
   const available = Number(item.available_qty) || 0;
   const out = available <= 0;
@@ -95,4 +96,4 @@ export function EquipmentCard({ item, inCartQty, onAdd }: EquipmentCardProps) {
       )}
     </Box>
   );
-}
+});

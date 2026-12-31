@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { Box, ButtonBase, Snackbar, Alert, IconButton, Typography, useMediaQuery } from "@mui/material";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -44,6 +44,7 @@ import {
 } from "@/features/retail/api/pos.api";
 import { buildMixedInvoicePayload, buildSaleInvoicePayload, round2 } from "@/features/retail/pos/posPricing";
 import { useBillDiscountGate } from "@/features/retail/pos/useBillDiscountGate";
+import { hardwareTotal, rentalBillTotal, type HardwareItem } from "@/features/invoices/lib/hardware";
 import { mixedCartTotals } from "@/features/invoices/lib/mixedBill";
 import type { SaleSubmitParams } from "@/features/retail/pos/SaleCheckoutSection";
 import { PriceChangedDialog } from "@/features/retail/pos/PriceChangedDialog";
@@ -51,8 +52,13 @@ import { LockWhileLoading } from "@/features/invoices/components/LockWhileLoadin
 import { OwnerCodeDialog, type RiskApproval } from "@/features/customers/risk/OwnerCodeDialog";
 import { newBillRiskQuery, useRiskSettings, type NewBillRisk } from "@/features/customers/risk/risk.api";
 
+/** The hardware typed on the bill, as the server and the print copy take it. */
+const hardwareBody = (items: HardwareItem[]) =>
+  items.length > 0 ? { hardware_items: items.map(({ name, amount }) => ({ name, amount })), hardware_total: hardwareTotal(items) } : {};
+
 export default function InvoicesRoute() {
   const { t } = useTranslation();
+  const hardware = usePosCartStore((s) => s.hardware);
   // Three columns from 960px; below that one column at a time.
   const isMobile = useMediaQuery("(max-width:959.95px)");
   const navigate = useNavigate();
@@ -203,9 +209,9 @@ export default function InvoicesRoute() {
   };
 
   // ── Helpers ───────────────────────────────────────────────────────────────────
-  const showToast = (message: string, severity: "error" | "success" | "warning" = "error") => {
+  const showToast = useCallback((message: string, severity: "error" | "success" | "warning" = "error") => {
     setToast({ open: true, message, severity });
-  };
+  }, []);
 
   // The lines of a bill as the receipt wants them, before the server's own copy comes back.
   const rentalLinesForReceipt = (items: typeof cartItems) =>
@@ -237,6 +243,7 @@ export default function InvoicesRoute() {
         customer_id: selectedCustomer.customer_id,
         borrowed_on_behalf_of_customer_id: onBehalfOfCustomer?.customer_id ?? null,
         items: cartItems,
+        ...hardwareBody(hardware),
         fees: fees,
         held_document_type: heldDocumentType,
         ...(fees.discount > 0 && fees.discount_reason ? { discount_reason: fees.discount_reason } : {}),
@@ -249,6 +256,7 @@ export default function InvoicesRoute() {
       // Hydrate with full details for printing
       const hydratedInvoice = {
         ...backendInv,
+        ...hardwareBody(hardware),
         invoice_id: backendInv.invoice_id || Math.floor(1000 + Math.random() * 9000),
         issued_date: backendInv.issued_date || billDateIso || backendInv.createdAt || new Date().toISOString(),
         total_amount: grandTotal,
@@ -298,8 +306,8 @@ export default function InvoicesRoute() {
   const isMixedCart = retailEnabled && cartItems.length > 0 && saleLines.length > 0;
   const activeItemCount = cartItems.length + saleLines.length;
   const grandTotal = isMixedCart
-    ? mixedCartTotals(subTotal, saleSubTotal, fees).total
-    : Math.max(0, subTotal + fees.transport - fees.discount);
+    ? mixedCartTotals(subTotal, saleSubTotal, fees, hardwareTotal(hardware)).total
+    : rentalBillTotal(subTotal, fees, hardwareTotal(hardware));
   const balanceDue = Math.max(0, grandTotal - fees.advance);
   // The limit is measured on rent + goods, as the server does (transport is not discountable stock).
   const discountGate = useBillDiscountGate(Number(fees.discount) || 0, subTotal + saleSubTotal);
@@ -346,7 +354,7 @@ export default function InvoicesRoute() {
 
     const rentSub = selectRentalSubtotal(st.lines);
     const itemsSub = selectSaleSubtotal(st.lines);
-    const totals = mixedCartTotals(rentSub, itemsSub, st.fees);
+    const totals = mixedCartTotals(rentSub, itemsSub, st.fees, hardwareTotal(st.hardware));
     const method = st.fees.advance_payment_method || "Cash";
     const issuedIso = st.billDate ? new Date(st.billDate).toISOString() : null;
 
@@ -365,10 +373,11 @@ export default function InvoicesRoute() {
         billDiscountApprovalToken: st.billDiscountApprovalToken,
         heldDocumentType: st.heldDocumentType,
       });
-      const serverInv = await postSaleInvoice({ ...payload, ...riskBody() }, st.idempotencyKey);
+      const serverInv = await postSaleInvoice({ ...payload, ...hardwareBody(st.hardware), ...riskBody() }, st.idempotencyKey);
 
       const hydratedInvoice = {
         ...serverInv,
+        ...hardwareBody(st.hardware),
         invoice_id: serverInv?.invoice_id || Math.floor(1000 + Math.random() * 9000),
         bill_kind: "mixed",
         issued_date: serverInv?.issued_date || issuedIso || serverInv?.createdAt || new Date().toISOString(),
@@ -584,7 +593,7 @@ export default function InvoicesRoute() {
     </Box>
   );
 
-  const orderCount = cartItems.reduce((n, l) => n + l.borrow_quantity, 0) + saleLines.length;
+  const orderCount = cartItems.reduce((n, l) => n + l.borrow_quantity, 0) + saleLines.length + hardware.length;
   const showOrder = () => {
     const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     paneRefs.current[1]?.querySelector("[data-ledger-scroll]")?.scrollTo?.({ top: 0, behavior: smooth ? "smooth" : "auto" });
@@ -629,7 +638,7 @@ export default function InvoicesRoute() {
         state={dispatching && step === 1 ? "now" : "idle"}
         right={
           dispatching ? (
-            activeItemCount > 0 && (
+            orderCount > 0 && (
               <>
                 <ButtonBase
                   aria-label={`${t("invoices.newBill.showOrder")}: ${orderCount}`}
@@ -684,6 +693,7 @@ export default function InvoicesRoute() {
               onBehalfOfCustomer,
               items: cartItems,
               saleLines: retailEnabled ? saleLines : [],
+              ...hardwareBody(hardware),
               fees,
             },
           })
@@ -777,6 +787,7 @@ export default function InvoicesRoute() {
         onBehalfOf={onBehalfOfCustomer}
         rentals={cartItems}
         sales={isMixedCart ? saleLines : []}
+        hardware={hardware}
         fees={fees}
         total={grandTotal}
         balance={balanceDue}

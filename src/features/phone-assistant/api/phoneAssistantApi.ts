@@ -268,6 +268,7 @@ export interface DeviceInvoiceSummary {
   balance_due: number | null;
   rent_amount?: number | null;
   items_amount?: number | null;
+  hardware_amount?: number | null;
   transport_fee?: number | null;
   discount_amount?: number | null;
   discount_reason_key?: string | null;

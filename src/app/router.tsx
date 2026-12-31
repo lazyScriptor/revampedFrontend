@@ -343,7 +343,7 @@ const workforceRoute = createRoute({
 });
 
 // Accounting & Reports
-const ACCOUNTING_TABS = ["overview", "invoices", "payments", "expenses", "receivables", "journal"] as const;
+const ACCOUNTING_TABS = ["overview", "invoices", "payments", "hardware", "expenses", "receivables", "journal"] as const;
 const REPORT_CATEGORIES = ["customers", "equipment", "invoices", "financials"] as const;
 
 const accountingRoute = createRoute({

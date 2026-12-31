@@ -79,6 +79,7 @@ export function SoldTotalsBlock({ totals, c }: { totals: SoldBillTotals; c: Part
       {totals.discount > 0 && <Row label={t.mDiscount} value={`-${fmt(totals.discount)}`} bold={bold} />}
       {totals.returned > 0 && <Row label={t.sReturned} value={`-${fmt(totals.returned)}`} bold={bold} />}
       {totals.lateFees > 0 && <Row label={t.mLateFees} value={`+${fmt(totals.lateFees)}`} bold={bold} />}
+      {totals.hardware > 0 && <Row label={t.hardware} value={`+${fmt(totals.hardware)}`} bold={bold} />}
       <div style={{ marginTop: "2px" }}>
         <Row label={t.mTotal} value={fmt(totals.total)} strong size={big} bold={bold} />
       </div>

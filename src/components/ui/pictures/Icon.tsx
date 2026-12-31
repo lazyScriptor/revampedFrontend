@@ -50,6 +50,7 @@ const ICONS = {
   sign: line(<path d="M4 16.5 14.5 6l3.5 3.5L7.5 20H4zM12.5 8l3.5 3.5M12 20.5c2-2.5 3.5-2.5 4.5-1s2 1 3.5 0" />),
   barcode: fill(<path d="M2 5h2v14H2zM6 5h1v14H6zM9 5h3v14H9zM14 5h1v14h-1zM17 5h2v14h-2zM21 5h1v14h-1z" />),
   letters: line(<path d="M2.5 19 8 5l5.5 14M4.5 14h7M21.5 19v-7M21.5 15.5a3 3.5 0 1 1-6 0 3 3.5 0 1 1 6 0" />),
+  nut: line(<><path d="M7.5 3.5h9L21.5 12l-5 8.5h-9L2.5 12z" /><circle cx="12" cy="12" r="3.8" /></>),
   bolt: fill(<path d="M13 2 4 14h6l-1 8 9-12h-6z" />),
 };
 

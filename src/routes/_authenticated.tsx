@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Icon } from "@/components/ui/pictures";
 import GppMaybeOutlinedIcon from "@mui/icons-material/GppMaybeOutlined";
 import PhoneInTalkOutlinedIcon from "@mui/icons-material/PhoneInTalkOutlined";
 import GridOnIcon from "@mui/icons-material/GridOn";
@@ -170,6 +171,7 @@ const NAV_FEATURES: Record<string, string | readonly string[]> = {
   "Accounting/Overview": "accounting.overview",
   "Accounting/Invoices": "accounting.invoices",
   "Accounting/Payments": "accounting.payments",
+  "Accounting/Hardware": "accounting.payments",
   "Accounting/Expenses": "accounting.expenses",
   "Accounting/Receivables": "accounting.receivables",
   "Accounting/Journal": "accounting.journal",
@@ -374,6 +376,7 @@ function AuthenticatedLayout() {
         { text: "Overview", label: t("nav.overview"), path: "/accounting", search: { tab: "overview" }, icon: <DashboardCustomizeIcon fontSize="small" /> },
         { text: "Invoices", label: t("nav.invoices"), path: "/accounting", search: { tab: "invoices" }, icon: <ReceiptIcon fontSize="small" /> },
         { text: "Payments", label: t("nav.payments"), path: "/accounting", search: { tab: "payments" }, icon: <PaidIcon fontSize="small" /> },
+        { text: "Hardware", label: t("nav.hardware"), path: "/accounting", search: { tab: "hardware" }, icon: <Icon name="nut" size={20} /> },
         { text: "Expenses", label: t("nav.expenses"), path: "/accounting", search: { tab: "expenses" }, icon: <MoneyOffIcon fontSize="small" /> },
         { text: "Receivables", label: t("nav.receivables"), path: "/accounting", search: { tab: "receivables" }, icon: <AccountBalanceWalletIcon fontSize="small" /> },
         { text: "Journal", label: t("nav.journal"), path: "/accounting", search: { tab: "journal" }, icon: <MenuBookIcon fontSize="small" /> },

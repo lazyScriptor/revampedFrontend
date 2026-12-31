@@ -7,6 +7,7 @@
  * Late fees (days past a set due date) are the only thing between the two besides transport and
  * discount. `billed_total_amount` / `billed_sub_total` are the parts already billed.
  */
+import { hardwareAmounts } from "./hardware";
 import { normalizeSaleLines } from "@/features/retail/api/pos.api";
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -26,6 +27,8 @@ export interface InvoiceTotals {
   items: number;
   /** R5: value of sold items taken back so far (the totals above are already reduced by it). */
   returned: number;
+  /** Hardware items typed on the bill. */
+  hardware: number;
 }
 
 export function invoiceTotals(inv: any): InvoiceTotals {
@@ -35,6 +38,7 @@ export function invoiceTotals(inv: any): InvoiceTotals {
   const discount = Number(inv?.discount_amount) || 0;
   const total = Number(inv?.total_amount) || 0;
   const returned = Math.max(0, Number(inv?.returned_total) || 0);
+  const hardware = round(hardwareAmounts(inv).reduce((sum, n) => sum + n, 0));
   const kind = inv?.bill_kind;
   const mixed = kind === "mixed";
   const saleOnly = kind === "sale" || (!mixed && rawSub === 0 && saleTotal > 0);
@@ -54,13 +58,14 @@ export function invoiceTotals(inv: any): InvoiceTotals {
     transport,
     discount,
     // returns lower the total; add them back so they never hide (or fake) late fees
-    lateFees: Math.max(0, round(total + returned - (subTotal + transport - discount))),
+    lateFees: Math.max(0, round(total + returned - hardware - (subTotal + transport - discount))),
     billed,
     total,
     mixed,
     rent: mixed ? Math.max(0, round(subTotal - itemsGross)) : subTotal,
     items: itemsGross,
     returned,
+    hardware,
   };
 }
 

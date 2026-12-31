@@ -180,7 +180,8 @@
         "customerTiers": "Customer Tiers",
         "billSettings": "Bill",
         "callToday": "Call today",
-        "billRules": "New bill rules"
+        "billRules": "New bill rules",
+        "hardware": "Hardware"
     },
     "dashboard": {
         "title": "Dashboard",
@@ -1870,6 +1871,17 @@
             "checkAgain": "Check again",
             "example": "Example",
             "preview": "Bill preview"
+        },
+        "hardware": {
+            "title": "Hardware items",
+            "short": "Hardware",
+            "item": "Item {{n}}",
+            "name": "Item name",
+            "amount": "Amount",
+            "onBill": "On this bill",
+            "none": "Nothing yet",
+            "nameStays": "Names stay in the shop. The customer's bill says Item 1, Item 2.",
+            "done": "Done"
         }
     },
     "orders": {
@@ -2193,6 +2205,17 @@
             "expenses": "Business costs. Every change is logged.",
             "receivables": "Customers who owe you money, grouped by how late they are.",
             "journal": "Payments, refunds and expenses in one date-ordered list."
+        },
+        "hardware": {
+            "title": "Hardware items",
+            "subtitle": "Money from hardware on bills. It is not in the rental numbers.",
+            "items": "Items",
+            "paid": "Paid",
+            "sold": "Sold",
+            "received": "Received",
+            "toCollect": "Still to collect",
+            "empty": "No hardware in these dates",
+            "dayNote": "Hardware items, not counted above: {{amount}}"
         }
     },
     "reports": {
@@ -4115,6 +4138,10 @@
             "shopSign": "Shop signature",
             "thanks": "Thank you!",
             "poweredBy": "Powered by GearGrid · www.geargrid.live"
+        },
+        "hardware": {
+            "title": "Hardware",
+            "item": "Item {{n}}"
         }
     },
     "toast": {

@@ -8,6 +8,7 @@ import { BillDateControl, toLocalInputValue } from "./BillDateControl";
 import { useRetailEnabled } from "@/features/retail/useRetailEnabled";
 import { selectSaleLines, selectSaleSubtotal, usePosCartStore } from "../store/posCartStore";
 import { SaleCheckoutSection, type SaleSubmitParams } from "@/features/retail/pos/SaleCheckoutSection";
+import { hardwareTotal, rentalBillTotal } from "../lib/hardware";
 import { mixedCartTotals, suggestedMixedPayment } from "../lib/mixedBill";
 import { isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
@@ -83,7 +84,9 @@ export function PosCheckoutPanel({
 
   const saleLines = useMemo(() => (retailEnabled ? selectSaleLines(allStoreLines) : []), [retailEnabled, allStoreLines]);
   const saleSubTotal = useMemo(() => (retailEnabled ? selectSaleSubtotal(allStoreLines) : 0), [retailEnabled, allStoreLines]);
-  const isSaleOnly = retailEnabled && cartItems.length === 0 && saleLines.length > 0;
+  const hardware = hardwareTotal(usePosCartStore((s) => s.hardware));
+  // Hardware goes on a bill with a machine: with only goods picked, the button asks for one.
+  const isSaleOnly = retailEnabled && cartItems.length === 0 && saleLines.length > 0 && hardware === 0;
 
   // Money math — unchanged from original implementation.
   const rentalSubTotal = useMemo(
@@ -98,8 +101,8 @@ export function PosCheckoutPanel({
   );
   const subTotal = isSaleOnly ? saleSubTotal : isMixed ? rentalSubTotal + saleSubTotal : rentalSubTotal;
   const grandTotal = isMixed
-    ? mixedCartTotals(rentalSubTotal, saleSubTotal, fees).total
-    : Math.max(0, subTotal + fees.transport - fees.discount);
+    ? mixedCartTotals(rentalSubTotal, saleSubTotal, fees, hardware).total
+    : rentalBillTotal(subTotal, fees, hardware);
   const balanceDue = Math.max(0, grandTotal - fees.advance);
 
   // The payment box starts at the goods total and follows it until the cashier types their own amount.
@@ -205,7 +208,7 @@ export function PosCheckoutPanel({
   const step = dispatchStep(selectedCustomer, cartItems.length + saleLines.length);
   const customerName = formatCustomerDisplayName(selectedCustomer);
   const wallet = Number(selectedCustomer?.deposit_balance) || 0;
-  const mixedOrFee = isMixed || fees.transport > 0 || fees.discount > 0;
+  const mixedOrFee = isMixed || fees.transport > 0 || fees.discount > 0 || hardware > 0;
 
   // ── Collapsed sidebar strip ──────────────────────────────────────────────────
   if (isCollapsed) {
@@ -278,6 +281,7 @@ export function PosCheckoutPanel({
               )}
               {fees.transport > 0 && <SumRow label={t("invoices.transport")} value={`+${money(fees.transport)}`} />}
               {fees.discount > 0 && <SumRow label={t("common.discount")} value={`−${money(fees.discount)}`} />}
+              {hardware > 0 && <SumRow testId="checkout-hardware" label={t("invoices.hardware.short")} value={`+${money(hardware)}`} />}
               <SumRow big testId="checkout-total" label={t("invoices.newBill.total")} value={money(grandTotal)} />
               {/* Always there once something is picked, so the notes below never move under a finger. */}
               {(cartItems.length > 0 || fees.advance > 0) && (

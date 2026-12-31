@@ -18,6 +18,7 @@ const FLAKES = [[6, 0, 7], [17, 3.4, 9], [29, 1.5, 6.5], [41, 5, 8], [53, 2.2, 7
 
 const MOTION = {
   "@keyframes xmasSnow": { from: { transform: "translateY(-10px)" }, to: { transform: "translateY(150px)" } },
+  // On or off, no fading: fading redraws the whole picture sixty times a second.
   "@keyframes xmasBulb": { "50%": { opacity: 0.35 } },
   "@keyframes xmasLegA": { "0%,100%": { transform: "rotate(20deg)" }, "50%": { transform: "rotate(-20deg)" } },
   "@keyframes xmasLegB": { "0%,100%": { transform: "rotate(-20deg)" }, "50%": { transform: "rotate(20deg)" } },
@@ -32,7 +33,7 @@ const MOTION = {
   "@keyframes xmasDrive": { "0%": { transform: "translateX(0)" }, "12%": { transform: "translateX(-2%)" }, "100%": { transform: "translateX(115%)" } },
   "@keyframes xmasSpin": { to: { transform: "rotate(360deg)" } },
   "@keyframes xmasArrive": { from: { opacity: 0 }, to: { opacity: 1 } },
-  "& .xmas-bulb": { animation: "xmasBulb 1.6s ease-in-out infinite" },
+  "& .xmas-bulb": { animation: "xmasBulb 1.6s steps(1, end) infinite" },
   "& .xmas-leg-a, & .xmas-leg-b": { transformBox: "fill-box", transformOrigin: "50% 0" },
   "& .xmas-walk": { animation: "xmasBob .26s ease-in-out infinite" },
   "& .xmas-walk .xmas-leg-a": { animation: "xmasLegA .4s linear infinite" },
