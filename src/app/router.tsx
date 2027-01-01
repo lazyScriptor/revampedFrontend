@@ -66,13 +66,14 @@ import { canOpenStock } from "@/features/retail/stockAccess";
 import { refreshPermissions } from "@/features/auth/lib/refreshPermissions";
 
 // --- 1. Helper Functions ---
-const requirePermission = async (permissionCode: string) => {
-  const user = useAuthStore.getState().user;
-  if (user?.permissions?.includes(permissionCode)) return;
+/** The page opens with any one of these rights. `inventory_permission` is the old right that opened everything. */
+const requirePermission = async (...codes: string[]) => {
+  const has = (held?: readonly string[] | null) => codes.some((c) => held?.includes(c));
+  if (has(useAuthStore.getState().user?.permissions)) return;
   // Permissions are saved at login; one added by a newer release is missing until they are
   // re-read. Check the server once before bouncing the user back to the dashboard.
   const fresh = await refreshPermissions();
-  if (!fresh?.includes(permissionCode)) {
+  if (!has(fresh)) {
     throw redirect({ to: "/dashboard" });
   }
 };
@@ -241,14 +242,14 @@ const breakRoute = createRoute({
 const equipmentRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/equipment",
-  beforeLoad: () => requirePermission("inventory_permission"),
+  beforeLoad: () => requirePermission("equipment:view", "inventory_permission"),
   component: () => <Equipment />,
 });
 
 const equipmentCategoryRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/equipment-category", // Note: Ensure this matches the path in your _authenticated.tsx sidebar ("/equipment-categories" vs "/equipment-category")
-  beforeLoad: () => requirePermission("inventory_permission"),
+  beforeLoad: () => requirePermission("category:view", "inventory_permission"),
   component: () => <Categories />,
 });
 
@@ -278,7 +279,7 @@ const invoicesRoute = createRoute({
       Number.isInteger(rawCustomer) && rawCustomer > 0 ? rawCustomer : undefined;
     return { mode, invoiceId, customer };
   },
-  beforeLoad: () => requirePermission("inventory_permission"),
+  beforeLoad: () => requirePermission("invoice:view", "inventory_permission"),
   component: () => <Invoices />,
 });
 
@@ -300,7 +301,7 @@ const dataArenaRoute = createRoute({
 const customersRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/customers",
-  beforeLoad: () => requirePermission("inventory_permission"),
+  beforeLoad: () => requirePermission("customer:view", "inventory_permission"),
   component: () => <CustomersRoute />,
 });
 

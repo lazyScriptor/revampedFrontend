@@ -37,4 +37,9 @@ describe("startPageOptionsFor", () => {
     expect(keys[0]).toBe("invoices");
     expect(keys).not.toContain("messages");
   });
+
+  it("a cashier, who doesn't have the old broad right, starts on Invoicing", () => {
+    expect(startPathFor({ permissions: ["invoice:view", "customer:view"] })).toBe("/invoices");
+    expect(startPathFor({ permissions: ["locker:count"] })).toBe("/dashboard");
+  });
 });

@@ -10,8 +10,8 @@ type StartPageOption = {
   key: string;
   path: string;
   labelKey: string;
-  /** Permission the page's route requires; none means every signed-in user can open it. */
-  permission?: string;
+  /** Permission the page's route requires (any one of a list); none means every signed-in user can open it. */
+  permission?: string | string[];
   /** Plan feature the page needs, for pages behind a feature gate. */
   feature?: string;
   /** Needs the shop's plan to say retail is on (off by default, so an unknown plan does not count). */
@@ -19,9 +19,9 @@ type StartPageOption = {
 };
 
 export const START_PAGE_OPTIONS: StartPageOption[] = [
-  { key: "invoices", path: "/invoices", labelKey: "nav.invoices", permission: "inventory_permission" },
-  { key: "customers", path: "/customers", labelKey: "nav.customers", permission: "inventory_permission" },
-  { key: "equipment", path: "/equipment", labelKey: "nav.equipment", permission: "inventory_permission" },
+  { key: "invoices", path: "/invoices", labelKey: "nav.invoices", permission: ["invoice:view", "inventory_permission"] },
+  { key: "customers", path: "/customers", labelKey: "nav.customers", permission: ["customer:view", "inventory_permission"] },
+  { key: "equipment", path: "/equipment", labelKey: "nav.equipment", permission: ["equipment:view", "inventory_permission"] },
   { key: "dashboard", path: "/dashboard", labelKey: "nav.dashboard" },
   { key: "rental-history", path: "/rental-history", labelKey: "nav.rentalHistory", permission: "inventory_permission" },
   { key: "accounting", path: "/accounting", labelKey: "nav.accounting", permission: "inventory_permission" },
@@ -40,7 +40,7 @@ export type StartPageUser = {
 
 /** True when this user's role and the shop's plan let them open the page. */
 export const canOpenStartPage = (user: StartPageUser, option: StartPageOption): boolean => {
-  if (option.permission && !(user?.permissions ?? []).includes(option.permission)) return false;
+  if (option.permission && ![option.permission].flat().some((p) => (user?.permissions ?? []).includes(p))) return false;
   if (option.feature && !planAllows(user?.plan ?? null, option.feature)) return false;
   if (option.retailOnly && user?.plan?.features?.retail !== true) return false;
   return true;
