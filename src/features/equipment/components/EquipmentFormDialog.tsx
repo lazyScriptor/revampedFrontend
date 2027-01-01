@@ -345,7 +345,7 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
           <Box sx={{ display: "flex", flexDirection: "column", gap: "22px" }}>
             {!several && (
               <Ask icon="barcode" name="number" title={t("machineForm.number")} problem={problem("number")}>
-                <TextField fullWidth value={v.number ?? ""} placeholder={next?.serial_number} onChange={(e) => change({ number: e.target.value || (editing ? "" : null) })} helperText={editing ? undefined : t("machineForm.numberAuto")} slotProps={{ htmlInput: { "aria-label": t("machineForm.number"), maxLength: 60, autoComplete: "off", style: { fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums" } } }} />
+                <TextField fullWidth value={v.number ?? ""} placeholder={next?.serial_number} onChange={(e) => change({ number: e.target.value || (editing ? "" : null) })} helperText={editing ? undefined : t("machineForm.numberAuto")} slotProps={{ htmlInput: { "aria-label": t("machineForm.number"), maxLength: 60, ...({ "data-no-sinhala": "true" } as object), autoComplete: "off", style: { fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums" } } }} />
               </Ask>
             )}
             <Ask icon="wallet" name="cost" title={t("machineForm.cost")}>
