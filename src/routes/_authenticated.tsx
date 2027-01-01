@@ -81,6 +81,7 @@ import { LockerOpeningPrompt } from "@/features/locker/components/LockerOpeningP
 import { PlanSync, useLockedScreens, useMenuPlanChecker } from "@/features/plan/usePlan";
 import { LockedMenu } from "@/features/locked/LockedMenu";
 import { AskButton } from "@/features/ask/AskButton";
+import { LearnButton } from "@/features/learn/LearnButton";
 import { PaymentNotice } from "@/features/plan/PaymentNotice";
 import { ForcePasswordChange } from "@/features/auth/ForcePasswordChange";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
@@ -775,11 +776,12 @@ function AuthenticatedLayout() {
             </Box>
           )}
           <Box sx={{ flexGrow: 1 }} />
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.5, sm: 1.5 } }}>
             <SupportBar />
             <LookSwitch />
             <SinhalaTypingToggle />
             <RetailTopBar />
+            <LearnButton />
             <AskButton />
             <NotificationBellSafe />
             <Typography
