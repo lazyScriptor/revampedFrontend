@@ -5,7 +5,7 @@ export type Lang = "si" | "en";
 /** Sinhala first, then English. `[[some.key]]` is swapped for the app's own button word in that language. */
 export type Txt = readonly [si: string, en: string];
 export type Pose = "happy" | "point" | "think" | "stop";
-export type GuideId = "new" | "bills" | "settle";
+export type GuideId = "new" | "bills" | "settle" | "start" | "cash" | "daily";
 
 export interface Step {
   text: Txt;
@@ -34,6 +34,8 @@ export interface Lesson {
   pose: Pose;
   feature?: FeatureKeys;
   blocks: Block[];
+  /** Left out for staff without this right. */
+  can?: string;
 }
 
 export interface Station {
@@ -44,6 +46,7 @@ export interface Station {
   lesson: string;
   colour: string;
   feature?: FeatureKeys;
+  can?: string;
 }
 
 export interface Guide {
@@ -55,4 +58,5 @@ export interface Guide {
   stations: Station[];
   lessons: Lesson[];
   feature?: FeatureKeys;
+  can?: string;
 }

@@ -7,18 +7,23 @@ import i18n from "@/i18n";
 import { TONE } from "@/app/tones";
 import { BigAction, Icon } from "@/components/ui/pictures";
 import { usePlanChecker } from "@/features/plan/usePlan";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { usePosCartStore } from "@/features/invoices/store/posCartStore";
 import { Draw } from "./Drawings";
 import { HelperPicture, HelperSays } from "./Helper";
 import { PictureLesson } from "./Picture";
 import { RoadMap } from "./RoadMap";
-import { GUIDES, stopOfBill } from "./guides";
+import { GROUPS, GUIDES, stopOfBill } from "./guides";
 import { say, UI, Words } from "./words";
-import { guideFor, useLearn } from "./useLearn";
-import type { Block, Guide, GuideId, Lang, Lesson } from "./types";
+import { guideFor, START_STOPS, useLearn } from "./useLearn";
+import type { Block, Guide, GuideId, Lang, Lesson, Txt } from "./types";
 
 const ROAD = "road";
-const GUIDE_TABS: Record<GuideId, string> = { new: "invoices.newBill.newBill", bills: "invoices.newBill.bills", settle: "invoices.newBill.settle" };
+const GUIDE_TABS: Record<GuideId, string | Txt> = { new: "invoices.newBill.newBill", bills: "invoices.newBill.bills", settle: "invoices.newBill.settle", start: ["පටන් ගමු", "Start"], cash: "nav.cashLocker", daily: ["දවසේ චෙක් එක", "Daily check"] };
+const tabWord = (id: GuideId, lang: Lang) => {
+  const word = GUIDE_TABS[id];
+  return typeof word === "string" ? i18n.getFixedT(lang)(word) : say(word, lang);
+};
 const num = { fontVariantNumeric: "tabular-nums" } as const;
 const ring = { "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" } } as const;
 
@@ -104,10 +109,11 @@ function BlockView({ block, lang, lesson, index }: { block: Block; lang: Lang; l
   }
 }
 
-/** What this shop's plan includes of a guide. */
+/** What this shop's plan, and this person's rights, include of a guide. */
 const useGuides = (): Guide[] => {
   const allowed = usePlanChecker();
-  const ok = (x: { feature?: Lesson["feature"] }) => !x.feature || allowed(x.feature);
+  const can = useAuthStore((s) => s.hasPermission);
+  const ok = (x: { feature?: Lesson["feature"]; can?: string }) => (!x.feature || allowed(x.feature)) && (!x.can || can(x.can));
   return GUIDES.filter(ok).map((g) => ({
     ...g,
     stations: g.stations.filter((s) => ok(s) && g.lessons.some((l) => l.id === s.lesson && ok(l))),
@@ -125,11 +131,13 @@ export default function LearnWindow() {
   const { path, mode } = useLocation({ select: (l) => ({ path: l.pathname, mode: (l.search as { mode?: string }).mode }) });
   const guides = useGuides();
   const screen = guideFor(path, mode);
-  const [chosen, setChosen] = useState<GuideId | null>(null);
+  const [chosen, setChosen] = useState<GuideId | "all" | null>(null);
   const [listOpen, setListOpen] = useState(false);
   // Going to another screen brings that screen's guide.
   useEffect(() => setChosen(null), [screen]);
   const guide = guides.find((g) => g.id === (chosen ?? screen)) ?? null;
+
+  const tabs = guides.filter((g) => guide && GROUPS.find((ids) => ids.includes(guide.id))?.includes(g.id));
 
   const pages = useMemo(() => (guide ? [ROAD, ...guide.lessons.map((l) => l.id)] : []), [guide]);
   const page = guide && at[guide.id] && pages.includes(at[guide.id]!) ? at[guide.id]! : ROAD;
@@ -146,7 +154,7 @@ export default function LearnWindow() {
 
   const customer = usePosCartStore((s) => s.selectedCustomer);
   const lines = usePosCartStore((s) => s.lines);
-  const stop = screen === "new" && guide?.id === "new" ? stopOfBill({ selectedCustomer: customer, lines: lines as any }, allowed("invoices.return_day")) : null;
+  const stop = screen === "new" && guide?.id === "new" ? stopOfBill({ selectedCustomer: customer, lines: lines as any }, allowed("invoices.return_day")) : screen === "start" && guide?.id === "start" ? START_STOPS[path.replace(/\/$/, "")] : null;
   const nowIndex = guide && stop ? guide.stations.findIndex((s) => s.lesson === stop) : -1;
 
   const close = () => setOpen(false);
@@ -188,16 +196,19 @@ export default function LearnWindow() {
           <Icon name={guide?.icon ?? "star"} size={24} />
         </Box>
         <Box id="learn-title" component="h2" sx={{ m: 0, flex: 1, minWidth: 0, fontSize: { xs: 18, md: 21 }, fontWeight: 900, lineHeight: 1.35 }}>{say(guide ? guide.title : UI.guides, lang)}</Box>
-        <Box role="group" aria-label={say(UI.lessons, lang)} sx={{ order: { xs: 3, md: 0 }, width: { xs: "100%", md: "auto" }, display: "flex", gap: "4px", p: "4px", borderRadius: "14px", bgcolor: "surface.muted" }}>
-          {guides.map((g) => {
-            const on = g.id === guide?.id;
+        {guide && <Box role="group" aria-label={say(UI.lessons, lang)} sx={{ order: { xs: 3, md: 0 }, width: { xs: "100%", md: "auto" }, display: "flex", gap: "4px", p: "4px", borderRadius: "14px", bgcolor: "surface.muted" }}>
+          <ButtonBase focusRipple aria-label={say(UI.guides, lang)} data-testid="guide-all" onClick={() => { setChosen("all"); setListOpen(false); }} sx={{ minHeight: 40, px: "12px", gap: "6px", borderRadius: "10px", fontSize: 15, fontWeight: 800, color: "text.primary", ...ring }}>
+            <Icon name="list" size={20} />{!phone && say(UI.all, lang)}
+          </ButtonBase>
+          {tabs.map((g) => {
+            const on = g.id === guide.id;
             return (
               <ButtonBase key={g.id} focusRipple aria-pressed={on} data-testid={`guide-${g.id}`} onClick={() => { setChosen(g.id); setListOpen(false); }} sx={{ flex: { xs: 1, md: "none" }, minHeight: 40, px: "12px", borderRadius: "10px", fontSize: { xs: 14, md: 15 }, fontWeight: 800, lineHeight: 1.25, color: on ? "background.paper" : "text.primary", bgcolor: on ? "text.primary" : "transparent", ...ring }}>
-                {i18n.getFixedT(lang)(GUIDE_TABS[g.id])}
+                {tabWord(g.id, lang)}
               </ButtonBase>
             );
           })}
-        </Box>
+        </Box>}
         <Box role="group" aria-label={say(UI.language, lang)} sx={{ display: "flex", borderRadius: "12px", border: "1px solid", borderColor: "divider", overflow: "hidden", flexShrink: 0 }}>
           {(["si", "en"] as const).map((l) => (
             <ButtonBase key={l} lang={l} aria-pressed={lang === l} data-testid={`learn-lang-${l}`} onClick={() => setLang(l)} sx={{ minHeight: 42, px: { xs: "10px", sm: "14px" }, fontSize: 14.5, fontWeight: 800, bgcolor: lang === l ? "primary.main" : "transparent", color: lang === l ? "primary.contrastText" : "text.primary" }}>
@@ -215,9 +226,9 @@ export default function LearnWindow() {
         <Box ref={body} tabIndex={-1} data-testid="learn-page" sx={{ flex: 1, minWidth: 0, overflowY: "auto", p: { xs: "14px 12px 22px", md: "22px 28px 30px" }, outline: "none" }}>
           {!guide ? (
             <Box sx={{ display: "grid", gap: "18px", maxWidth: 760, mx: "auto" }}>
-              <HelperSays pose="happy">{say(UI.noGuide, lang)}</HelperSays>
+              <HelperSays pose="happy">{say(chosen === "all" || screen ? UI.pick : UI.noGuide, lang)}</HelperSays>
               {guides.map((g) => (
-                <BigAction key={g.id} icons={[<Icon key="i" name={g.icon} size={28} />]} label={say(g.title, lang)} tone="soft" onClick={() => setChosen(g.id)} />
+                <BigAction key={g.id} data-testid={`pick-${g.id}`} icons={[<Icon key="i" name={g.icon} size={28} />]} label={say(g.title, lang)} tone="soft" onClick={() => setChosen(g.id)} />
               ))}
             </Box>
           ) : listOpen ? (

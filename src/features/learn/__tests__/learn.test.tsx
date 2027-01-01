@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import en from "@/i18n/locales/en.json";
 import si from "@/i18n/locales/si.json";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { GUIDES, stopOfBill } from "../guides";
+import { GROUPS, GUIDES, stopOfBill } from "../guides";
 import { SHOTS } from "../Picture";
 import { placeStops } from "../RoadMap";
 import { guideFor, useLearn } from "../useLearn";
@@ -77,7 +77,14 @@ describe("which guide opens", () => {
     expect(guideFor("/invoices", "dispatch")).toBe("new");
     expect(guideFor("/invoices", "manage")).toBe("bills");
     expect(guideFor("/invoices/", "settle")).toBe("settle");
-    expect(guideFor("/customers")).toBeNull();
+    expect(guideFor("/locker")).toBe("cash");
+    for (const path of ["/dashboard", "/activity"]) expect(guideFor(path)).toBe("daily");
+    for (const path of ["/equipment", "/customers/", "/admin/users", "/settings/bill"]) expect(guideFor(path)).toBe("start");
+    expect(guideFor("/reports")).toBeNull();
+  });
+
+  it("puts every guide in one row of tabs", () => {
+    expect(GROUPS.flat().sort()).toEqual(GUIDES.map((g) => g.id).sort());
   });
 
   it("knows how far the half-made bill is", () => {
@@ -104,7 +111,8 @@ describe("which guide opens", () => {
 });
 
 describe("the window", () => {
-  const plan = (features: Record<string, boolean>) => useAuthStore.setState({ user: { plan: { features } } as any });
+  const plan = (features: Record<string, boolean>, rights?: string[]) =>
+    useAuthStore.setState({ user: { plan: { features } } as any, hasPermission: (code: string) => !rights || rights.includes(code) });
   beforeEach(() => {
     here = { pathname: "/invoices", search: {} };
     useLearn.setState({ open: true, lang: null, seen: [], at: {} });
@@ -127,8 +135,9 @@ describe("the window", () => {
   });
 
   it("walks every page of every guide to the end", () => {
-    for (const [mode, count] of [["dispatch", 17], ["manage", 11], ["settle", 5]] as const) {
-      here = { pathname: "/invoices", search: { mode } };
+    const bills = (mode: string) => ({ pathname: "/invoices", search: { mode } });
+    for (const [at, count] of [[bills("dispatch"), 17], [bills("manage"), 11], [bills("settle"), 5], [{ pathname: "/equipment", search: {} }, 9], [{ pathname: "/locker", search: {} }, 5], [{ pathname: "/activity", search: {} }, 4]] as const) {
+      here = at;
       useLearn.setState({ open: true });
       const { unmount } = render(<LearnWindow />);
       for (let i = 0; i < count; i++) {
@@ -163,10 +172,41 @@ describe("the window", () => {
   });
 
   it("offers the bill guides on a screen without its own", () => {
-    here = { pathname: "/customers", search: {} };
+    here = { pathname: "/reports", search: {} };
     render(<LearnWindow />);
     expect(screen.getByTestId("learn-page")).toHaveTextContent("පාඩමක් තාම නෑ");
-    act(() => screen.getByTestId("guide-bills").click());
+    act(() => screen.getByTestId("pick-bills").click());
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("බිල්පත් බලන හැටි");
+  });
+
+  it("marks the stop of the screen that is open on the start road", () => {
+    here = { pathname: "/admin/users", search: {} };
+    render(<LearnWindow />);
+    expect(screen.getByTestId("stop-staff")).toHaveAttribute("aria-current", "step");
+  });
+
+  it("goes to the list of every guide and into another one", () => {
+    render(<LearnWindow />);
+    expect(screen.queryByTestId("guide-cash")).toBeNull();
+    fireEvent.click(screen.getByTestId("guide-all"));
+    fireEvent.click(screen.getByTestId("pick-cash"));
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("ලොකරයේ සල්ලි ගණන් කරමු");
+    expect(screen.getByTestId("guide-daily")).toBeInTheDocument();
+  });
+
+  it("keeps the owner's guides from a cashier, also on the owner's screens", () => {
+    plan({}, ["locker:count", "invoice:view"]);
+    here = { pathname: "/dashboard", search: {} };
+    render(<LearnWindow />);
+    for (const id of ["new", "bills", "settle", "cash"]) expect(screen.getByTestId(`pick-${id}`)).toBeInTheDocument();
+    for (const id of ["start", "daily"]) expect(screen.queryByTestId(`pick-${id}`)).toBeNull();
+  });
+
+  it("leaves the locker and the daily check out of a plan without them", () => {
+    plan({ cash_locker: false, activity: false });
+    here = { pathname: "/locker", search: {} };
+    render(<LearnWindow />);
+    for (const id of ["cash", "daily"]) expect(screen.queryByTestId(`pick-${id}`)).toBeNull();
+    expect(screen.getByTestId("pick-start")).toBeInTheDocument();
   });
 });

@@ -23,8 +23,10 @@ export const UI = {
   wrong: ["ආයෙත් බලමු.", "Try again."],
   yes: ["කරන්න", "Do"],
   no: ["එපා", "Don't"],
-  noGuide: ["මේ තිරයට පාඩමක් තාම නෑ. බිල් ගැන පාඩම් මෙන්න.", "This screen has no lessons yet. Here are the ones about bills."],
+  noGuide: ["මේ තිරයට පාඩමක් තාම නෑ. මේවායින් එකක් තෝරන්න.", "This screen has no lessons yet. Pick one of these."],
   guides: ["මොකක්ද ඉගෙන ගන්නේ?", "What do you want to learn?"],
+  pick: ["එකක් තෝරන්න. හැම පාඩමකම පින්තූර තියෙනවා.", "Pick one. Every lesson has pictures."],
+  all: ["ඔක්කොම", "All"],
   step: ["පියවර", "Step"],
   read: ["කියෙව්වා", "Read"],
 } satisfies Record<string, Txt>;
