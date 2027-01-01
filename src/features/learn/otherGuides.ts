@@ -78,10 +78,9 @@ export const billsGuide: Guide = {
           steps: [
             { mark: 1, text: ["[[invoices.billWindow.good]]: හොඳට ආපු ගණන. තාම නාපු ඒවා තියෙනවා නම් − ඔබලා අඩු කරන්න.", "[[invoices.billWindow.good]]: how many came back fine. If some didn't come yet, press − to make it less."] },
             { mark: 2, feature: "maintenance", text: ["[[invoices.billWindow.broken]]: කැඩිලා ආපු ගණන. ඒවා හදන ලැයිස්තුවට යනවා.", "[[invoices.billWindow.broken]]: how many came back broken. They go to the repair list."] },
-            { mark: 3, text: ["එයා දැන් තව දෙන්න තියෙන ගාන.", "How much they still have to pay."] },
-            { mark: 4, text: ["දැන් සල්ලි දෙනවා නම් ගාන ගහන්න. නැත්නම් හිස්ව තියන්න.", "If they pay now, type it. If not, leave it empty."] },
-            { mark: 5, feature: "invoices.held_id", text: ["හැඳුනුම්පත තාම අපි ළඟ කියලා මතක් කරනවා. සල්ලි ඔක්කොම ගෙව්වම ඒක ආපහු දෙන්න.", "It reminds you the ID card is still with us. Give it back when everything is paid."] },
-            { mark: 6, text: ["[[invoices.pay.takeBack]] ඔබන්න. ඉවරයි!", "Press [[invoices.pay.takeBack]]. Done!"] },
+            { mark: 3, text: ["එයා තව දෙන්න තියෙන ගාන. සල්ලි ගන්නේ ඊළඟට, බිලේ සල්ලි කොටුවෙන්.", "How much they still have to pay. You take the money next, in the bill's money box."] },
+            { mark: 4, feature: "invoices.held_id", text: ["හැඳුනුම්පත තාම අපි ළඟ කියලා මතක් කරනවා. සල්ලි ඔක්කොම ගෙව්වම ඒක ආපහු දෙන්න.", "It reminds you the ID card is still with us. Give it back when everything is paid."] },
+            { mark: 5, text: ["[[invoices.pay.takeBack]] ඔබන්න. ඉවරයි!", "Press [[invoices.pay.takeBack]]. Done!"] },
           ],
         },
         {
@@ -242,7 +241,7 @@ export const billsGuide: Guide = {
           items: [
             { ask: ["බිල ඉවර කරන්න බෑ", "I can't finish the bill"], answer: ["බොත්තමට උඩින් හේතුව ලියලා තියෙනවා. මැෂිනුයි සල්ලියි දෙකම හරි වෙන්න ඕන.", "The reason is written above the button. Both the machines and the money must be right."] },
             { ask: ["වැඩියෙන් සල්ලි ගත්තා", "I took too much money"], answer: ["[[invoices.pay.giveBack]] තෝරලා වැඩිපුර ගාන ආපහු දෙන්න.", "Choose [[invoices.pay.giveBack]] and give back the extra."] },
-            { ask: ["මැෂින් එක ඊයේ ගෙනාවේ", "The machine came back yesterday"], answer: ["[[invoices.pay.takeBack]] කොටුවේ උඩ කැලැන්ඩරේ ඔබලා ඒ දවස තෝරන්න. හේතුවක් අහනවා.", "In [[invoices.pay.takeBack]], press the calendar at the top and choose that day. It asks for a reason."] },
+            { ask: ["මැෂින් එක ඊයේ ගෙනාවේ", "The machine came back yesterday"], answer: ["[[invoices.pay.takeBack]] කොටුවේ උඩ කැලැන්ඩරේ ඔබලා ඒ දවසයි වෙලාවයි තෝරන්න. හේතුවක් අහනවා.", "In [[invoices.pay.takeBack]], press the calendar at the top and choose that day and time. It asks for a reason."] },
             { ask: ["එයාට බිල් ගොඩක් තියෙනවා", "They have many bills"], feature: "invoices.settle", answer: ["උඩ [[invoices.newBill.settle]] ඔබන්න. ඔක්කොම එකට හදන්න පුළුවන්.", "Press [[invoices.newBill.settle]] at the top. You can do them all together."] },
             { ask: ["මට බොත්තමක් පේන්නේ නෑ", "I can't see a button"], answer: ["ඔයාට ඒකට අවසර නැතුව ඇති. අයිතිකාරයාගෙන් අහන්න.", "You may not be allowed to use it. Ask the owner."] },
           ],
