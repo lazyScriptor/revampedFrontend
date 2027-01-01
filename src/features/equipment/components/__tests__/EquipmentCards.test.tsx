@@ -49,9 +49,9 @@ const item = (over: Record<string, unknown> = {}) => ({
 
 const baseConfig = (): CardConfig => defaultCardConfig();
 
-const renderCard = (over = {}, config = baseConfig(), selected = false) => {
+const renderCard = (over = {}, config = baseConfig(), selected = false, mayEdit = false) => {
   const handlers = { onSelect: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() };
-  render(<EquipmentInfoCard item={item(over)} config={config} selected={selected} {...handlers} />);
+  render(<EquipmentInfoCard item={item(over)} config={config} selected={selected} canEditPhoto={mayEdit} {...handlers} />);
   return handlers;
 };
 
@@ -115,7 +115,7 @@ describe("EquipmentInfoCard", () => {
   });
 
   it("fires select, edit and delete", () => {
-    const h = renderCard();
+    const h = renderCard({}, baseConfig(), false, true);
     fireEvent.click(screen.getByLabelText("Select"));
     expect(h.onSelect).toHaveBeenCalledWith(7, true);
     fireEvent.click(screen.getByLabelText("Edit"));
