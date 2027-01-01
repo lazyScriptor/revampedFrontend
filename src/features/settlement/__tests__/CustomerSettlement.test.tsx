@@ -289,8 +289,10 @@ describe("Customer settlement on real server replies", () => {
     await goToStep(4);
     fireEvent.click(await screen.findByText("Forgot to enter"));
     await waitFor(() =>
-      expect(lastPreviewBody().payments[0]).toMatchObject({ payment_date: "2026-11-30", date_reason: { key: "forgot_to_enter" } }),
+      expect(lastPreviewBody().payments[0]).toMatchObject({ payment_date: expect.stringMatching(/^2026-(11-30|11-29|12-01)T/), date_reason: { key: "forgot_to_enter" } }),
     );
+    fireEvent.change(screen.getByLabelText("Time", { selector: "input" }), { target: { value: "15:15" } });
+    await waitFor(() => expect(lastPreviewBody().payments[0].payment_date).toBe(new Date(2026, 10, 30, 15, 15).toISOString()));
   });
 
   it("returns for machines that are not on the ticked bills are dropped, with words", async () => {

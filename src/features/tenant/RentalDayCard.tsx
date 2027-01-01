@@ -19,6 +19,9 @@ export function RentalDayCard() {
           <>
             <RentalDayHeadline graceMinutes={data.grace_minutes} sx={{ fontWeight: 800, fontSize: "1.05rem" }} />
             <RentalDayExplain graceMinutes={data.grace_minutes} variant="body2" color="text.secondary" />
+            <Typography data-testid="early-return-rule" variant="body2" sx={{ fontWeight: 700 }}>
+              {t(data.only_days_used ? "rentalDay.earlyUsed" : "rentalDay.earlyAll")}
+            </Typography>
           </>
         )}
         <Typography variant="caption" color="text.secondary">

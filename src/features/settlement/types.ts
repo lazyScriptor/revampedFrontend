@@ -191,6 +191,8 @@ export interface BillFigures {
   paid: number;
   discount: number;
   balance: number;
+  /** Paid more than the bill costs. */
+  give_back: number;
   machines_out: number;
 }
 
@@ -201,7 +203,7 @@ export interface BillAllocation {
   payment_ymd: string | null;
 }
 
-export type BillChangeKind = "return" | "damaged" | "late_fee" | "extra_days" | "discount" | "payment" | "wallet";
+export type BillChangeKind = "return" | "damaged" | "late_fee" | "extra_days" | "early" | "discount" | "payment" | "wallet";
 
 export interface BillChange {
   kind: BillChangeKind;
@@ -226,6 +228,8 @@ export interface PreviewBill {
   late_fee_added: number;
   /** Rental for extra days on lines with no due date (never a late fee). */
   rental_days_added: number;
+  /** Taken off for unused days (back before the return date). */
+  early_credit: number;
   discount_added: number;
   discount_reason_en: string | null;
   discount_reason_si: string | null;
@@ -255,6 +259,8 @@ export interface SettlementTotals {
   leftover_mode: LeftoverMode;
   late_fees_added: number;
   extra_days_added: number;
+  /** Paid more than the bills now cost: to hand back. */
+  give_back: number;
   discount_total: number;
   affected_bills_count: number;
 }

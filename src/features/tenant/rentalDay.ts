@@ -9,6 +9,8 @@ const DAY_MINUTES = 24 * 60;
 
 export interface RentalDaySettings {
   grace_minutes: number;
+  /** Back before the return date: charge only the days used. */
+  only_days_used?: boolean;
   day_hours: number;
   day_length_minutes: number;
 }

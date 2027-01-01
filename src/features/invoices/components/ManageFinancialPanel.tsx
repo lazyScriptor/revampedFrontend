@@ -2,7 +2,8 @@ import { usePlanChecker } from "@/features/plan/usePlan";
 import { useEffect, useState } from "react";
 import { type PaymentMethod } from "../lib/paymentMethods";
 import { invoiceTotals } from "../lib/invoiceTotals";
-import { todayLocalStr } from "@/lib/dates";
+import { formatDateTime, isFutureWhen, isNowWhen, todayLocalStr, whenMoment } from "@/lib/dates";
+import { WhenFields } from "@/components/ui/WhenFields";
 import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
 import { useInvoiceActivity, useVoidPayment } from "@/features/activity/hooks/useActivityHooks";
@@ -21,7 +22,6 @@ import {
   Menu,
   MenuItem,
   Switch,
-  TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -84,12 +84,6 @@ interface ManageFinancialPanelProps {
   onInvoiceDeleted?: () => void;
 }
 
-/** "HH:MM" of the current local time. */
-const nowTimeStr = () => {
-  const d = new Date();
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
-
 /** A back-dated payment's moment as an ISO string, from the chosen day and time (browser local = shop time). */
 export const paymentMoment = (ymd: string, hhmm: string) => {
   const d = new Date(`${ymd}T${/^\d{2}:\d{2}$/.test(hhmm) ? hhmm : "12:00"}:00`);
@@ -120,7 +114,7 @@ export function ManageFinancialPanel({
   const [method, setMethod] = useState<PaymentMethod>("Cash");
   const [paymentDate, setPaymentDate] = useState(todayLocalStr());
   // Time of a back-dated payment (HH:MM, shop time). Defaults to the current clock time.
-  const [paymentTime, setPaymentTime] = useState(nowTimeStr());
+  const [paymentTime, setPaymentTime] = useState("");
   const [paymentReason, setPaymentReason] = useState<ReasonValue | null>(null);
   const [editing, setEditing] = useState<null | "discount" | "transport">(null);
   const [feeDraft, setFeeDraft] = useState("");
@@ -165,7 +159,7 @@ export function ManageFinancialPanel({
     setEditing(null);
     setDiscountReason(null);
     setPaymentDate(todayLocalStr());
-    setPaymentTime(nowTimeStr());
+    setPaymentTime("");
     setPaymentReason(null);
     setMode(refundDueNow ? "refund" : "collect");
     setConfirmOpen(false);
@@ -247,7 +241,7 @@ export function ManageFinancialPanel({
   // ── actions ──
   const todayStr = todayLocalStr();
   const isPaymentBackdated = mode === "collect" && paymentDate < todayStr;
-  const isPaymentFuture = paymentDate > todayStr;
+  const isPaymentFuture = mode === "collect" && isFutureWhen(paymentDate, paymentTime);
   const paymentNeedsReason = mode === "refund" || isPaymentBackdated;
 
   const submitPayment = () => {
@@ -267,7 +261,7 @@ export function ManageFinancialPanel({
           amount: value,
           method,
           is_refund: mode === "refund",
-          ...(mode === "collect" && paymentDate !== todayStr ? { payment_date: paymentMoment(paymentDate, paymentTime) } : {}),
+          ...(mode === "collect" && !isNowWhen(paymentDate, paymentTime) ? { payment_date: whenMoment(paymentDate, paymentTime).toISOString() } : {}),
           ...(isPaymentBackdated && paymentReason ? { date_reason: paymentReason } : {}),
           ...(mode === "refund" && paymentReason ? { refund_reason: paymentReason } : {}),
         },
@@ -280,7 +274,7 @@ export function ManageFinancialPanel({
           );
           setAmount("");
           setPaymentDate(todayStr);
-          setPaymentTime(nowTimeStr());
+          setPaymentTime("");
           setPaymentReason(null);
         },
         onError: (e: any) => showToast(e?.message || t("errors.unexpected"), "error"),
@@ -445,32 +439,19 @@ export function ManageFinancialPanel({
             {mode === "collect" && !dateOpen && (
               <ButtonBase focusRipple onClick={() => setDateOpen(true)} aria-label={t("invoices.pay.changeDate")} sx={{ alignSelf: "flex-start", minHeight: 44, gap: "7px", px: "4px", borderRadius: "8px", fontWeight: 700, fontSize: 14, color: "text.secondary" }}>
                 <Icon name="cal" size={20} />
-                {t("time.today")}
+                {isNowWhen(paymentDate, paymentTime) ? t("time.now") : formatDateTime(whenMoment(paymentDate, paymentTime).toISOString())}
               </ButtonBase>
             )}
             {mode === "collect" && dateOpen && (
-              <Box sx={{ display: "grid", gridTemplateColumns: isPaymentBackdated ? "1fr 1fr" : "1fr", gap: "7px" }}>
-                <TextField
-                  type="date"
-                  size="small"
-                  label={t("invoices.pay.date")}
-                  value={paymentDate}
-                  onChange={(e) => e.target.value && setPaymentDate(e.target.value)}
-                  error={isPaymentFuture}
-                  helperText={isPaymentFuture ? t("reasons.futureDateBlocked") : undefined}
-                  slotProps={{ htmlInput: { max: todayStr, "aria-label": t("invoices.pay.date") }, inputLabel: { shrink: true } }}
-                />
-                {isPaymentBackdated && (
-                  <TextField
-                    type="time"
-                    size="small"
-                    label={t("invoices.pay.time")}
-                    value={paymentTime}
-                    onChange={(e) => setPaymentTime(e.target.value)}
-                    slotProps={{ htmlInput: { "aria-label": t("invoices.pay.time") }, inputLabel: { shrink: true } }}
-                  />
-                )}
-              </Box>
+              <WhenFields
+                date={paymentDate}
+                time={paymentTime}
+                dateLabel={t("invoices.pay.date")}
+                onChange={(d, time) => {
+                  setPaymentDate(d);
+                  setPaymentTime(time);
+                }}
+              />
             )}
             {paymentNeedsReason && (
               <ReasonChips

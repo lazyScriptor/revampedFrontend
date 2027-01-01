@@ -203,6 +203,7 @@ const figures = (f: Raw): BillFigures => {
     paid: money(x.amount_paid),
     discount: money(x.discount_amount),
     balance: Math.max(0, money(x.balance)),
+    give_back: Math.max(0, money(x.give_back)),
     machines_out: int(x.machines_out_count),
   };
 };
@@ -295,6 +296,7 @@ export function billChanges(b: Omit<PreviewBill, "changes">): BillChange[] {
   if (b.damaged_qty > 0) out.push({ kind: "damaged", amount: 0, qty: b.damaged_qty });
   if (b.late_fee_added > 0) out.push({ kind: "late_fee", amount: b.late_fee_added });
   if (b.rental_days_added > 0) out.push({ kind: "extra_days", amount: b.rental_days_added });
+  if (b.early_credit > 0) out.push({ kind: "early", amount: b.early_credit });
   if (b.discount_added > 0)
     out.push({
       kind: "discount",
@@ -330,6 +332,7 @@ const billOf = (raw: Raw): PreviewBill => {
     payment_applied: paymentApplied,
     late_fee_added: money(ch.late_fee_added),
     rental_days_added: money(ch.rental_days_added),
+    early_credit: money(ch.early_credit),
     discount_added: money(ch.discount_added),
     discount_reason_en: reason ? str(reason.label_en ?? reason.key) : null,
     discount_reason_si: reason ? str(reason.label_si ?? reason.label_en ?? reason.key) : null,
@@ -379,6 +382,7 @@ export function normalizePreview(raw: Raw): SettlementPreview {
       leftover_mode: leftoverMode(t.leftover_mode),
       late_fees_added: money(t.total_late_fees ?? t.late_fees_added),
       extra_days_added: money(t.total_extra_days ?? t.extra_days_added),
+      give_back: money(t.give_back),
       discount_total: money(t.total_discount ?? t.discount_total),
       affected_bills_count: int(t.affected_bills_count),
     },

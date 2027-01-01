@@ -3,7 +3,7 @@ import React, { useMemo } from "react";
 import { Box } from "@mui/material";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CartItem, calculateLineMath } from "./PosLedgerPanel";
-import { dueDateOf } from "../lib/lineCost";
+import { dueDateOf, periodCharge } from "../lib/lineCost";
 import { useInvoiceSignatures } from "@/features/signatures/hooks/useSignatures";
 import i18n from "@/i18n";
 import { tk } from "@/i18n/marker";
@@ -773,9 +773,11 @@ export const InvoiceReceipt = ({
       const valueSoFar = Number(line.line_total_amount ?? line.line_total ?? 0) + (Number(line.accrued_charge) || 0);
       const perUnit = valueSoFar / Math.max(1, Number(line.borrow_quantity ?? line.quantity ?? 1));
       const paidDays = extraRate > 0 && perUnit > basePrice ? minDays + Math.round((perUnit - basePrice) / extraRate) : 0;
-      const datedDays = calculateDays(line.borrow_date, keptLonger ? backDate : due || line.borrow_date);
+      const agreed = periodCharge({ base: basePrice, minDays, rate: extraRate, days: calculateDays(line.borrow_date, due || line.borrow_date), qty: 1 });
+      const backEarly = !!backDate && !!due && String(backDate).slice(0, 10) < due && line.line_status === "Returned" && perUnit < agreed - 0.005;
+      const datedDays = calculateDays(line.borrow_date, keptLonger || backEarly ? backDate : due || line.borrow_date);
       const days = Math.max(datedDays, paidDays, Number(line.days_out) || 0);
-      const endDate = keptLonger || (paidDays > datedDays && backDate) ? backDate : due;
+      const endDate = keptLonger || backEarly || (paidDays > datedDays && backDate) ? backDate : due;
       const isDaily = minDays <= 1 && basePrice === extraRate;
 
       const pricingText = isDaily

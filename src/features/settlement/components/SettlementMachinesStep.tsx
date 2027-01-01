@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { Box, Button, ButtonBase, InputBase, Popover, Switch, TextField, Typography, alpha, useTheme } from "@mui/material";
+import { Box, Button, ButtonBase, InputBase, Popover, Switch, Typography, alpha, useTheme } from "@mui/material";
 import CheckIcon from "@mui/icons-material/Check";
 import { CountBox } from "@/components/ui/CountBox";
 import { useTranslation } from "react-i18next";
 import { ReasonChips } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
 import { resolveAssetUrl } from "@/lib/assetUrl";
-import { todayLocalStr } from "@/lib/dates";
+import { formatDateTime, isNowWhen, todayLocalStr, whenMoment } from "@/lib/dates";
+import { WhenFields } from "@/components/ui/WhenFields";
 import { equipmentIcon, equipmentTint } from "@/features/equipment/lib/equipmentVisual";
 import { Dock, DockFigure, Quiet } from "./parts";
-import { NUM, billNo, fmtLkr, machineName, shortDate } from "../lib/format";
+import { NUM, billNo, fmtLkr, machineName } from "../lib/format";
 import type { SplitRule } from "../types";
 
 export interface MachineLineRow {
@@ -44,7 +45,9 @@ interface SettlementMachinesStepProps {
   onChangeReturn: (equipmentId: number, draft: ReturnDraft | null) => void;
   onAllBack: () => void;
   returnDate: string;
-  onChangeReturnDate: (d: string) => void;
+  /** "HH:MM", or "" for now. */
+  returnTime?: string;
+  onChangeReturnDate: (day: string, time: string) => void;
   dateReason: ReasonValue | null;
   onChangeDateReason: (r: ReasonValue | null) => void;
   cheaper: { available: boolean; saving: number };
@@ -88,21 +91,13 @@ export function SettlementMachinesStep(p: SettlementMachinesStepProps) {
         </Button>
         <Box sx={{ flex: 1 }} />
         <Quiet onClick={() => setDateOpen((o) => !o)} ariaExpanded={dateOpen} testId="settlement-return-date-toggle">
-          {backDated ? t("settlement.machines.returnedOn", { date: shortDate(p.returnDate) }) : t("settlement.machines.returnedToday")}
+          {isNowWhen(p.returnDate, p.returnTime) ? t("settlement.machines.returnedNow") : t("settlement.machines.returnedOn", { date: formatDateTime(whenMoment(p.returnDate, p.returnTime).toISOString()) })}
         </Quiet>
       </Box>
 
       {dateOpen && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1, maxWidth: 520 }}>
-          <TextField
-            type="date"
-            size="small"
-            label={t("settlement.machines.returnDate")}
-            value={p.returnDate}
-            onChange={(e) => p.onChangeReturnDate(e.target.value || todayLocalStr())}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayLocalStr(), "data-testid": "settlement-return-date" } }}
-            sx={{ maxWidth: 220 }}
-          />
+          <WhenFields date={p.returnDate} time={p.returnTime ?? ""} dateLabel={t("settlement.machines.returnDate")} dateTestId="settlement-return-date" onChange={p.onChangeReturnDate} />
           {backDated && (
             <ReasonChips list="backdate" value={p.dateReason} onChange={p.onChangeDateReason} label={t("settlement.machines.backdateReason")} />
           )}

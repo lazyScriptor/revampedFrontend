@@ -3,15 +3,9 @@ import { Box, ButtonBase, InputBase } from "@mui/material";
 import BackspaceOutlinedIcon from "@mui/icons-material/BackspaceOutlined";
 import { useTranslation } from "react-i18next";
 
+import { NOTES, noteColumns } from "@/components/ui/pictures/notes";
 import { money } from "../lib/locker";
 
-// Coloured like the real notes, so they are found without reading.
-const NOTES = [
-  { value: 100, colour: "#B4530A" },
-  { value: 500, colour: "#6D4AA3" },
-  { value: 1000, colour: "#2F7D4F" },
-  { value: 5000, colour: "#8F6E14" },
-];
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "<"];
 const MAX = 99_999_999;
 
@@ -62,13 +56,13 @@ export function MoneyPad({ value, onChange, label, colour = "text.primary", auto
           },
         }}
       />
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 1 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(12, minmax(0, 1fr))", gap: 1 }}>
         {NOTES.map((n) => (
           <ButtonBase
             key={n.value}
             onClick={() => onChange(cleanAmount(String((Number(value) || 0) + n.value)))}
             aria-label={`+${n.value}`}
-            sx={{ height: 46, borderRadius: "5px", bgcolor: n.colour, color: "#fff", fontWeight: 800, fontSize: "0.95rem", fontVariantNumeric: "tabular-nums", boxShadow: "inset 0 0 0 3px rgba(255,255,255,.28)", "&:active": { transform: "scale(.95)" } }}
+            sx={{ gridColumn: noteColumns(n.value), height: compact ? 40 : 46, borderRadius: "5px", bgcolor: n.colour, color: "#fff", fontWeight: 800, fontSize: "0.95rem", fontVariantNumeric: "tabular-nums", boxShadow: "inset 0 0 0 3px rgba(255,255,255,.28)", "&:active": { transform: "scale(.95)" } }}
           >
             {money(n.value)}
           </ButtonBase>

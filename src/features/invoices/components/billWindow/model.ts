@@ -133,7 +133,8 @@ export interface PriceParts {
   agreedExtra: number;
   rent: number;
   more: null | {
-    kind: "late" | "extra";
+    /** "early": back before the return date, so these days came off. */
+    kind: "late" | "extra" | "early";
     /** Days when every unit kept the same days, else machine-days. */
     units: number;
     days: boolean;
@@ -159,20 +160,22 @@ export function priceParts(inv: any, line: any): PriceParts | null {
   const rest = round(amount - rent);
   const parts: PriceParts = { base, minDays, rate, qty, agreedExtra: Math.max(0, agreedDays - minDays), rent, more: null };
   if (Math.abs(rest) < 0.005) return parts;
-  if (rest < 0 || rate <= 0) return null;
+  if (rate <= 0) return null;
 
-  const units = Math.round(rest / rate);
-  if (units <= 0 || Math.abs(units * rate - rest) >= 0.005) return null;
+  const units = Math.round(Math.abs(rest) / rate);
+  if (units <= 0 || Math.abs(units * rate - Math.abs(rest)) >= 0.005) return null;
   const openEnded = isOpenEnded(line);
   const back = toYmd(line.actual_return_date);
+  const early = rest < 0;
+  if (early && (openEnded || !back)) return null;
   // With a due date, more money is only "late" if something shows the machine was late.
-  if (!openEnded && !(Number(line.accrued_days) > 0 || (back && back > expected))) return null;
+  if (!early && !openEnded && !(Number(line.accrued_days) > 0 || (back && back > expected))) return null;
 
   const returned = (Number(line.good_returned_qty) || 0) + (Number(line.defective_returned_qty) || 0);
   const together = qty === 1 || returned === 0 || (returned === qty && handoversFor(inv, line).length === 1);
   const asDays = together && units % qty === 0;
   parts.more = {
-    kind: openEnded ? "extra" : "late",
+    kind: early ? "early" : openEnded ? "extra" : "late",
     units: asDays ? units / qty : units,
     days: asDays,
     perQty: asDays ? qty : 1,

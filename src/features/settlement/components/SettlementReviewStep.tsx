@@ -110,6 +110,11 @@ export function SettlementReviewStep(p: SettlementReviewStepProps) {
             ? `${data.totals.machines_out_before} → ${data.totals.machines_out_after}`
             : data.totals.machines_out_after}
         </Ledger>
+        {data.totals.give_back > 0 && (
+          <Ledger label={t("settlement.review.giveBack")} note={t("settlement.review.giveBackHow")} testId="settlement-ledger-give-back">
+            <Highlight>{fmtLkr(data.totals.give_back)}</Highlight>
+          </Ledger>
+        )}
         {leftover > 0 && (
           <Ledger label={data.totals.leftover_mode === "credit" ? t("settlement.review.keptCredit") : t("settlement.review.changeToGive")} testId="settlement-ledger-change">
             {fmtLkr(leftover)}

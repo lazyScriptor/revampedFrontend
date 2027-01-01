@@ -14,6 +14,8 @@ export function changeLabel(t: TFunction, c: BillChange, lng?: string): string {
       return t("settlement.change.lateFee", { ...o, amount: fmtLkr(c.amount, lng) });
     case "extra_days":
       return t("settlement.change.extraDays", { ...o, amount: fmtLkr(c.amount, lng) });
+    case "early":
+      return t("settlement.change.unusedDays", { ...o, amount: fmtLkr(c.amount, lng) });
     case "discount": {
       const reason = lng?.startsWith("si") ? c.reason_si : c.reason_en;
       return reason

@@ -226,11 +226,13 @@ export const fetchReturnDatePreview = async (
   invoiceId: number,
   actualReturnDate: string,
   lines?: Array<{ line_id: number; good_qty: number; defective_qty: number }>,
+  /** When it came back, with its time. */
+  at: Date = new Date(),
 ): Promise<ReturnPreviewResponse> => {
+  const sent = lines?.map((l) => ({ ...l, actual_return_date: actualReturnDate, actual_return_at: at.toISOString() }));
   const res = await api.post(`/invoices/${invoiceId}/return-preview`, {
     actual_return_date: actualReturnDate,
-    lines,
-    lines_returned: lines,
+    lines_returned: sent,
   });
   const payload = unwrap<any>(res) ?? {};
   return {
@@ -238,6 +240,8 @@ export const fetchReturnDatePreview = async (
     late_fee_at_date: payload.late_fee_at_date ?? payload.actual_late_fees ?? 0,
     difference: payload.difference ?? payload.late_fee_difference ?? 0,
     extra_days_difference: payload.rental_days_difference ?? 0,
+    early_credit: Number(payload.early_credit) || 0,
+    early_lines: Array.isArray(payload.early_lines) ? payload.early_lines : [],
   };
 };
 

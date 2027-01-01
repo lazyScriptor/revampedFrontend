@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Box, Typography, Button, ButtonBase, CircularProgress, Switch, TextField, useMediaQuery, useTheme } from "@mui/material";
-import { BigAction, Icon, LetterFace, MoneyInput, NoteButtons, PaymentTiles, type IconName } from "@/components/ui/pictures";
+import { Dialog, DialogTitle, DialogContent, DialogActions, Box, Typography, Button, ButtonBase, CircularProgress, Switch, useMediaQuery, useTheme } from "@mui/material";
+import { BigAction, Icon, LetterFace, type IconName } from "@/components/ui/pictures";
 import { equipmentName } from "@/lib/equipmentName";
 import { formatCustomerDisplayName, resolveHeldDocument } from "./visual/heldDocument";
 import { DOC_ICONS } from "./billWindow/BillMoney";
 import { useProcessReturn } from "../hooks/useInvoiceHooks";
 import { HandoverLine, HandoverLineCard } from "./HandoverLineCard";
-import type { PaymentMethod } from "../lib/paymentMethods";
 import { invoiceTotals } from "../lib/invoiceTotals";
-import { formatDisplayDate, todayLocalStr } from "@/lib/dates";
+import { formatDateTime, isFutureWhen, isNowWhen, todayLocalStr, whenMoment } from "@/lib/dates";
+import { WhenFields } from "@/components/ui/WhenFields";
 import { chargeableLateDays, elapsedDays, graceMinutesOf, isOpenEnded, lineOutAt, openEndedExtraDays, toYmd } from "../lib/lineCost";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
@@ -57,9 +57,8 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
   // Only the cashier says the ID went back: it starts as "we still have it".
   const [releaseId, setReleaseId] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
-  const [payment, setPayment] = useState<number | "">("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Cash");
   const [handoverDate, setHandoverDate] = useState(todayLocalStr());
+  const [handoverTime, setHandoverTime] = useState("");
   const [dateReason, setDateReason] = useState<ReasonValue | null>(null);
   const [lines, setLines] = useState<HandoverLine[]>([]);
 
@@ -96,10 +95,9 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
         };
       }),
     );
-    setPayment("");
-    setPaymentMethod("Cash");
     setReleaseId(false);
     setHandoverDate(todayLocalStr());
+    setHandoverTime("");
     setDateReason(null);
     setDateOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,9 +108,10 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
 
   const returnEverything = () => setLines((prev) => prev.map((l) => ({ ...l, good_qty: l.remaining_qty - l.defective_qty })));
 
+  const moment = whenMoment(handoverDate, handoverTime);
   // Days on a line with no due date are ordinary rental ("extra days"); only days past a set due date are a late fee.
-  const totalLateFees = useMemo(() => lines.reduce((s, l) => s + (l.open_ended ? 0 : calcLateFee(l, handoverDate)), 0), [lines, handoverDate]);
-  const totalExtraDays = useMemo(() => lines.reduce((s, l) => s + (l.open_ended ? calcLateFee(l, handoverDate) : 0), 0), [lines, handoverDate]);
+  const totalLateFees = useMemo(() => lines.reduce((s, l) => s + (l.open_ended ? 0 : calcLateFee(l, handoverDate, moment)), 0), [lines, handoverDate, handoverTime]);
+  const totalExtraDays = useMemo(() => lines.reduce((s, l) => s + (l.open_ended ? calcLateFee(l, handoverDate, moment) : 0), 0), [lines, handoverDate, handoverTime]);
   const totalReturning = lines.reduce((s, l) => s + l.good_qty + l.defective_qty, 0);
   const totalRemaining = lines.reduce((s, l) => s + l.remaining_qty, 0);
 
@@ -123,27 +122,32 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
     (s, l) => s + (l.remaining_qty > 0 ? ((l.accrued_charge || 0) * Math.max(0, l.remaining_qty - l.good_qty - l.defective_qty)) / l.remaining_qty : 0),
     0,
   );
-  const balanceAfter = Math.max(0, invoiceTotals(invoice).billed + totalLateFees + totalExtraDays + stayingOutCharge - paid);
-  const paymentNum = Number(payment) || 0;
-  // The ID kept with this bill. The server hands it back only once everything is paid.
-  const heldDoc = resolveHeldDocument(invoice);
-  const paidAfter = balanceAfter - paymentNum < 0.005;
-  const givingIdBack = heldDoc.held && paidAfter && releaseId;
   const todayStr = todayLocalStr();
   const isBackdated = Boolean(handoverDate && handoverDate < todayStr);
-  const isFutureDate = Boolean(handoverDate && handoverDate > todayStr);
+  const isFutureDate = isFutureWhen(handoverDate, handoverTime);
   const { data: returnPreview } = useReturnDatePreview(
     invoice?.invoice_id,
     handoverDate,
-    isBackdated,
+    handoverTime,
+    open && totalReturning > 0 && !isFutureDate,
     useMemo(
       () => lines.map((l) => ({ line_id: l.line_id, good_qty: l.good_qty, defective_qty: l.defective_qty })),
       [lines],
     ),
   );
+  // Unused days: the server works them out, so the box, the bill and Settle always agree.
+  const earlyCredit = returnPreview?.early_credit ?? 0;
+  const earlyOf = (lineId: number) => returnPreview?.early_lines?.find((e) => e.line_id === lineId && e.credit > 0);
+  const after = Math.round((invoiceTotals(invoice).billed + totalLateFees + totalExtraDays + stayingOutCharge - earlyCredit - paid) * 100) / 100;
+  const balanceAfter = Math.max(0, after);
+  const giveBack = Math.max(0, -after);
+  // The ID kept with this bill. The server hands it back only once everything is paid.
+  const heldDoc = resolveHeldDocument(invoice);
+  const paidAfter = balanceAfter < 0.005;
+  const givingIdBack = heldDoc.held && paidAfter && releaseId;
   const canConfirm =
     !returnMutation.isPending &&
-    (totalReturning > 0 || paymentNum > 0) &&
+    totalReturning > 0 &&
     !isFutureDate &&
     (!isBackdated || isReasonValid(dateReason, true));
 
@@ -154,18 +158,17 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
     }
     const payload = {
       invoice_id: invoice.invoice_id,
-      final_payment_amount: paymentNum,
-      payment_method: paymentMethod,
+      final_payment_amount: 0,
       release_id_card: givingIdBack,
       actual_return_date: handoverDate,
       ...(isBackdated && dateReason ? { date_reason: dateReason } : {}),
-      lines_returned: lines.map((l) => ({ ...l, actual_return_date: handoverDate, actual_return_at: handoverMoment(handoverDate).toISOString() })),
+      lines_returned: lines.map((l) => ({ ...l, actual_return_date: handoverDate, actual_return_at: whenMoment(handoverDate, handoverTime).toISOString() })),
     };
     returnMutation.mutate(
       { id: invoice.invoice_id, data: payload },
       {
         onSuccess: () => {
-          showToast(t("invoices.ReturnSettlementDialog.handoverProcessedLedgerUpdated"), "success");
+          showToast(giveBack > 0 ? t("invoices.handover.doneGiveBack", { amount: money(giveBack) }) : t("invoices.ReturnSettlementDialog.handoverProcessedLedgerUpdated"), "success");
           onClose();
         },
         onError: (err: any) =>
@@ -178,7 +181,6 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
   const faceName = formatCustomerDisplayName(invoice.Customer) || String(invoice.invoice_id);
   const rawLines: any[] = invoice.InvoiceLines || invoice.invoice_lines || invoice.lines || [];
   const equipmentOf = (lineId: number) => rawLines.find((l) => l.line_id === lineId)?.Equipment;
-  const dateShown = handoverDate !== todayStr;
   const sumRow = (icon: IconName, amount: string, words: string, colour: string, testId?: string) => (
     <Box data-testid={testId} role="group" aria-label={words} title={words} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, color: colour, fontWeight: 800, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
       <Icon name={icon} size={22} />
@@ -203,22 +205,22 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
         </Typography>
         <ButtonBase focusRipple aria-label={t("invoices.handover.handoverDate")} aria-expanded={dateOpen} onClick={() => setDateOpen(!dateOpen)} sx={{ minHeight: 44, px: "10px", gap: "7px", borderRadius: "10px", bgcolor: "surface.muted", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
           <Icon name="cal" size={20} />
-          {dateShown ? formatDisplayDate(handoverDate) : t("time.today")}
+          {isNowWhen(handoverDate, handoverTime) ? t("time.now") : formatDateTime(moment.toISOString())}
         </ButtonBase>
       </DialogTitle>
 
       <DialogContent dividers sx={{ p: "12px" }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           {dateOpen && (
-            <TextField
-              type="date"
-              fullWidth
-              autoFocus
-              value={handoverDate}
-              onChange={(e) => e.target.value && setHandoverDate(e.target.value)}
-              error={isFutureDate}
-              helperText={isFutureDate ? t("reasons.futureDateBlocked") : undefined}
-              slotProps={{ htmlInput: { max: todayStr, "aria-label": t("invoices.handover.handoverDate") } }}
+            <WhenFields
+              size="medium"
+              date={handoverDate}
+              time={handoverTime}
+              dateLabel={t("invoices.handover.handoverDate")}
+              onChange={(d, time) => {
+                setHandoverDate(d);
+                setHandoverTime(time);
+              }}
             />
           )}
 
@@ -251,8 +253,9 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
               shownName={equipmentName(equipmentOf(line.line_id), i18nLive.language) || line.equipment_name}
               imageUrl={equipmentOf(line.line_id)?.image_url}
               seed={rawLines.find((l) => l.line_id === line.line_id)?.equipment_id}
-              daysLate={calcDaysLate(line, handoverDate)}
-              lateFee={calcLateFee(line, handoverDate)}
+              daysLate={calcDaysLate(line, handoverDate, moment)}
+              lateFee={calcLateFee(line, handoverDate, moment)}
+              early={earlyOf(line.line_id)}
               onChange={(u) => patchLine(line.line_id, u)}
             />
           ))}
@@ -261,18 +264,14 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: "14px", p: "12px", display: "flex", flexDirection: "column", gap: "9px" }}>
             {totalLateFees > 0 && sumRow("clock", `+${money(totalLateFees)}`, t("invoices.handover.inclLate", { fee: money(totalLateFees) }), "#B91C1C", "total-late")}
             {totalExtraDays > 0 && sumRow("cal", `+${money(totalExtraDays)}`, t("invoices.handover.inclExtraDays", { fee: money(totalExtraDays) }), "text.primary", "total-extra")}
-            <Box data-testid="balance-after" sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, color: balanceAfter > 0 ? "var(--gg-bad, #B91C1C)" : "var(--gg-good, #047857)", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
-              <Box component="span" sx={{ fontSize: 14 }}>{t("invoices.handover.balanceAfter")}</Box>
-              <Box component="b" sx={{ fontSize: 28 }}>{money(balanceAfter)}</Box>
+            {earlyCredit > 0 && sumRow("cal", `−${money(earlyCredit)}`, t("invoices.handover.unusedDays", { amount: money(earlyCredit) }), "var(--gg-good, #047857)", "total-early")}
+            <Box data-testid="balance-after" sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, color: balanceAfter > 0 || giveBack > 0 ? "var(--gg-bad, #B91C1C)" : "var(--gg-good, #047857)", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+              <Box component="span" sx={{ display: "flex", alignItems: "center", gap: "8px", fontSize: giveBack > 0 ? 16 : 14 }}>
+                {giveBack > 0 && <Icon name="drawerOut" size={28} />}
+                {t(giveBack > 0 ? "invoices.handover.giveBack" : "invoices.handover.balanceAfter")}
+              </Box>
+              <Box component="b" sx={{ fontSize: 28 }}>{money(giveBack || balanceAfter)}</Box>
             </Box>
-            <MoneyInput
-              label={t("invoices.handover.collectNow")}
-              value={paymentNum}
-              onChange={(v) => setPayment(v || "")}
-              all={balanceAfter > 0 ? Number(balanceAfter.toFixed(2)) : undefined}
-            />
-            <NoteButtons onAdd={(n) => setPayment(paymentNum + n)} />
-            {paymentNum > 0 && <PaymentTiles label={t("invoices.handover.paidBy")} value={paymentMethod} onChange={setPaymentMethod} />}
           </Box>
 
           {/* the ID kept at the shop */}

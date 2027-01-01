@@ -33,6 +33,8 @@ interface Props {
   line: HandoverLine;
   daysLate: number;
   lateFee: number;
+  /** Back before its return date: the days agreed, the days used and what comes off. */
+  early?: { agreed_days: number; used_days: number; credit: number };
   onChange: (updates: Partial<HandoverLine>) => void;
   /** What the screen calls the machine; the line keeps the name the server is sent. */
   shownName?: string;
@@ -75,7 +77,7 @@ function QtyField({ label, icon, colour, value, max, onChange }: { label: string
   );
 }
 
-export function HandoverLineCard({ line, daysLate, lateFee, onChange, shownName, imageUrl, seed }: Props) {
+export function HandoverLineCard({ line, daysLate, lateFee, early, onChange, shownName, imageUrl, seed }: Props) {
   const { t } = useTranslation();
   // Damaged machines go to the repair queue, so without Maintenance there's nowhere for them to go.
   const canMarkDamaged = useFeature("maintenance");
@@ -117,6 +119,13 @@ export function HandoverLineCard({ line, daysLate, lateFee, onChange, shownName,
         <QtyField label={t("invoices.billWindow.good")} icon="ok" colour="var(--gg-good, #047857)" value={line.good_qty} max={line.remaining_qty} onChange={setGood} />
         {canMarkDamaged && <QtyField label={t("invoices.billWindow.broken")} icon="broke" colour="var(--gg-bad, #B91C1C)" value={line.defective_qty} max={line.remaining_qty} onChange={setBroken} />}
       </Box>
+
+      {early && (
+        <Box data-testid="line-early" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, p: "8px 10px", borderRadius: "10px", bgcolor: "surface.muted", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+          <Box component="span" sx={{ fontSize: 14 }}>{t("invoices.handover.agreedUsed", { agreed: early.agreed_days, used: early.used_days })}</Box>
+          <Box component="span" sx={{ fontSize: 17, color: "var(--gg-good, #047857)", whiteSpace: "nowrap" }}>−{early.credit.toLocaleString()}</Box>
+        </Box>
+      )}
 
       {(isLate || isWaived) && (
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>

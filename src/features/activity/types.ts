@@ -203,4 +203,7 @@ export interface ReturnPreviewResponse {
   difference: number;
   /** Same, for extra days on lines with no due date (rental, not a late fee). */
   extra_days_difference: number;
+  /** Money coming off for unused days, when the shop charges only the days used. */
+  early_credit: number;
+  early_lines: { line_id: number; agreed_days: number; used_days: number; credit: number }[];
 }

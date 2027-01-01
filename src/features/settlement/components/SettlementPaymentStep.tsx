@@ -19,11 +19,12 @@ import { useTranslation } from "react-i18next";
 import { tk } from "@/i18n/marker";
 import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
-import { todayLocalStr } from "@/lib/dates";
+import { formatDateTime, isNowWhen, todayLocalStr, whenMoment } from "@/lib/dates";
+import { WhenFields } from "@/components/ui/WhenFields";
 import type { LeftoverMode, PreviewBill, QueueRule, SettlementDiscountInput } from "../types";
 import { BillPaper } from "./paper/BillPaper";
 import { Desk, Dock, DockFigure, Quiet, paperFromPreviewBill } from "./parts";
-import { NUM, PAYMENT_METHODS, billNo, fmtAmount, fmtLkr, groupTyping, methodLabel, parseAmount, shortDate } from "../lib/format";
+import { NUM, PAYMENT_METHODS, billNo, fmtAmount, fmtLkr, groupTyping, methodLabel, parseAmount } from "../lib/format";
 
 const QUEUE_RULES: Record<QueueRule, string> = {
   returned_first: tk("settlement.queueRule.returned_first"),
@@ -52,7 +53,9 @@ interface SettlementPaymentStepProps {
   second: SecondMethod | null;
   onSecondChange: (s: SecondMethod | null) => void;
   payDate: string;
-  onPayDateChange: (d: string) => void;
+  /** "HH:MM", or "" for now. */
+  payTime?: string;
+  onPayDateChange: (day: string, time: string) => void;
   payDateReason: ReasonValue | null;
   onPayDateReasonChange: (r: ReasonValue | null) => void;
   owedTotal: number;
@@ -171,7 +174,7 @@ export function SettlementPaymentStep(p: SettlementPaymentStepProps) {
           </Box>
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
             <Quiet onClick={() => setDateOpen((o) => !o)} ariaExpanded={dateOpen} testId="settlement-pay-date-toggle">
-              {backDated ? t("settlement.payment.paidOn", { date: shortDate(p.payDate, i18n.language) }) : t("settlement.payment.today")}
+              {isNowWhen(p.payDate, p.payTime) ? t("settlement.payment.now") : t("settlement.payment.paidOn", { date: formatDateTime(whenMoment(p.payDate, p.payTime).toISOString()) })}
             </Quiet>
             <Quiet
               onClick={() => p.onSecondChange(p.second ? null : { method: p.method === "Card" ? "Cash" : "Card", amount: 0 })}
@@ -190,15 +193,7 @@ export function SettlementPaymentStep(p: SettlementPaymentStepProps) {
 
       {dateOpen && (
         <Box sx={{ display: "grid", gap: 1, maxWidth: 520 }}>
-          <TextField
-            type="date"
-            size="small"
-            label={t("settlement.payment.payDate")}
-            value={p.payDate}
-            onChange={(e) => p.onPayDateChange(e.target.value || todayLocalStr())}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayLocalStr(), "data-testid": "settlement-pay-date" } }}
-            sx={{ maxWidth: 220 }}
-          />
+          <WhenFields date={p.payDate} time={p.payTime ?? ""} dateLabel={t("settlement.payment.payDate")} dateTestId="settlement-pay-date" onChange={p.onPayDateChange} />
           {backDated && <ReasonChips list="backdate" value={p.payDateReason} onChange={p.onPayDateReasonChange} label={t("settlement.payment.backdateReason")} />}
         </Box>
       )}

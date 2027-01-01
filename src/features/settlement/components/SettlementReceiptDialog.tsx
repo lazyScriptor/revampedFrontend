@@ -49,6 +49,7 @@ export function buildSettlementWhatsAppText(s: SavedSettlement, t: TFunction, la
       lines.push(`   - ${machineName(l, lang)}: ${t("settlement.paper.outFromTo", { ...o, from: l.out_before, to: l.out_after })}`);
     }
   }
+  if (s.totals.give_back > 0) lines.push("", t("settlement.receipt.toGiveBack", { ...o, amount: fmtLkr(s.totals.give_back, lang) }));
   if (s.totals.leftover_amount > 0) {
     lines.push("");
     lines.push(
@@ -144,6 +145,7 @@ export const SettlementReceiptDialog = onPaper(function SettlementReceiptDialog(
                 ))}
             </Box>
           ))}
+          {s.totals.give_back > 0 && <div>{t("settlement.receipt.toGiveBack", { ...o, amount: fmtLkr(s.totals.give_back, lang) })}</div>}
           {s.totals.leftover_amount > 0 && (
             <div>
               {s.totals.leftover_mode === "credit"

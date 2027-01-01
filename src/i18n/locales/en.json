@@ -1499,9 +1499,13 @@
             "idAfterPaid": "Give it back when everything is paid.",
             "collectNow": "Collect now (Rs.)",
             "fullBalance": "Full balance",
-            "nothingToConfirm": "Enter at least one returned unit or a payment.",
+            "nothingToConfirm": "Choose how many came back.",
             "paidBy": "Paid by",
-            "inclExtraDays": "incl. Rs. {{fee}} for extra days"
+            "inclExtraDays": "incl. Rs. {{fee}} for extra days",
+            "agreedUsed": "Agreed {{agreed}} days · used {{used}}",
+            "unusedDays": "Rs. {{amount}} off for unused days",
+            "giveBack": "Give back to the customer",
+            "doneGiveBack": "Machine is back. Now give back Rs. {{amount}}."
         },
         "status": {
             "active": "Active",
@@ -1663,7 +1667,8 @@
             "days_one": "{{count}} day",
             "days_other": "{{count}} days",
             "daysLate_one": "{{count}} day late",
-            "daysLate_other": "{{count}} days late"
+            "daysLate_other": "{{count}} days late",
+            "unusedDays": "Unused days"
         },
         "newBill": {
             "newBill": "New bill",
@@ -4066,7 +4071,8 @@
         "today": "Today",
         "yesterday": "Yesterday",
         "daysAgoLong_one": "{{count}} day ago",
-        "daysAgoLong_other": "{{count}} days ago"
+        "daysAgoLong_other": "{{count}} days ago",
+        "now": "Now"
     },
     "validation": {
         "emailRequired": "Email is required",
@@ -6534,7 +6540,8 @@
             "lessAria": "One less on {{what}}",
             "moreAria": "One more on {{what}}",
             "nothingOut": "Nothing to return: all items are back.",
-            "toPayment": "Go to payment"
+            "toPayment": "Go to payment",
+            "returnedNow": "Returned now"
         },
         "method": {
             "cash": "Cash",
@@ -6567,7 +6574,8 @@
             "payFirst": "Pay this first",
             "addDiscount": "Add discount",
             "editDiscount": "Change discount",
-            "check": "Check"
+            "check": "Check",
+            "now": "Now"
         },
         "queueRule": {
             "returned_first": "returned bills first",
@@ -6605,7 +6613,9 @@
             "todayFor": "Today on {{bill}}",
             "viewBill": "View bill",
             "fromTo": "{{from}} → {{to}}",
-            "extraDays": "Extra days"
+            "extraDays": "Extra days",
+            "unusedDays": "Unused days",
+            "giveBack": "Give back"
         },
         "dock": {
             "allOwe": "All bills owe",
@@ -6629,7 +6639,8 @@
             "discountWithReason": "Discount {{amount}} ({{reason}})",
             "paid": "Paid {{amount}} by {{method}}",
             "wallet": "Paid {{amount}} from credit",
-            "extraDays": "Extra days {{amount}}"
+            "extraDays": "Extra days {{amount}}",
+            "unusedDays": "Unused days −{{amount}}"
         },
         "review": {
             "owed": "Owed",
@@ -6666,7 +6677,9 @@
             "billsChange_one": "{{count}} bill changes",
             "billsChange_other": "{{count}} bills change",
             "noChangeYet": "No changes yet",
-            "waiting": "Working out the figures…"
+            "waiting": "Working out the figures…",
+            "giveBack": "Give back",
+            "giveBackHow": "Save, then open the bill and press Give back"
         },
         "errors": {
             "preview": "Could not work out the figures: {{message}}",
@@ -6688,7 +6701,8 @@
             "keptCredit": "{{amount}} kept as credit",
             "changeGiven": "Change given {{amount}}",
             "print": "Print",
-            "close": "Close"
+            "close": "Close",
+            "toGiveBack": "To give back: {{amount}}"
         }
     },
     "rentalDay": {
@@ -6713,7 +6727,11 @@
         "save": "Save",
         "saved": "Saved. New bills use this length of day.",
         "saveFailed": "Could not save. Try again.",
-        "shopReadOnly": "Set by GearGrid for your shop. Ask GearGrid if it needs to change."
+        "shopReadOnly": "Set by GearGrid for your shop. Ask GearGrid if it needs to change.",
+        "earlySwitch": "Back early: charge only the days used",
+        "earlyExample": "Rs. 500 a day for 7 days, back after 2 days: Rs. 1,000. Off: Rs. 3,500. A price for a set period (Rs. 600 for 3 days) stays whole.",
+        "earlyUsed": "Back early: only the days used are charged.",
+        "earlyAll": "Back early: all the agreed days are charged."
     },
     "permissionsPage": {
         "title": "Permissions",

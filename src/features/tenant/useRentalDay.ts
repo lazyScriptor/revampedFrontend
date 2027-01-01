@@ -21,8 +21,8 @@ export const useTenantRentalDay = (tenantId: string | null) =>
 export const useSaveTenantRentalDay = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ tenantId, graceMinutes }: { tenantId: string; graceMinutes: number }) =>
-      ((await api.put(`/super-admin/tenants/${tenantId}/rental-day`, { grace_minutes: graceMinutes })) as { data: RentalDaySettings }).data,
+    mutationFn: async ({ tenantId, graceMinutes, onlyDaysUsed }: { tenantId: string; graceMinutes?: number; onlyDaysUsed?: boolean }) =>
+      ((await api.put(`/super-admin/tenants/${tenantId}/rental-day`, { grace_minutes: graceMinutes, only_days_used: onlyDaysUsed })) as { data: RentalDaySettings }).data,
     onSuccess: (_data, { tenantId }) => {
       qc.invalidateQueries({ queryKey: ["sa-tenant-rental-day", tenantId] });
     },

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, FormControlLabel, Switch, TextField, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { dayLengthParts, graceFromDayLength } from "@/features/tenant/rentalDay";
 import { useSaveTenantRentalDay, useTenantRentalDay } from "@/features/tenant/useRentalDay";
@@ -73,6 +73,19 @@ export function TenantRentalDay({ tenantId }: { tenantId: string }) {
         </Box>
       )}
       <Typography variant="caption" sx={{ color: "#64748b", fontSize: "0.72rem" }}>{t("rentalDay.appliesNote")}</Typography>
+      <FormControlLabel
+        control={
+          <Switch
+            checked={data?.only_days_used === true}
+            disabled={!data || save.isPending}
+            onChange={(e) => save.mutate({ tenantId, onlyDaysUsed: e.target.checked }, { onSuccess: () => setSaved(true) })}
+            sx={{ "& .MuiSwitch-track": { bgcolor: "#64748b" }, "& .Mui-checked": { color: "#f59e0b !important" }, "& .Mui-checked + .MuiSwitch-track": { bgcolor: "#f59e0b !important" } }}
+          />
+        }
+        label={t("rentalDay.earlySwitch")}
+        sx={{ color: "#f1f5f9", "& .MuiFormControlLabel-label": { fontWeight: 700, fontSize: "0.9rem" } }}
+      />
+      <Typography variant="caption" sx={{ color: "#94a3b8", fontSize: "0.74rem" }}>{t("rentalDay.earlyExample")}</Typography>
       {saved && <Alert severity="success" sx={{ py: 0 }}>{t("rentalDay.saved")}</Alert>}
       {save.isError && <Alert severity="error" sx={{ py: 0 }}>{t("rentalDay.saveFailed")}</Alert>}
     </Box>

@@ -27,8 +27,8 @@ function Calculation({ parts }: { parts: PriceParts }) {
         {qty} = <b>{rs(parts.rent)}</b>
       </div>
       {more && (
-        <Box sx={{ color: more.kind === "late" ? RED : "text.primary" }}>
-          {more.kind === "late" ? t("invoices.billWindow.lateFee") : t("invoices.billWindow.extraDays")}:{" "}
+        <Box sx={{ color: more.kind === "late" ? RED : more.kind === "early" ? GREEN : "text.primary" }}>
+          {t(more.kind === "late" ? "invoices.billWindow.lateFee" : more.kind === "early" ? "invoices.billWindow.unusedDays" : "invoices.billWindow.extraDays")}:{" "}
           {more.days ? t("invoices.billWindow.days", { count: more.units }) : more.units} × {rs(parts.rate)}
           {more.perQty > 1 ? ` × ${more.perQty}` : ""} = <b>{rs(more.amount)}</b>
         </Box>

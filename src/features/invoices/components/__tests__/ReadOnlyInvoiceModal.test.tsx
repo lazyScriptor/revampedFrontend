@@ -269,6 +269,12 @@ describe("the bill window", () => {
     expect(priceParts(bill, { ...openEnded, locked_day_grace_minutes: 120, line_total_amount: 2000 })?.more).toMatchObject({ units: 1 });
   });
 
+  it("a machine back early: the unused days are shown as taken off", () => {
+    const early = { ...line, borrow_quantity: 1, good_returned_qty: 1, defective_returned_qty: 0, borrow_date: "2026-12-31", expected_return_date: "2027-01-06", actual_return_date: "2027-01-02", line_status: "Returned", locked_base_price: 600, locked_minimum_days: 3, locked_extra_daily_rate: 150, line_total_amount: 600 };
+    expect(priceParts(bill, early)?.more).toEqual({ kind: "early", units: 3, days: true, perQty: 1, amount: -450 });
+    expect(priceParts(bill, { ...early, actual_return_date: null })).toBeNull();
+  });
+
   it("shows only the amount when the price cannot be explained", () => {
     const odd = { ...line, line_total_amount: 9601 };
     expect(priceParts(bill, odd)).toBeNull();

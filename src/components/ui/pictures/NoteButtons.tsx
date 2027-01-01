@@ -1,17 +1,10 @@
 import { Box, ButtonBase } from "@mui/material";
-
-// Coloured like the real notes, so they are found without reading.
-const NOTES = [
-  { value: 100, colour: "#B4530A" },
-  { value: 500, colour: "#6D4AA3" },
-  { value: 1000, colour: "#2F7D4F" },
-  { value: 5000, colour: "#8F6E14" },
-];
+import { NOTES, noteColumns } from "./notes";
 
 /** Tapping a note adds its value. */
 export function NoteButtons({ onAdd, disabled }: { onAdd: (value: number) => void; disabled?: boolean }) {
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "7px" }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(12, minmax(0, 1fr))", gap: "7px" }}>
       {NOTES.map((n) => (
         <ButtonBase
           key={n.value}
@@ -20,6 +13,7 @@ export function NoteButtons({ onAdd, disabled }: { onAdd: (value: number) => voi
           onClick={() => onAdd(n.value)}
           aria-label={`+${n.value}`}
           sx={{
+            gridColumn: noteColumns(n.value),
             height: 44,
             borderRadius: "5px",
             bgcolor: n.colour,

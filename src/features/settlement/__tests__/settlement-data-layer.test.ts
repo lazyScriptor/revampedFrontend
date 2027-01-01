@@ -220,4 +220,14 @@ describe("paper colours, typing and currency", () => {
     expect(fmtLkr(12500, "si")).toBe("රු. 12,500");
     expect(fmtLkr(12500, "en")).toBe("Rs 12,500");
   });
+
+  it("unused days come off and the money to give back is kept", () => {
+    const p = normalizePreview({
+      bills: [{ invoice_id: 7, changed: true, before: { total: 1050, paid: 1050 }, after: { total: 600, paid: 1050, balance: 0, give_back: 450 }, changes: { early_credit: 450 } }],
+      totals: { give_back: 450 },
+    } as any);
+    expect(p.totals.give_back).toBe(450);
+    expect(p.bills[0]).toMatchObject({ early_credit: 450, after: { give_back: 450 } });
+    expect(p.bills[0].changes).toContainEqual({ kind: "early", amount: 450 });
+  });
 });

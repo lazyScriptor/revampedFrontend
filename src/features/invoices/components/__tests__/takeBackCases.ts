@@ -48,9 +48,6 @@ export interface Choice {
   name: string;
   /** Per line, only what differs from "all back, good". */
   lines?: { good: number; broken: number }[];
-  pay?: string;
-  payAll?: boolean;
-  method?: "Card" | "Transfer" | "Cheque";
   noId?: boolean;
   waive?: boolean;
   date?: string;
@@ -60,10 +57,7 @@ export const CHOICES: Choice[] = [
   { name: "everything back, nothing paid" },
   { name: "part back with broken ones", lines: [{ good: 2, broken: 1 }, { good: 0, broken: 0 }] },
   { name: "all broken", lines: [{ good: 0, broken: 4 }, { good: 0, broken: 2 }] },
-  { name: "typed amount by bank, ID stays", pay: "1250.50", method: "Transfer" },
-  { name: "whole balance in cash", payAll: true },
-  { name: "money only", lines: [{ good: 0, broken: 0 }, { good: 0, broken: 0 }], pay: "500", method: "Card" },
-  { name: "late fee waived", waive: true, payAll: true, method: "Cheque" },
-  { name: "past date with a reason", date: "2026-12-22", payAll: true },
+  { name: "late fee waived", waive: true },
+  { name: "past date with a reason", date: "2026-12-22" },
   { name: "no ID kept", noId: true },
 ];

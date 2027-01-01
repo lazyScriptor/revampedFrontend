@@ -37,6 +37,10 @@ export interface PaperModel {
   late: number;
   /** Rental for extra days on lines with no due date. */
   extra_days?: number;
+  /** Taken off for unused days. */
+  early?: number;
+  /** Paid more than the bill costs: to hand back. */
+  give_back?: number;
   /** Owed before today's money. */
   owed: number;
   discount_reason?: string | null;
@@ -396,6 +400,7 @@ export function BillPaper({
           {((model.extra_days ?? 0) > 0 || (was?.extra_days ?? 0) > 0) && (
             <FigureRow label={t("settlement.paper.extraDays")} value={model.extra_days ?? 0} was={was?.extra_days} />
           )}
+          {(model.early ?? 0) > 0 && <FigureRow label={t("settlement.paper.unusedDays")} value={-(model.early ?? 0)} />}
           {(model.discount > 0 || (was?.discount ?? 0) > 0) && (
             <FigureRow
               label={t("settlement.paper.discount")}
@@ -407,6 +412,7 @@ export function BillPaper({
           )}
           <FigureRow label={t("settlement.paper.total")} value={model.total} was={was?.total} />
           <FigureRow label={t("settlement.paper.paidBefore")} value={model.paid_before} />
+          {(model.give_back ?? 0) > 0 && <FigureRow label={t("settlement.paper.giveBack")} value={model.give_back ?? 0} mark />}
           {mode === "review" && todayAmt > 0 && (
             <FigureRow label={t("settlement.paper.paidToday")} value={todayAmt} was={0} mark />
           )}

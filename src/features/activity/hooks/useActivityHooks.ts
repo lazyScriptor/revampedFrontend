@@ -1,3 +1,4 @@
+import { whenMoment } from "@/lib/dates";
 import { useFeature } from "@/features/plan/usePlan";
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -243,19 +244,21 @@ export function useUpdateActivitySettings() {
 export function useReturnDatePreview(
   invoiceId: number | null | undefined,
   actualReturnDate: string,
-  isBackdated: boolean,
+  /** "HH:MM", or "" for now. */
+  actualReturnTime: string,
+  enabled: boolean,
   lines?: Array<{ line_id: number; good_qty: number; defective_qty: number }>,
 ) {
   const [data, setData] = useState<ReturnPreviewResponse | undefined>(undefined);
   const linesKey = JSON.stringify(lines ?? []);
 
   useEffect(() => {
-    if (!invoiceId || !isBackdated || !actualReturnDate) {
+    if (!invoiceId || !enabled || !actualReturnDate) {
       setData(undefined);
       return;
     }
     let active = true;
-    fetchReturnDatePreview(invoiceId, actualReturnDate, lines)
+    fetchReturnDatePreview(invoiceId, actualReturnDate, lines, whenMoment(actualReturnDate, actualReturnTime))
       .then((res) => {
         if (active) setData(res);
       })
@@ -266,7 +269,7 @@ export function useReturnDatePreview(
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [invoiceId, actualReturnDate, isBackdated, linesKey]);
+  }, [invoiceId, actualReturnDate, actualReturnTime, enabled, linesKey]);
 
   return { data };
 }

@@ -1499,9 +1499,13 @@
             "idAfterPaid": "සල්ලි ඔක්කොම ගෙව්වම ආපහු දෙන්න.",
             "collectNow": "දැන් අය කරන මුදල (Rs.)",
             "fullBalance": "සම්පූර්ණ ශේෂය",
-            "nothingToConfirm": "අවම වශයෙන් ආපසු ලැබුණු ඒකකයක් හෝ ගෙවීමක් ඇතුළත් කරන්න.",
+            "nothingToConfirm": "කීයක් ආවද කියලා දාන්න.",
             "paidBy": "ගෙවූ ක්‍රමය",
-            "inclExtraDays": "අමතර දින සඳහා Rs. {{fee}} ඇතුළුව"
+            "inclExtraDays": "අමතර දින සඳහා Rs. {{fee}} ඇතුළුව",
+            "agreedUsed": "කතා කළේ දවස් {{agreed}}යි · පාවිච්චි කළේ {{used}}යි",
+            "unusedDays": "පාවිච්චි නොකළ දවස්වලට Rs. {{amount}} අඩුයි",
+            "giveBack": "පාරිභෝගිකයාට ආපසු දෙන්න",
+            "doneGiveBack": "මැෂින් එක ගත්තා. දැන් Rs. {{amount}} ආපසු දෙන්න."
         },
         "status": {
             "active": "සක්‍රිය",
@@ -1663,7 +1667,8 @@
             "days_one": "{{count}} දවස්",
             "days_other": "{{count}} දවස්",
             "daysLate_one": "{{count}} දවස් පරක්කුයි",
-            "daysLate_other": "{{count}} දවස් පරක්කුයි"
+            "daysLate_other": "{{count}} දවස් පරක්කුයි",
+            "unusedDays": "පාවිච්චි නොකළ දවස්"
         },
         "newBill": {
             "newBill": "අලුත් බිල",
@@ -4066,7 +4071,8 @@
         "today": "අද",
         "yesterday": "ඊයේ",
         "daysAgoLong_one": "දින {{count}}කට පෙර",
-        "daysAgoLong_other": "දින {{count}}කට පෙර"
+        "daysAgoLong_other": "දින {{count}}කට පෙර",
+        "now": "දැන්"
     },
     "validation": {
         "emailRequired": "විද්‍යුත් තැපෑල අත්‍යවශ්‍යයි",
@@ -6534,7 +6540,8 @@
             "lessAria": "{{what}} එකක් අඩු කරන්න",
             "moreAria": "{{what}} එකක් වැඩි කරන්න",
             "nothingOut": "ආපසු ගැනීමට කිසිවක් නැත: සියලු භාණ්ඩ ආපසු ලැබී ඇත.",
-            "toPayment": "ගෙවීමට යන්න"
+            "toPayment": "ගෙවීමට යන්න",
+            "returnedNow": "දැන් ආවා"
         },
         "method": {
             "cash": "මුදල්",
@@ -6567,7 +6574,8 @@
             "payFirst": "මෙය මුලින් ගෙවන්න",
             "addDiscount": "වට්ටමක් එක් කරන්න",
             "editDiscount": "වට්ටම වෙනස් කරන්න",
-            "check": "පරීක්ෂා කරන්න"
+            "check": "පරීක්ෂා කරන්න",
+            "now": "දැන්"
         },
         "queueRule": {
             "returned_first": "ආපසු ආ බිල්පත් මුලින්",
@@ -6605,7 +6613,9 @@
             "todayFor": "{{bill}} සඳහා අද",
             "viewBill": "බිල්පත බලන්න",
             "fromTo": "{{from}} → {{to}}",
-            "extraDays": "අමතර දින"
+            "extraDays": "අමතර දින",
+            "unusedDays": "පාවිච්චි නොකළ දවස්",
+            "giveBack": "ආපසු දෙන්න"
         },
         "dock": {
             "allOwe": "සියලු බිල්පත්වල හිඟය",
@@ -6629,7 +6639,8 @@
             "discountWithReason": "වට්ටම {{amount}} ({{reason}})",
             "paid": "{{method}} මගින් {{amount}} ගෙවා ඇත",
             "wallet": "ඉතිරි මුදලෙන් {{amount}} ගෙවා ඇත",
-            "extraDays": "අමතර දින {{amount}}"
+            "extraDays": "අමතර දින {{amount}}",
+            "unusedDays": "පාවිච්චි නොකළ දවස් −{{amount}}"
         },
         "review": {
             "owed": "හිඟය",
@@ -6666,7 +6677,9 @@
             "billsChange_one": "බිල්පත් {{count}}ක් වෙනස් වේ",
             "billsChange_other": "බිල්පත් {{count}}ක් වෙනස් වේ",
             "noChangeYet": "තවම වෙනසක් නැත",
-            "waiting": "සංඛ්‍යා ගණනය කරමින්…"
+            "waiting": "සංඛ්‍යා ගණනය කරමින්…",
+            "giveBack": "ආපසු දෙන්න",
+            "giveBackHow": "සේව් කරලා බිල ඇරලා \"දෙන්න\" ඔබන්න"
         },
         "errors": {
             "preview": "සංඛ්‍යා ගණනය කිරීම අසාර්ථක විය: {{message}}",
@@ -6688,7 +6701,8 @@
             "keptCredit": "{{amount}} ගිණුමේ තැබුවා",
             "changeGiven": "දුන් ඉතිරි මුදල් {{amount}}",
             "print": "මුද්‍රණය කරන්න",
-            "close": "වසන්න"
+            "close": "වසන්න",
+            "toGiveBack": "ආපසු දිය යුතුයි: {{amount}}"
         }
     },
     "rentalDay": {
@@ -6713,7 +6727,11 @@
         "save": "සුරකින්න",
         "saved": "සුරැකුවා. අලුත් බිල්පත් මෙම දවසේ දිග භාවිත කරයි.",
         "saveFailed": "සුරැකීමට නොහැකි විය. නැවත උත්සාහ කරන්න.",
-        "shopReadOnly": "ඔබේ ආයතනය සඳහා GearGrid විසින් සකසයි. වෙනස් කළ යුතු නම් GearGrid අමතන්න."
+        "shopReadOnly": "ඔබේ ආයතනය සඳහා GearGrid විසින් සකසයි. වෙනස් කළ යුතු නම් GearGrid අමතන්න.",
+        "earlySwitch": "කලින් ගෙනාවොත්: පාවිච්චි කළ දවස්වලට විතරක් ගන්න",
+        "earlyExample": "දවසකට රු. 500, දවස් 7කට, දවස් 2කින් ගෙනාවොත් රු. 1,000යි. මේක නැත්නම් රු. 3,500යි. දවස් ගාණකට තියෙන ගාන (දවස් 3කට රු. 600) අඩු වෙන්නේ නෑ.",
+        "earlyUsed": "කලින් ගෙනාවොත් පාවිච්චි කළ දවස්වලට විතරයි ගන්නේ.",
+        "earlyAll": "කලින් ගෙනාවත් කතා කළ දවස් ඔක්කොටම ගන්නවා."
     },
     "permissionsPage": {
         "title": "අවසර",

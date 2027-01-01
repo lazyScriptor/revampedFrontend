@@ -25,6 +25,23 @@ export const formatLocalDate = (d: Date): string => {
 
 export const todayLocalStr = (): string => formatLocalDate(new Date());
 
+/** "HH:MM" of a moment, in local time. */
+export const clockOf = (d: Date): string => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/** The moment of a picked day and time. No time picked: now for today, this time of day for another day. */
+export const whenMoment = (ymd: string, hhmm = "", now: Date = new Date()): Date => {
+  const picked = /^\d{2}:\d{2}$/.test(hhmm);
+  if (!picked && ymd === formatLocalDate(now)) return now;
+  const [y, m, d] = ymd.split("-").map(Number);
+  const [h, min] = (picked ? hhmm : clockOf(now)).split(":").map(Number);
+  return new Date(y, m - 1, d, h, min, picked ? 0 : now.getSeconds());
+};
+
+/** Nothing was picked: it is happening now. */
+export const isNowWhen = (ymd: string, hhmm = ""): boolean => !hhmm && ymd === todayLocalStr();
+
+export const isFutureWhen = (ymd: string, hhmm = ""): boolean => whenMoment(ymd, hhmm).getTime() > Date.now() + 60_000;
+
 export const addDaysLocal = (dateStr: string, days: number): string => {
   const [y, m, d] = dateStr.split("-").map(Number);
   if (!y || !m || !d) return dateStr;

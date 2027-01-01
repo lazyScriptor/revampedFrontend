@@ -121,31 +121,7 @@ describe("ReturnSettlementDialog (handover)", () => {
     expect(l.good_qty + l.defective_qty).toBe(4);
   });
 
-  it("the payment amount can be typed with decimals", async () => {
-    const user = userEvent.setup();
-    renderDialog();
-    await user.type(screen.getByLabelText(/Collect now/i), "1250.50");
-    fireEvent.click(takeBack());
-    expect(submitted().final_payment_amount).toBe(1250.5);
-  });
-
-  it("the payment is Cash by default and can be marked as a transfer (so the cash locker does not count it)", async () => {
-    renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
-    fireEvent.click(screen.getByRole("button", { name: "Bank" }));
-    fireEvent.click(takeBack());
-    expect(submitted().payment_method).toBe("Transfer");
-  });
-
-  it("'Full balance' fills the amount still owed (invoice total − paid)", async () => {
-    renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: "All" }));
-    fireEvent.click(takeBack());
-    expect(submitted().final_payment_amount).toBe(1500); // 2000 − 500
-    expect(submitted().payment_method).toBe("Cash");
-  });
-
-  it("confirm is disabled when nothing is returning and no payment is entered", async () => {
+  it("confirm is disabled when nothing is returning", async () => {
     const user = userEvent.setup();
     renderDialog();
     const returning = screen.getByRole("textbox", { name: "Good" });

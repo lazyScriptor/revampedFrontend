@@ -2,7 +2,7 @@ import { useFeature } from "@/features/plan/usePlan";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import { todayLocalStr } from "@/lib/dates";
+import { isFutureWhen, isNowWhen, todayLocalStr, whenMoment } from "@/lib/dates";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useInvoiceDetails } from "@/features/invoices/hooks/useInvoiceHooks";
 import { ReadOnlyInvoiceModal } from "@/features/invoices/components/ReadOnlyInvoiceModal";
@@ -98,6 +98,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
   // Machines
   const [returns, setReturns] = useState<Record<number, ReturnDraft>>({});
   const [returnDate, setReturnDate] = useState(todayLocalStr());
+  const [returnTime, setReturnTime] = useState("");
   const [returnDateReason, setReturnDateReason] = useState<ReasonValue | null>(null);
   const [splitRule, setSplitRule] = useState<SplitRule>("oldest_first");
 
@@ -109,6 +110,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
   const [method, setMethod] = useState<string>("Cash");
   const [second, setSecond] = useState<SecondMethod | null>(null);
   const [payDate, setPayDate] = useState(todayLocalStr());
+  const [payTime, setPayTime] = useState("");
   const [payDateReason, setPayDateReason] = useState<ReasonValue | null>(null);
   const [useWallet, setUseWallet] = useState(false);
   const [leftoverMode, setLeftoverMode] = useState<LeftoverMode>("change");
@@ -132,6 +134,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
     setNotice(null);
     setReturns({});
     setReturnDate(todayLocalStr());
+    setReturnTime("");
     setReturnDateReason(null);
     setSplitRule("oldest_first");
     setTyped(null);
@@ -139,6 +142,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
     setMethod("Cash");
     setSecond(null);
     setPayDate(todayLocalStr());
+    setPayTime("");
     setPayDateReason(null);
     setUseWallet(false);
     setLeftoverMode("change");
@@ -232,7 +236,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
 
   const request = useMemo<SettlementPreviewRequest | null>(() => {
     if (!customerId) return null;
-    const payExtra = backDatedPay ? { payment_date: payDate, ...(payDateReason ? { date_reason: payDateReason } : {}) } : {};
+    const payExtra = isNowWhen(payDate, payTime) ? {} : { payment_date: whenMoment(payDate, payTime).toISOString(), ...(backDatedPay && payDateReason ? { date_reason: payDateReason } : {}) };
     const payments: SettlementPaymentInput[] = [];
     if (cash - secondAmount > 0) payments.push({ amount: Math.round((cash - secondAmount) * 100) / 100, method, ...payExtra });
     if (secondAmount > 0 && second) payments.push({ amount: secondAmount, method: second.method, ...payExtra });
@@ -241,7 +245,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
     return {
       ...(pickedIds.length > 0 ? { invoice_ids: [...pickedIds].sort((a, b) => a - b) } : {}),
       ...(returnsInput.length > 0 ? { returns: returnsInput } : {}),
-      ...(returnsInput.length > 0 && returnDate !== todayLocalStr() ? { return_date: returnDate } : {}),
+      ...(returnsInput.length > 0 && !isNowWhen(returnDate, returnTime) ? { return_date: whenMoment(returnDate, returnTime).toISOString() } : {}),
       ...(backDatedReturn && returnDateReason ? { date_reason: returnDateReason } : {}),
       split_rule: splitRule,
       ...(payments.length > 0 ? { payments } : {}),
@@ -252,8 +256,8 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
       ...(walletUse > 0 ? { use_wallet_amount: Math.round(walletUse * 100) / 100 } : {}),
     };
   }, [
-    customerId, pickedIds, returnsInput, returnDate, backDatedReturn, returnDateReason, splitRule, cash, secondAmount, second,
-    method, backDatedPay, payDate, payDateReason, queueOrder, queueRule, orderedBills, fixed, pool, discounts, leftoverMode, walletUse,
+    customerId, pickedIds, returnsInput, returnDate, returnTime, backDatedReturn, returnDateReason, splitRule, cash, secondAmount, second,
+    method, backDatedPay, payDate, payTime, payDateReason, queueOrder, queueRule, orderedBills, fixed, pool, discounts, leftoverMode, walletUse,
   ]);
 
   const { preview, isCurrent, requestKey, setPreview, isUpdating, error: previewError } = useDebouncedSettlementPreview(
@@ -374,6 +378,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
 
   // ── Validation and errors in plain words ──
   const blocked: string | null = (() => {
+    if ((returnsInput.length > 0 && isFutureWhen(returnDate, returnTime)) || (cash > 0 && isFutureWhen(payDate, payTime))) return t("reasons.futureDateBlocked");
     if (previewError) return t("settlement.errors.preview", { message: previewError });
     if (backDatedReturn && !isReasonValid(returnDateReason)) return t("settlement.errors.returnReason");
     if (backDatedPay && cash > 0 && !isReasonValid(payDateReason)) return t("settlement.errors.payReason");
@@ -509,7 +514,11 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
         }}
         onAllBack={() => setReturns(Object.fromEntries(machineRows.map((m) => [m.equipment_id, { qty: m.out, damaged: returns[m.equipment_id]?.damaged ?? 0 }])))}
         returnDate={returnDate}
-        onChangeReturnDate={setReturnDate}
+        returnTime={returnTime}
+        onChangeReturnDate={(d, time) => {
+          setReturnDate(d);
+          setReturnTime(time);
+        }}
         dateReason={returnDateReason}
         onChangeDateReason={setReturnDateReason}
         cheaper={basePreview?.cheaper ?? { available: false, saving: 0 }}
@@ -537,7 +546,11 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
         second={second}
         onSecondChange={setSecond}
         payDate={payDate}
-        onPayDateChange={setPayDate}
+        payTime={payTime}
+        onPayDateChange={(d, time) => {
+          setPayDate(d);
+          setPayTime(time);
+        }}
         payDateReason={payDateReason}
         onPayDateReasonChange={setPayDateReason}
         owedTotal={owedTotal}
