@@ -2,6 +2,7 @@ import { Box } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
 import { TONES } from "@/features/invoices/components/billWindow/parts";
+import { PayInPartsButton, PlanLine } from "./PayInParts";
 import type { CustomerRisk, RiskLevel } from "./risk.api";
 
 const FACE: Record<RiskLevel, { tone: keyof typeof TONES; icon: IconName }> = {
@@ -32,9 +33,13 @@ export function RiskCard({ risk, customerId, warnOnly = false }: { risk: Custome
             {t("risk.toPay")} {rs(risk.owes)}
           </Box>
         )}
-        {risk.level !== "green" && risk.days > 0 && <Box sx={{ fontSize: 14, fontWeight: 600 }}>{t("risk.days", { count: risk.days })}</Box>}
+        {risk.plan && <Box sx={{ my: "6px" }}><PlanLine plan={risk.plan} /></Box>}
+        {risk.level !== "green" && risk.days > 0 && !risk.plan && <Box sx={{ fontSize: 14, fontWeight: 600 }}>{t("risk.days", { count: risk.days })}</Box>}
         {risk.reason === "limit" && <Box sx={{ fontSize: 14, fontWeight: 600 }}>{t("risk.overLimit", { limit: rs(risk.limit) })}</Box>}
         {hint && <Box sx={{ fontSize: 14, fontWeight: 600, mt: "3px" }}>{hint}</Box>}
+        {customerId !== undefined && risk.level !== "green" && risk.reason !== "blocked" && (
+          <Box sx={{ mt: "8px" }}><PayInPartsButton customerId={risk.customer_id} name={risk.name} owes={risk.owes} bills={risk.bills} plan={risk.plan} /></Box>
+        )}
       </Box>
     </Box>
   );

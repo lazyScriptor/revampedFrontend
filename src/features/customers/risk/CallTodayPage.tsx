@@ -8,6 +8,7 @@ import { TONES } from "@/features/invoices/components/billWindow/parts";
 import { ReadOnlyInvoiceModal } from "@/features/invoices/components/ReadOnlyInvoiceModal";
 import { RowCallControls } from "@/features/collections/components/RowCallControls";
 import { LastCallLine } from "@/features/collections/components/LastCallLine";
+import { PayInPartsButton, PlanLine } from "./PayInParts";
 import { useCallToday, type CallTodayRow } from "./risk.api";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
@@ -27,6 +28,7 @@ function Person({ row, onBill }: { row: CallTodayRow; onBill: (id: number) => vo
         <Typography sx={{ fontSize: 15, color: "text.secondary", ...NUM }}>{row.phone}</Typography>
         {row.step >= 21 && row.address && <Typography sx={{ fontSize: 14, color: "text.secondary" }}>{row.address}</Typography>}
         <LastCallLine lastCall={row.last_call} />
+        {row.plan && <Box sx={{ mt: "6px" }}><PlanLine plan={row.plan} /></Box>}
       </Box>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: "8px", flex: "1 1 220px" }}>
         {row.bills.map((b) => (
@@ -37,6 +39,7 @@ function Person({ row, onBill }: { row: CallTodayRow; onBill: (id: number) => vo
         ))}
       </Box>
       <RowCallControls customerId={row.customer_id} customerName={row.name} phone={row.phone} invoiceIds={row.bills.map((b) => b.invoice_id)} lastCall={row.last_call} compact={false} />
+      <PayInPartsButton customerId={row.customer_id} name={row.name} owes={row.owes} bills={row.bills} plan={row.plan} />
     </Box>
   );
 }
@@ -47,11 +50,20 @@ export default function CallTodayPage() {
   const { data, isLoading, isError, refetch } = useCallToday();
   const [bill, setBill] = useState<number | null>(null);
   const rows = data?.customers ?? [];
+  const paying = data?.paying ?? [];
+  const planOf = (r: CallTodayRow) => (r.plan && r.plan.state !== "ok" ? r.plan.state : null);
   const steps = data?.steps ?? [];
   const last = steps.length - 1;
   // The last step always means "tell the owner", however many steps the shop's days give.
-  const groups = [...steps.map((days, i) => ({ days, text: i === last ? 4 : Math.min(i + 1, 3) })).reverse(), { days: 0, text: 0 }]
-    .map((g) => ({ ...g, rows: rows.filter((r) => r.step === g.days).sort((a, b) => Number(calledToday(a)) - Number(calledToday(b))) }))
+  const groups = [
+    { key: "missed", days: 0, text: "Missed", tone: TONES.late, rows: rows.filter((r) => planOf(r) === "missed") },
+    { key: "today", days: 0, text: "Today", tone: TONES.out, rows: rows.filter((r) => planOf(r) === "today") },
+    ...[...steps.map((days, i) => ({ days, text: i === last ? 4 : Math.min(i + 1, 3) })).reverse(), { days: 0, text: 0 }]
+      .map((g) => ({ ...g, key: String(g.days), tone: g.text === 4 ? TONES.late : g.text >= 2 ? TONES.out : TONES.plain, rows: rows.filter((r) => !planOf(r) && r.step === g.days) })),
+    // Nobody to call here: they pay as agreed.
+    { key: "paying", days: 0, text: "Paying", tone: TONES.back, rows: paying },
+  ]
+    .map((g) => ({ ...g, rows: [...g.rows].sort((a, b) => Number(calledToday(a)) - Number(calledToday(b))) }))
     .filter((g) => g.rows.length > 0);
 
   return (
@@ -76,8 +88,8 @@ export default function CallTodayPage() {
           </Box>
         )}
         {groups.map((g) => (
-          <Box key={g.days} component="section" data-testid={`call-group-${g.days}`} sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: "16px", overflow: "hidden" }}>
-            <Box sx={{ p: "12px 16px", ...(g.text === 4 ? TONES.late : g.text >= 2 ? TONES.out : TONES.plain), ...NUM }}>
+          <Box key={g.key} component="section" data-testid={`call-group-${g.key}`} sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: "16px", overflow: "hidden" }}>
+            <Box sx={{ p: "12px 16px", ...g.tone, ...NUM }}>
               <Typography component="h2" sx={{ fontSize: 18, fontWeight: 800 }}>{t(`callToday.step${g.text}`, { days: g.days })} · {g.rows.length}</Typography>
               <Typography sx={{ fontSize: 15, fontWeight: 600 }}>{t(`callToday.step${g.text}Do`)}</Typography>
             </Box>

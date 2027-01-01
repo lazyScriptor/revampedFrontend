@@ -16,15 +16,34 @@ export interface RiskBill {
   out: boolean;
 }
 
+export type PayEvery = "week" | "two_weeks" | "month";
+
+/** "Rs. 5,000 every week": the server works out from the payments whether it is kept. */
+export interface PaymentPlan {
+  plan_id: number;
+  amount: number;
+  every: PayEvery;
+  first_on: string;
+  /** ok: nothing to pay yet. today: pay today. missed: a payment day went by. */
+  state: "ok" | "today" | "missed";
+  /** The payment day this is about: the next one, today, or the one missed. */
+  on: string;
+  to_pay: number;
+  paid: number;
+  owes: number;
+  missed_before: number;
+}
+
 export interface CustomerRisk {
   customer_id: number;
   name: string;
   level: RiskLevel;
-  reason: "blocked" | "days" | "limit" | null;
+  reason: "blocked" | "days" | "limit" | "plan" | "plan_missed" | null;
   days: number;
   owes: number;
   limit: number;
   is_new: boolean;
+  plan?: PaymentPlan | null;
   bills: RiskBill[];
 }
 
@@ -54,6 +73,7 @@ export interface CallTodayRow {
   /** 0 = only its return day has passed. */
   step: number;
   owes: number;
+  plan?: PaymentPlan | null;
   bills: RiskBill[];
   last_call: LastCallSummary | null;
 }
@@ -102,6 +122,19 @@ export const useSaveRiskSettings = () => {
 export const useCallToday = () =>
   useQuery({
     queryKey: [...RISK_KEY, "call-today"],
-    queryFn: async () => ((await api.get("/customers/call-today")) as any).data as { steps: number[]; customers: CallTodayRow[] },
+    queryFn: async () => ((await api.get("/customers/call-today")) as any).data as { steps: number[]; customers: CallTodayRow[]; paying?: CallTodayRow[] },
     staleTime: 30_000,
   });
+
+const useAfterPlan = () => {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: RISK_KEY });
+};
+export const useSavePlan = (customerId: number) => {
+  const onSuccess = useAfterPlan();
+  return useMutation({ mutationFn: (body: { amount: number; every: PayEvery; first_on: string }) => api.put(`/customers/${customerId}/payment-plan`, body), onSuccess });
+};
+export const useStopPlan = (customerId: number) => {
+  const onSuccess = useAfterPlan();
+  return useMutation({ mutationFn: () => api.delete(`/customers/${customerId}/payment-plan`), onSuccess });
+};

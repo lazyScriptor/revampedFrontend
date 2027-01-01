@@ -2550,7 +2550,35 @@
             "logOut": "Log out"
         },
         "lockedTitle": "Not included in your plan",
-        "lockedBody": "This isn't part of your {{tier}} plan. Contact GearGrid to add it."
+        "lockedBody": "This isn't part of your {{tier}} plan. Contact GearGrid to add it.",
+        "title": "Paying in parts",
+        "change": "Change the plan",
+        "howMuch": "How much each time?",
+        "howOften": "How often?",
+        "every": {
+            "week": "Every week",
+            "two_weeks": "Every 2 weeks",
+            "month": "Every month"
+        },
+        "each": {
+            "week": "{{amount}} every week",
+            "two_weeks": "{{amount}} every 2 weeks",
+            "month": "{{amount}} every month"
+        },
+        "firstDay": "First payment day",
+        "from": "from {{day}}",
+        "times_one": "{{count}} payment and it is done",
+        "times_other": "{{count}} payments and it is done",
+        "growing": "A machine is still out, so the amount will grow.",
+        "tooMuch": "That is more than they owe.",
+        "badDay": "Choose a day in the next 2 months.",
+        "agree": "Agree",
+        "stop": "Stop paying in parts",
+        "ok": "Next: {{amount}} on {{day}}",
+        "today": "Pay today: {{amount}}",
+        "missed": "Missed {{day}}. To pay: {{amount}}",
+        "missedBefore_one": "Missed {{count}} plan before",
+        "missedBefore_other": "Missed {{count}} plans before"
     },
     "superAdmin": {
         "overdue": {
@@ -6964,7 +6992,13 @@
         "back": "Machines are back",
         "failed": "Could not load the list",
         "again": "Try again",
-        "total": "{{count}} to call"
+        "total": "{{count}} to call",
+        "stepMissed": "Missed their payment day",
+        "stepMissedDo": "Call first. Ask for the money today.",
+        "stepToday": "Payment day is today",
+        "stepTodayDo": "Remind them in a kind way.",
+        "stepPaying": "Paying in parts",
+        "stepPayingDo": "They pay as agreed. No need to call."
     },
     "photos": {
         "front": "Front",

@@ -8,8 +8,8 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import CallTodayPage from "../CallTodayPage";
 import RiskSettingsPage from "../RiskSettingsPage";
 
-const { post, get, put } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), put: vi.fn() }));
-vi.mock("@/lib/api", () => ({ api: { post, get, put, patch: vi.fn(), delete: vi.fn() } }));
+const { post, get, put, del } = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn(), put: vi.fn(), del: vi.fn() }));
+vi.mock("@/lib/api", () => ({ api: { post, get, put, patch: vi.fn(), delete: del } }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn(), useSearch: () => ({ mode: "dispatch" }) }));
 vi.mock("@/features/invoices/components/InvoiceReceipt", () => ({ InvoiceReceipt: () => null }));
 vi.mock("@/features/invoices/components/PosLedgerPanel", async (o) => ({ ...(await o<any>()), PosLedgerPanel: () => null }));
@@ -59,6 +59,16 @@ describe("a late customer at the new bill", () => {
     expect(card).toHaveTextContent("Do not give");
     expect(card).toHaveTextContent("Rs. 21,000");
     expect(card).toHaveTextContent("40 days not paid");
+  });
+
+  it("shows the plan instead of the days while paying in parts", async () => {
+    risk = { ...risk, mode: "warn", needs_code: false, risk: { ...red, level: "yellow", reason: "plan", plan: { plan_id: 1, amount: 5000, every: "month", first_on: "2027-01-08", state: "ok", on: "2027-02-08", to_pay: 5000, paid: 5000, owes: 21000, missed_before: 1 } } };
+    newBill();
+    const card = await screen.findByTestId("risk-card");
+    expect(card).toHaveTextContent("Next: Rs. 5,000 on Mon, 8 Feb");
+    expect(card).toHaveTextContent("Rs. 5,000 every month · Missed 1 plan before");
+    expect(card).not.toHaveTextContent("days not paid");
+    expect(within(card).getByTestId("pay-in-parts")).toHaveTextContent("Change the plan");
   });
 
   it("asks for the owner's code and sends it with the bill", async () => {
@@ -114,6 +124,44 @@ describe("call today", () => {
     expect(top.getByText("Tell the owner. No new bills.")).toBeInTheDocument();
     expect(top.getByText("Ann")).toBeInTheDocument();
     expect(within(screen.getByTestId("call-group-0")).getByText("Ben")).toBeInTheDocument();
+  });
+  const plan = (over = {}) => ({ plan_id: 1, amount: 5000, every: "week", first_on: "2027-01-08", state: "ok", on: "2027-01-15", to_pay: 5000, paid: 0, owes: 20000, missed_before: 0, ...over });
+  const person = (customer_id: number, name: string, over = {}) => ({ customer_id, name, phone: "0770000001", address: null, level: "yellow", days: 20, step: 14, owes: 20000, last_call: null, bills: [{ invoice_id: 5, owes: 20000, unpaid_days: 20, days_out: 0, late_days: 0, out: false }], ...over });
+
+  it("missed payment days come first; who pays as agreed is at the end", async () => {
+    calls.customers = [person(1, "Ann", { plan: plan({ state: "missed", on: "2027-01-08" }) }), person(2, "Ben", { plan: plan({ state: "today" }), step: 0 }), person(3, "Cal")];
+    calls.paying = [person(4, "Dan", { plan: plan() })];
+    show(<CallTodayPage />);
+    await screen.findByText("Ann");
+    expect(screen.getAllByTestId(/^call-group-/).map((g) => g.getAttribute("data-testid"))).toEqual(["call-group-missed", "call-group-today", "call-group-14", "call-group-paying"]);
+    expect(within(screen.getByTestId("call-group-missed")).getByTestId("plan-line")).toHaveTextContent("Missed Fri, 8 Jan. To pay: Rs. 5,000");
+    expect(within(screen.getByTestId("call-group-paying")).getByTestId("plan-line")).toHaveTextContent("Next: Rs. 5,000 on Fri, 15 Jan");
+    expect(screen.getByText("3 to call")).toBeInTheDocument();
+  });
+  it("agrees a plan: amount, how often, first day", async () => {
+    put.mockResolvedValue({ data: {} });
+    calls.customers = [person(3, "Cal")];
+    show(<CallTodayPage />);
+    fireEvent.click(await screen.findByTestId("pay-in-parts"));
+    expect(screen.getByTestId("plan-save")).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "How much each time?" }), { target: { value: "25000" } });
+    expect(screen.getByText("That is more than they owe.")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "How much each time?" }), { target: { value: "6000" } });
+    expect(screen.getByTestId("plan-words")).toHaveTextContent("4 payments and it is done");
+    fireEvent.click(screen.getByTestId("every-two_weeks"));
+    const first = (screen.getByTestId("plan-first") as HTMLInputElement).value;
+    fireEvent.click(screen.getByTestId("plan-save"));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("/customers/3/payment-plan", { amount: 6000, every: "two_weeks", first_on: first }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+  it("a running plan can be stopped", async () => {
+    del.mockResolvedValue({});
+    calls.paying = [person(4, "Dan", { plan: plan() })];
+    show(<CallTodayPage />);
+    expect(await screen.findByText("Nobody to call today")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("pay-in-parts"));
+    fireEvent.click(screen.getByRole("button", { name: "Stop paying in parts" }));
+    await waitFor(() => expect(del).toHaveBeenCalledWith("/customers/4/payment-plan"));
   });
   it("says when there is nobody", async () => {
     show(<CallTodayPage />);
