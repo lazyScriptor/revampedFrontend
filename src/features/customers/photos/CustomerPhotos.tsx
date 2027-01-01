@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useEffect, useRef, useState } from "react";
 import { Box, ButtonBase, CircularProgress, Dialog, DialogContent, IconButton } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
@@ -57,7 +58,8 @@ function Viewer({ photos, start, onClose, onDeleted }: { photos: CustomerPhoto[]
 export function CustomerPhotos({ customerId, name, photos, onChange, onFresh, onSending }: { customerId: number | null; name?: string; photos: CustomerPhoto[]; onChange: (photos: CustomerPhoto[]) => void; /** Photos that arrived just now. */ onFresh?: (photos: CustomerPhoto[]) => void; onSending?: (sending: boolean) => void }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState<CustomerPhoto | null>(null);
-  const mayAdd = useAuthStore((s) => s.hasAnyPermission("customer:create", "customer:edit"));
+  const photosOn = useFeature("customers.id_photos");
+  const mayAdd = useAuthStore((s) => s.hasAnyPermission("customer:create", "customer:edit")) && photosOn;
   const { take, waiting, sending, ui } = useTakePhotos({
     customerId,
     name,
@@ -77,6 +79,8 @@ export function CustomerPhotos({ customerId, name, photos, onChange, onFresh, on
     <Box key={word} component="span" sx={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}><Icon name={icon} size={38} />{t(word)}</Box>
   );
 
+  // Left out of the plan: photos already taken stay visible, new ones can't be added.
+  if (!photosOn && photos.length === 0) return null;
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       {ui}
@@ -136,7 +140,8 @@ export function CustomerPhotoButton({ customerId, name }: { customerId: number; 
   const client = useQueryClient();
   const { data, isSuccess } = useCustomerPhotos(customerId);
   const [open, setOpen] = useState(false);
-  const mayAdd = useAuthStore((s) => s.hasAnyPermission("customer:create", "customer:edit"));
+  const photosOn = useFeature("customers.id_photos");
+  const mayAdd = useAuthStore((s) => s.hasAnyPermission("customer:create", "customer:edit")) && photosOn;
   const { take, waiting, ui } = useTakePhotos({ customerId, name, onPhotos: () => void client.invalidateQueries({ queryKey: customerPhotosKey(customerId) }) });
   if (!isSuccess) return null;
   const hasId = data.some((p) => p.kind !== "other");

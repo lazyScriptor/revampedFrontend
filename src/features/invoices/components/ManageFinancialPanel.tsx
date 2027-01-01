@@ -1,3 +1,4 @@
+import { usePlanChecker } from "@/features/plan/usePlan";
 import { useEffect, useState } from "react";
 import { type PaymentMethod } from "../lib/paymentMethods";
 import { invoiceTotals } from "../lib/invoiceTotals";
@@ -103,6 +104,7 @@ export function ManageFinancialPanel({
 }: ManageFinancialPanelProps) {
   const { t } = useTranslation();
   const canEdit = useAuthStore((st) => st.hasPermission)("invoice:edit");
+  const canPlan = usePlanChecker();
   const paymentMutation = useAddPayment();
   const vaultMutation = useToggleVault();
   const feesMutation = useUpdateFees();
@@ -323,7 +325,7 @@ export function ManageFinancialPanel({
         onSuccess: () => {
           showToast(t("invoices.FinancialPanel.completedToast"), "success");
           setConfirmOpen(false);
-          setRatingOpen(true);
+          if (canPlan("invoices.reviews")) setRatingOpen(true);
         },
         onError: (e: any) => {
           showToast(e?.message || t("errors.unexpected"), "error");
@@ -372,7 +374,8 @@ export function ManageFinancialPanel({
   const feeTiles = [
     { key: "transport" as const, icon: "truck" as const, label: t("invoices.transport"), value: transport, sign: "+", edit: t("invoices.pay.editTransport") },
     { key: "discount" as const, icon: "cut" as const, label: t("common.discount"), value: discount, sign: "−", edit: t("invoices.pay.editDiscount") },
-  ];
+    // Left out of the plan: gone, unless this bill already has one.
+  ].filter((f) => f.value > 0 || canPlan(`invoices.${f.key}`));
   const editingTile = feeTiles.find((f) => f.key === editing);
 
   return (
@@ -481,9 +484,9 @@ export function ManageFinancialPanel({
         )}
 
         {/* transport and discount */}
-        {!isCompleted && (
+        {!isCompleted && feeTiles.length > 0 && (
           <Box sx={{ display: "flex", flexDirection: "column", gap: "9px" }}>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: feeTiles.length > 1 ? "1fr 1fr" : "1fr", gap: 1 }}>
               {feeTiles.map((f) => (
                 <ButtonBase
                   key={f.key}
@@ -537,7 +540,7 @@ export function ManageFinancialPanel({
         )}
 
         {/* the document kept at the shop */}
-        {(everKept || !isCompleted) && (
+        {(everKept || (!isCompleted && canPlan("invoices.held_id"))) && (
           <Box data-testid="held-document-card" data-state={idHeld ? "kept" : everKept ? "returned" : "none"} sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px", borderRadius: "14px", border: "1px solid", borderColor: "divider" }}>
             <Icon name={docInfo.type ? DOC_ICONS[docInfo.type] : "nic"} size={32} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -547,7 +550,7 @@ export function ManageFinancialPanel({
                 {docInfo.legacyFallback ? ` · ${t("invoices.VisualPanel.doc.typeNotRecorded")}` : ""}
               </Typography>
             </Box>
-            {!isCompleted && (
+            {!isCompleted && (idHeld || canPlan("invoices.held_id")) && (
               <Switch
                 checked={idHeld}
                 disabled={vaultMutation.isPending}
@@ -561,14 +564,14 @@ export function ManageFinancialPanel({
         <Payments
           invoice={invoice}
           onCancel={
-            !isCompleted && canEdit
+            !isCompleted && canEdit && canPlan("invoices.undo_payment")
               ? (row) => {
                   setVoidReason(null);
                   setVoidTarget({ id: row.paymentId as number, amount: row.amount, method: row.method });
                 }
               : undefined
           }
-          onUndo={!isCompleted && canEdit ? setUndoTarget : undefined}
+          onUndo={!isCompleted && canEdit && canPlan("invoices.undo_payment") ? setUndoTarget : undefined}
         />
 
         {/* print, send, history, more */}
@@ -624,7 +627,7 @@ export function ManageFinancialPanel({
               <Box component="span" sx={{ flex: 1 }}>{t("activity.billActivityTitle")}</Box>
               {newActivity > 0 && <Badge badgeContent={newActivity} color="warning" max={99} sx={{ ml: 3, mr: 1, ...num }} />}
             </MenuItem>
-            <Can perform="invoice:print_log:view">
+            {canPlan("invoices.print_history") && <Can perform="invoice:print_log:view">
               <MenuItem data-testid="print-history-item" onClick={fromMenu(setHistoryOpen)} sx={MENU_ITEM}>
                 <ListItemIcon>
                   <Icon name="clock" size={22} />
@@ -632,15 +635,15 @@ export function ManageFinancialPanel({
                 <Box component="span" sx={{ flex: 1 }}>{t("invoices.ManageInvoiceViews.viewBillPrintHistory")}</Box>
                 {printCount > 0 && <Box component="span" sx={{ ml: 3, color: "text.secondary", fontWeight: 700, ...num }}>{printCount}×</Box>}
               </MenuItem>
-            </Can>
-            <Can perform={["invoice:delete", "invoice:delete:any"]}>
+            </Can>}
+            {canPlan("invoices.delete") && <Can perform={["invoice:delete", "invoice:delete:any"]}>
               <MenuItem onClick={fromMenu(setDeleteOpen)} sx={{ ...MENU_ITEM, color: "error.main" }}>
                 <ListItemIcon>
                   <DeleteOutlinedIcon fontSize="small" color="error" />
                 </ListItemIcon>
                 {t("invoices.delete.button")}
               </MenuItem>
-            </Can>
+            </Can>}
           </Menu>
         </Box>
       </Box>
@@ -660,7 +663,7 @@ export function ManageFinancialPanel({
           ))
         )}
         <Box sx={{ display: "flex" }}>
-          {isCompleted ? (
+          {isCompleted ? canPlan("invoices.reopen") && (
             <BigAction tone="soft" data-testid="reopen-btn" label={t("invoices.pay.openAgain")} disabled={reopenMutation.isPending} onClick={reopen} />
           ) : (
             <BigAction data-testid="finish-btn" icons={[<Icon key="ok" name="ok" size={26} />]} label={t("invoices.pay.finish")} disabled={!canComplete} onClick={() => setConfirmOpen(true)} />

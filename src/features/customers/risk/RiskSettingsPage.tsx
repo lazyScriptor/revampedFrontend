@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useEffect, useState } from "react";
 import { Box, Button, TextField, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -41,6 +42,8 @@ export default function RiskSettingsPage() {
   ];
   const reader = useIdReader().data;
   const saveReader = useSaveIdReader();
+  const riskOn = useFeature("customers.risk");
+  const returnDayOn = useFeature("invoices.return_day");
   const set = (patch: Partial<RiskSettings>) => save.mutate(patch);
 
   return (
@@ -57,7 +60,7 @@ export default function RiskSettingsPage() {
           <SkeletonListRows rows={4} />
         ) : (
           <>
-            <Section title={t("risk.modeTitle")}>
+            {riskOn && <><Section title={t("risk.modeTitle")}>
               <Box role="radiogroup" aria-label={t("risk.modeTitle")} sx={{ display: "flex", gap: "12px" }}>
                 {modes.map((m) => <Choice key={m.value} testId={`mode-${m.value}`} chosen={data.mode === m.value} label={m.label} onClick={() => set({ mode: m.value })} />)}
               </Box>
@@ -86,7 +89,7 @@ export default function RiskSettingsPage() {
               >
                 {t("risk.save")}
               </Button>
-            </Section>
+            </Section></>}
             {reader && (
               <Section title={t("customerForm.new")}>
                 <OnOff testId="card-reader" icon="nic" label={t("customerForm.readerSwitch")} on={reader.mode !== "off"} onChange={(on) => saveReader.mutate(!on ? "off" : reader.can_read_customers ? "on" : "test")} />
@@ -95,9 +98,9 @@ export default function RiskSettingsPage() {
                 </Typography>
               </Section>
             )}
-            <Section title={t("nav.invoices")}>
+            {returnDayOn && <Section title={t("nav.invoices")}>
               <OnOff testId="ask-return-day" icon="cal" label={t("risk.askReturnDay")} on={data.askReturnDay} onChange={(askReturnDay) => set({ askReturnDay })} />
-            </Section>
+            </Section>}
           </>
         )}
       </Box>

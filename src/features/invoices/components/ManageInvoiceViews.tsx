@@ -1,3 +1,4 @@
+import { PlanPart } from "@/features/plan/usePlan";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Accordion, AccordionDetails, AccordionSummary, Box, Button, ButtonBase, Chip, CircularProgress, InputBase, Typography } from "@mui/material";
@@ -305,7 +306,7 @@ export function ManageLedgerPanel({
         <HardwareItems invoice={invoice} />
 
         {/* Reviews thread — staff-only ratings + comments for this invoice */}
-        <InvoiceReviewsSection invoiceId={invoice.invoice_id} />
+        <PlanPart feature="invoices.reviews"><InvoiceReviewsSection invoiceId={invoice.invoice_id} /></PlanPart>
       </Box>
 
       {canTakeBack && (

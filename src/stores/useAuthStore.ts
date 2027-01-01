@@ -39,6 +39,8 @@ interface User {
     paymentNotice?: PaymentNoticeData | null;
     // Their password was set by someone else: they choose their own before going further.
     must_change_password?: boolean;
+    // Set when GearGrid's own admin opened this shop from the console.
+    support?: { shop: string } | null;
 }
 
 interface AuthState {
@@ -92,6 +94,8 @@ export const useAuthStore = create<AuthState>()(
             },
 
             logout: () => {
+                // GearGrid's own admin goes back to the console, not to the shop's login page.
+                const next = get().user?.support ? '/super-admin/dashboard' : '/login';
                 // Best-effort clear backend cookies
                 try {
                     const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8086/api';
@@ -110,7 +114,7 @@ export const useAuthStore = create<AuthState>()(
                 const leave = () => {
                     if (redirected) return;
                     redirected = true;
-                    window.location.href = '/login';
+                    window.location.href = next;
                 };
                 clearPersistedQueryCache().then(leave, leave);
                 setTimeout(leave, 800);

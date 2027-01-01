@@ -5,7 +5,6 @@ import {
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { useTranslation } from "react-i18next";
 
 import { usePlans, useSavePlans, useTenants } from "../hooks/useSuperAdminHooks";
@@ -35,7 +34,7 @@ const INPUT = {
 };
 
 const CHECK = { color: "#475569", p: 0.5, "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#f59e0b" }, "&.Mui-disabled": { color: "#334155" } };
-const ALWAYS_ON = ["invoices", "partialReturns", "customers", "equipment", "photos", "signatures", "whatsapp", "dashboard"];
+const ALWAYS_ON = ["invoices", "partialReturns", "payments", "printing", "customers", "equipment", "photos", "users", "dashboard"];
 
 const featureKey = (key: string) => key.replace(/\./g, "_");
 
@@ -85,7 +84,9 @@ export function PlanEditor() {
   const [draft, setDraft] = useState<Plans | null>(null);
   const [baseVersion, setBaseVersion] = useState<number | null>(null);
   const [saved, setSaved] = useState<Plans | null>(null);
-  const [open, setOpen] = useState<Record<string, boolean>>({ accounting: true, reports: true, operations: true, data: true, admin: true });
+  // Every group starts open; a press closes it.
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const [find, setFind] = useState("");
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
   const [confirming, setConfirming] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
@@ -133,6 +134,14 @@ export function PlanEditor() {
 
   const { tiers, groups, limit_keys: limitKeys } = data;
   const featureName = (key: string) => t(`superAdmin.plans.features.${featureKey(key)}`);
+  const groupName = (key: string) => t(`superAdmin.plans.groups.${key}`);
+  const groupOf = (key: string) => groups.find((g) => g.features.some((f) => f.key === key))?.key ?? "";
+  const wanted = find.trim().toLowerCase();
+  const help = (key: string) => t(`superAdmin.plans.featureHelp.${featureKey(key)}`);
+  const shownGroups = groups
+    .map((group) => ({ group, features: group.features.filter((f) => !wanted || `${featureName(f.key)} ${help(f.key)} ${groupName(group.key)}`.toLowerCase().includes(wanted)) }))
+    .filter((g) => g.features.length > 0);
+  const toggleGroup = (key: string) => setClosed((p) => ({ ...p, [key]: !p[key] }));
   const limitName = (key: string) => t(`superAdmin.plans.limits.${key}`);
   const priceText = (v: number | null) => (v === null ? t("superAdmin.plans.custom") : `Rs. ${v.toLocaleString()}`);
   const limitText = (v: number | null) => (v === null ? t("superAdmin.plans.unlimited") : v.toLocaleString());
@@ -173,7 +182,7 @@ export function PlanEditor() {
 
   const changedTiers = [...new Set(changes.map((c) => c.tier))];
   const changeText = (c: PlanChange) => {
-    if (c.kind === "feature") return `${c.on ? "+" : "−"} ${featureName(c.key)}`;
+    if (c.kind === "feature") return `${c.on ? "+" : "−"} ${groupName(groupOf(c.key))}: ${featureName(c.key)}`;
     if (c.kind === "limit") return `${limitName(c.key)}: ${limitText(c.from)} → ${limitText(c.to)}`;
     return `${t("superAdmin.plans.price")}: ${priceText(c.from)} → ${priceText(c.to)}`;
   };
@@ -182,11 +191,9 @@ export function PlanEditor() {
     const needsOff = (tier: string) => !!f.requires && !draft[tier].features[f.requires];
     return (
       <Box key={f.key} sx={{ display: "grid", gridTemplateColumns: COLUMNS, alignItems: "center", borderTop: "1px solid #1e293b", "&:hover": { bgcolor: "rgba(30,41,59,0.35)" } }}>
-        <Box sx={{ pl: 5, pr: 1, py: 0.6, display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
-          <Typography sx={{ color: "#e2e8f0", fontSize: "0.82rem" }}>{featureName(f.key)}</Typography>
-          <Tooltip title={t(`superAdmin.plans.featureHelp.${featureKey(f.key)}`)} placement="right">
-            <InfoOutlinedIcon sx={{ fontSize: 14, color: "#475569", cursor: "help" }} />
-          </Tooltip>
+        <Box sx={{ pl: 5, pr: 1, py: 0.75, minWidth: 0 }}>
+          <Typography sx={{ color: "#e2e8f0", fontSize: "0.88rem", fontWeight: 700 }}>{featureName(f.key)}</Typography>
+          <Typography sx={{ color: "#94a3b8", fontSize: "0.76rem", lineHeight: 1.35 }}>{help(f.key)}</Typography>
         </Box>
         {tiers.map((tier) => {
           const on = draft[tier].features[f.key];
@@ -305,26 +312,38 @@ export function PlanEditor() {
           ))}
 
           {/* Feature groups */}
-          {groups.map((group) => (
+          <Box sx={{ borderTop: "1px solid #334155", p: 1.25 }}>
+            <TextField
+              size="small"
+              fullWidth
+              value={find}
+              placeholder={t("superAdmin.plans.find")}
+              onChange={(e) => setFind(e.target.value)}
+              sx={{ ...INPUT, "& .MuiOutlinedInput-input": { ...INPUT["& .MuiOutlinedInput-input"], textAlign: "left", py: 1, fontSize: "0.9rem" } }}
+              slotProps={{ htmlInput: { "aria-label": t("superAdmin.plans.find") } }}
+            />
+            {shownGroups.length === 0 && <Typography sx={{ color: "#94a3b8", fontSize: "0.85rem", mt: 1 }}>{t("superAdmin.plans.nothingFound")}</Typography>}
+          </Box>
+          {shownGroups.map(({ group, features }) => (
             <Fragment key={group.key}>
               <Box sx={{ display: "grid", gridTemplateColumns: COLUMNS, alignItems: "center", borderTop: "1px solid #334155", bgcolor: "#0f172a" }}>
                 <Box
                   role="button"
                   tabIndex={0}
-                  aria-expanded={open[group.key]}
-                  onClick={() => setOpen((p) => ({ ...p, [group.key]: !p[group.key] }))}
+                  aria-expanded={!closed[group.key] || !!wanted}
+                  onClick={() => toggleGroup(group.key)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setOpen((p) => ({ ...p, [group.key]: !p[group.key] }));
+                      toggleGroup(group.key);
                     }
                   }}
                   sx={{ display: "flex", alignItems: "center", gap: 0.5, px: 1, py: 0.75, cursor: "pointer", userSelect: "none" }}
                 >
-                  <IconButton component="span" size="small" sx={{ color: "#64748b", p: 0.25, transform: open[group.key] ? "none" : "rotate(-90deg)", transition: "transform 0.15s" }}>
+                  <IconButton component="span" size="small" sx={{ color: "#64748b", p: 0.25, transform: !closed[group.key] || wanted ? "none" : "rotate(-90deg)", transition: "transform 0.15s" }}>
                     <ExpandMoreIcon fontSize="small" />
                   </IconButton>
-                  <Typography sx={{ color: "#f1f5f9", fontSize: "0.85rem", fontWeight: 800 }}>{t(`superAdmin.plans.groups.${group.key}`)}</Typography>
+                  <Typography sx={{ color: "#f1f5f9", fontSize: "0.85rem", fontWeight: 800 }}>{groupName(group.key)}</Typography>
                 </Box>
                 {tiers.map((tier) => {
                   const state = groupState(draft[tier], group);
@@ -347,8 +366,8 @@ export function PlanEditor() {
                   );
                 })}
               </Box>
-              <Collapse in={open[group.key]} unmountOnExit>
-                {group.features.map((f) => featureRow(f))}
+              <Collapse in={!closed[group.key] || !!wanted} unmountOnExit>
+                {features.map((f) => featureRow(f))}
               </Collapse>
             </Fragment>
           ))}

@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 
@@ -17,8 +18,11 @@ export interface CardFields {
 }
 
 const KEY = ["id-reader"] as const;
-export const useIdReader = (enabled = true) =>
-  useQuery({ queryKey: KEY, queryFn: async (): Promise<IdReader | null> => ((await api.get("/customers/id-reader")) as any)?.data ?? null, staleTime: 60_000, retry: false, enabled });
+export const useIdReader = (enabled = true) => {
+  const included = useFeature("customers.id_reading");
+  const query = useQuery({ queryKey: KEY, queryFn: async (): Promise<IdReader | null> => ((await api.get("/customers/id-reader")) as any)?.data ?? null, staleTime: 60_000, retry: false, enabled: enabled && included });
+  return { data: included ? query.data : null };
+};
 export const useSaveIdReader = () => {
   const client = useQueryClient();
   return useMutation({

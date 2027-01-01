@@ -1,3 +1,4 @@
+import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import { useState, useEffect } from 'react';
 import {
     Box, Typography, Chip, Tabs, Tab, TextField, Button, CircularProgress, Tooltip, IconButton, Divider,
@@ -158,11 +159,7 @@ export default function TenantDetailPanel({ tenantId }: Props) {
         });
     };
 
-    const handleImpersonate = (userId: number) => {
-        impersonateMutation.mutate({ tenantId, targetUserId: userId }, {
-            onSuccess: () => { window.location.href = '/dashboard'; },
-        });
-    };
+    const openShop = (targetUserId?: number) => impersonateMutation.mutate({ tenantId, targetUserId });
 
     if (isLoading) {
         return (
@@ -197,7 +194,22 @@ export default function TenantDetailPanel({ tenantId }: Props) {
                     />
                 </Box>
                 {/* Quick actions */}
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <Tooltip title={t("superAdmin.openShop.hint")}>
+                        <span>
+                            <Button
+                                variant="contained"
+                                disableElevation
+                                data-testid="open-shop"
+                                startIcon={impersonateMutation.isPending ? <CircularProgress size={16} color="inherit" /> : <StorefrontOutlinedIcon />}
+                                disabled={impersonateMutation.isPending}
+                                onClick={() => openShop()}
+                                sx={{ height: 40, px: 2, fontWeight: 800, textTransform: 'none', bgcolor: '#f59e0b', color: '#0f172a', '&:hover': { bgcolor: '#fbbf24' } }}
+                            >
+                                {t("superAdmin.openShop.button")}
+                            </Button>
+                        </span>
+                    </Tooltip>
                     <Tooltip title={t("superAdmin.TenantDetailPanel.activateTenant")}>
                         <span>
                             <Button
@@ -258,6 +270,9 @@ export default function TenantDetailPanel({ tenantId }: Props) {
                 </Box>
             </Box>
 
+            {impersonateMutation.isError && (
+                <Alert severity="error" sx={{ borderRadius: 0 }}>{(impersonateMutation.error as Error)?.message}</Alert>
+            )}
             {tenant.subscription_status === 'Overdue' && (
                 <OverdueBar
                     notice={(tenant.feature_flags as any)?.payment_notice}
@@ -667,7 +682,7 @@ export default function TenantDetailPanel({ tenantId }: Props) {
                                     <Tooltip title={t("superAdmin.TenantDetailPanel.impersonate15MinSession", { username: u.username })}>
                                         <IconButton
                                             size="small"
-                                            onClick={() => { if (confirm(t("superAdmin.TenantDetailPanel.impersonateThisGrantsA15", { username: u.username }))) handleImpersonate(u.user_id); }}
+                                            onClick={() => { if (confirm(t("superAdmin.TenantDetailPanel.impersonateThisGrantsA15", { username: u.username }))) openShop(u.user_id); }}
                                             disabled={impersonateMutation.isPending}
                                             sx={{ color: '#3b82f6', '&:hover': { bgcolor: 'rgba(59,130,246,0.1)' }, width: 28, height: 28 }}
                                         >

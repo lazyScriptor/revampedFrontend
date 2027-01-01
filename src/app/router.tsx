@@ -1,3 +1,4 @@
+import { isNativePhoneApp } from "@/features/phone-assistant/lib/nativeBridge";
 import { createRouter, createRoute, redirect } from "@tanstack/react-router";
 import { Route as rootRoute } from "@/routes/__root";
 import { authenticatedRoute } from "@/routes/_authenticated";
@@ -232,7 +233,7 @@ const dashboardRoute = createRoute({
 const breakRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/break",
-  component: () => <BreakPage />,
+  component: () => <FeatureGate feature="settings.festive"><BreakPage /></FeatureGate>,
 });
 
 const equipmentRoute = createRoute({
@@ -430,7 +431,7 @@ const activityRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/activity",
   beforeLoad: () => requirePermission("activity:view"),
-  component: () => <ActivityPage />,
+  component: () => <FeatureGate feature={isNativePhoneApp() ? "phone_assistant" : "activity"}><ActivityPage /></FeatureGate>,
 });
 
 // Activity & Reason Lists settings
@@ -441,7 +442,7 @@ const activitySettingsRoute = createRoute({
     tab: typeof search.tab === "string" ? search.tab : undefined,
   }),
   beforeLoad: () => requirePermission("activity:view"),
-  component: () => <ActivitySettingsPage />,
+  component: () => <FeatureGate feature="activity"><ActivitySettingsPage /></FeatureGate>,
 });
 
 // Customer tiers settings (Settings → Customers → Tiers)
@@ -449,7 +450,7 @@ const customerTiersSettingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/settings/customers/tiers",
   beforeLoad: () => requirePermission("config:manage"),
-  component: () => <CustomerTiersSettingsPage />,
+  component: () => <FeatureGate feature="customers.levels"><CustomerTiersSettingsPage /></FeatureGate>,
 });
 
 // Late customers: who to call today, and the rules for a new bill
@@ -457,13 +458,13 @@ const callTodayRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/call-today",
   beforeLoad: () => requirePermission("customer:view"),
-  component: () => <CallTodayPage />,
+  component: () => <FeatureGate feature="customers.call_today"><CallTodayPage /></FeatureGate>,
 });
 const riskSettingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/settings/new-bill",
   beforeLoad: () => requirePermission("config:manage"),
-  component: () => <RiskSettingsPage />,
+  component: () => <FeatureGate feature={["customers.risk", "invoices.return_day", "customers.id_reading"]}><RiskSettingsPage /></FeatureGate>,
 });
 
 // How bills print (Settings → Bill)
@@ -471,7 +472,7 @@ const billSettingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/settings/bill",
   beforeLoad: () => requirePermission("config:manage"),
-  component: () => <BillSettingsPage />,
+  component: () => <FeatureGate feature="settings.bill"><BillSettingsPage /></FeatureGate>,
 });
 
 // Permissions Matrix (Admin only)

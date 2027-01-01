@@ -106,7 +106,9 @@ export default function SuperAdminLogin() {
                             helperText={errors.email?.message}
                             sx={{
                                 mb: 2,
-                                input: { color: '#f1f5f9' },
+                                // The app theme is light: its white box would hide this light text.
+                                '& .MuiOutlinedInput-root': { bgcolor: 'transparent' },
+                                input: { color: '#f1f5f9', WebkitTextFillColor: '#f1f5f9' },
                                 label: { color: '#64748b' },
                                 '& .MuiOutlinedInput-notchedOutline': { borderColor: '#334155' },
                                 '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#475569' },
@@ -122,7 +124,9 @@ export default function SuperAdminLogin() {
                             helperText={errors.password?.message}
                             sx={{
                                 mb: 2,
-                                input: { color: '#f1f5f9' },
+                                // The app theme is light: its white box would hide this light text.
+                                '& .MuiOutlinedInput-root': { bgcolor: 'transparent' },
+                                input: { color: '#f1f5f9', WebkitTextFillColor: '#f1f5f9' },
                                 label: { color: '#64748b' },
                                 '& .MuiOutlinedInput-notchedOutline': { borderColor: '#334155' },
                             }}

@@ -28,7 +28,9 @@ vi.mock("@/features/activity/api/activityApi", async (orig) => ({
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => state.navigate, useSearch: () => ({}) }));
 vi.mock("@/features/whatsapp/components/WhatsAppButton", () => ({ WhatsAppButton: () => null }));
 vi.mock("@/components/auth/Can", () => ({ useCanPerform: () => true, Can: ({ children }: any) => children }));
-vi.mock("@/features/plan/usePlan", () => ({ usePlanChecker: () => () => true }));
+vi.mock("@/features/plan/usePlan", async (original) => ({
+  ...(await original<typeof import("@/features/plan/usePlan")>()),
+  usePlanChecker: () => () => true }));
 vi.mock("@/features/customers/hooks/useCustomerHooks", () => ({
   useCustomerDetails: () => ({ data: null }),
   useCustomerInvoices: () => ({ data: { invoices: state.rows, stats: { total: 1, active: 1, completed: 0 } }, isLoading: false }),

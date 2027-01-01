@@ -7,7 +7,7 @@ import { RentalDayExplain, RentalDayHeadline } from "@/features/tenant/RentalDay
 
 const FIELD = {
   width: 120,
-  "& .MuiOutlinedInput-root": { color: "#f1f5f9", "& fieldset": { borderColor: "#334155" }, "&:hover fieldset": { borderColor: "#475569" }, "&.Mui-focused fieldset": { borderColor: "#f59e0b" } },
+  "& .MuiOutlinedInput-root": { color: "#f1f5f9", bgcolor: "transparent", "& fieldset": { borderColor: "#334155" }, "&:hover fieldset": { borderColor: "#475569" }, "&.Mui-focused fieldset": { borderColor: "#f59e0b" } },
   "& .MuiOutlinedInput-input": { color: "#f1f5f9", WebkitTextFillColor: "#f1f5f9", fontVariantNumeric: "tabular-nums" },
   "& .MuiInputLabel-root": { color: "#94a3b8" },
   "& .MuiInputLabel-root.Mui-focused": { color: "#f59e0b" },

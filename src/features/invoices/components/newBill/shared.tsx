@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { TONE } from "@/app/tones";
 import { useState, type ReactNode } from "react";
 import { Box, ButtonBase, Typography } from "@mui/material";
@@ -86,14 +87,18 @@ interface FeeTilesProps {
 export function FeeTiles({ transport, discount, onChange, reason, onReasonChange, reasonMissing, discountNote }: FeeTilesProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<"transport" | "discount" | null>(null);
+  const transportOn = useFeature("invoices.transport");
+  const discountOn = useFeature("invoices.discount");
   const fees = [
     { key: "transport" as const, icon: "truck" as const, label: t("invoices.transport"), value: transport, sign: "+" },
     { key: "discount" as const, icon: "cut" as const, label: t("common.discount"), value: discount, sign: "−" },
-  ];
+    // Left out of the plan: gone, unless there is something in it to take away.
+  ].filter((f) => f.value > 0 || (f.key === "transport" ? transportOn : discountOn));
+  if (fees.length === 0) return null;
   const current = fees.find((f) => f.key === open);
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: "9px" }}>
-      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: fees.length > 1 ? "1fr 1fr" : "1fr", gap: 1 }}>
         {fees.map((f) => (
           <ButtonBase
             key={f.key}

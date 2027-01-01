@@ -1,3 +1,4 @@
+import { usePlanChecker } from "@/features/plan/usePlan";
 import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -67,6 +68,7 @@ export default function CustomersRoute() {
   const [status, setStatus] = useState<"" | "Active" | "Blacklisted">("");
   const [idRetained, setIdRetained] = useState<"" | "true">("");
   const [hasParent, setHasParent] = useState<"" | "true">("");
+  const canPlan = usePlanChecker();
   // Tier filter: "" | "unranked" | "1".."6". The dashboard widget links here with ?tier=N.
   const [tier, setTier] = useState<string>(() => {
     if (typeof window === "undefined") return "";
@@ -364,7 +366,7 @@ export default function CustomersRoute() {
 
           {/* Tier chips (horizontal scroll on mobile) */}
           <TierFilterChips value={tier} onChange={setTier} dense />
-          <Can perform="config:manage">
+          {canPlan("customers.levels") && <Can perform="config:manage">
             <Button
               size="small"
               color="inherit"
@@ -373,7 +375,7 @@ export default function CustomersRoute() {
             >
               {t("customers.tiers.settingsLink")}
             </Button>
-          </Can>
+          </Can>}
 
           {/* Toggle chips */}
           <Chip
@@ -460,7 +462,7 @@ export default function CustomersRoute() {
             sortModel={sortModel}
             onSortModelChange={setSortModel}
             onEdit={handleOpenEdit}
-            onSettle={(row) =>
+            onSettle={!canPlan("invoices.settle") ? undefined : (row) =>
               navigate({
                 to: "/invoices",
                 search: { mode: "settle", customer: row.customer_id } as any,

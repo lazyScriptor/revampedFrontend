@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { Box, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
@@ -39,11 +40,12 @@ function Mark({ icon, words, hint, testId, small }: { icon: IconName; words?: st
  */
 export function CustomerBadge({ customer, placement, small = false, showOwed = true }: { customer?: CustomerBadgeData | null; placement: TierPlacement; small?: boolean; showOwed?: boolean }) {
   const { t, i18n } = useTranslation();
+  const levelsOn = useFeature("customers.levels");
   if (!customer || customer.tier_enabled === false || customer.tier_show_on?.[placement] === false) return null;
   if (customer.status === "Blacklisted") {
     return <Mark icon="broke" words={t("invoices.PosCustomerPanel.blocked")} hint={t("invoices.PosCustomerPanel.blocked")} testId="badge-blocked" small={small} />;
   }
-  if (customer.tier_level == null) return null;
+  if (!levelsOn || customer.tier_level == null) return null;
 
   const inSinhala = Boolean(i18n.language?.startsWith("si"));
   const level = (inSinhala && customer.tier_name_si) || customer.tier_name_en || customer.tier_name || "";

@@ -166,12 +166,12 @@ describe("plan editor screen", () => {
   });
   it("Accounting can be ticked item by item, and the group shows it", () => {
     openEditor();
-    expect(box("Invoices: Basic").checked).toBe(true);
-    fireEvent.click(box("Invoices: Basic"));
-    expect(box("Invoices: Basic").checked).toBe(false);
+    expect(box("Bill list: Basic").checked).toBe(true);
+    fireEvent.click(box("Bill list: Basic"));
+    expect(box("Bill list: Basic").checked).toBe(false);
     expect(box("Accounting: Basic").checked).toBe(false);
     fireEvent.click(box("Accounting: Basic"));
-    expect(box("Invoices: Basic").checked && box("Journal: Basic").checked).toBe(true);
+    expect(box("Bill list: Basic").checked && box("Journal: Basic").checked).toBe(true);
   });
   it("ticking Workforce ticks Maintenance on screen", () => {
     openEditor();
@@ -196,7 +196,7 @@ describe("plan editor screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     const dialog = await screen.findByRole("dialog");
     expect(saveMutate).not.toHaveBeenCalled();
-    expect(within(dialog).getByText(/\+ Journal/)).toBeTruthy();
+    expect(within(dialog).getByText(/\+ Accounting: Journal/)).toBeTruthy();
     expect(within(dialog).getByText(/Galle fort/)).toBeTruthy();
     expect(within(dialog).queryByText(/T\.A Enterprises/)).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Save and apply" }));

@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -105,6 +106,7 @@ export default function AllCustomersReport() {
     URL.revokeObjectURL(url);
   };
 
+  const levelsOn = useFeature("customers.levels");
   const columns: GridColDef[] = [
     {
       field: "name",
@@ -448,7 +450,7 @@ export default function AllCustomersReport() {
       {/* High-density Data Table */}
       <StatTable
         rows={rows}
-        columns={columns}
+        columns={levelsOn ? columns : columns.filter((c) => c.field !== "tier_level")}
         loading={isLoading || isFetching}
         getRowId={(r) => r.customer_id}
         pageSizeOptions={[25, 50, 100]}

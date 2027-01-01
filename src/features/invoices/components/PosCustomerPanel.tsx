@@ -514,7 +514,7 @@ export const PosCustomerPanel = memo(function PosCustomerPanel({
           )}
 
           {/* For whom — only when this customer has a parent and/or workers */}
-          {relationshipOptions.length > 0 && onChangeOnBehalfOfCustomer && (
+          {relationshipOptions.length > 0 && onChangeOnBehalfOfCustomer && (canPlan("invoices.on_behalf") || onBehalfOfCustomer) && (
             <Box role="group" aria-label={linkedHint} title={linkedHint} data-testid="for-whom" sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
               <PickTile pressed={!onBehalfOfCustomer} onClick={() => onChangeOnBehalfOfCustomer(null)}>
                 <LetterFace name={displayName(selectedCustomer)} seed={selectedCustomer.customer_id} size={32} />

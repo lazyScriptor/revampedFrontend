@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useState } from "react";
 import { Button, IconButton, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -25,7 +26,9 @@ export function WhatsAppButton({ invoiceId, customerId, templateKey, variant = "
   const [open, setOpen] = useState(false);
   const text = label ?? t("whatsapp.button.send");
 
-  if (!invoiceId && !customerId) return null;
+  const included = useFeature(invoiceId ? "invoices.whatsapp" : ["invoices.whatsapp", "messages"]);
+
+  if (!included || (!invoiceId && !customerId)) return null;
 
   return (
     <Can perform="whatsapp:send">

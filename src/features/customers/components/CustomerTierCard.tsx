@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useState } from "react";
 import {
   Alert,
@@ -50,6 +51,7 @@ export function CustomerTierCard({ customer, onCustomerUpdated }: CustomerTierCa
   const [overrideUntil, setOverrideUntil] = useState<string>(customer.tier_override_until || "");
   const [formError, setFormError] = useState<string | null>(null);
 
+  const levelsOn = useFeature("customers.levels");
   const { data: summary } = useTierSummary(undefined, Boolean(customer.customer_id));
   const { data: history = [], isLoading: historyLoading } = useCustomerTierHistory(
     customer.customer_id,
@@ -59,7 +61,7 @@ export function CustomerTierCard({ customer, onCustomerUpdated }: CustomerTierCa
   const setOverrideMutation = useSetCustomerTierOverride();
   const removeOverrideMutation = useRemoveCustomerTierOverride();
 
-  if (customer.tier_enabled === false || summary?.enabled === false) {
+  if (!levelsOn || customer.tier_enabled === false || summary?.enabled === false) {
     return null;
   }
 

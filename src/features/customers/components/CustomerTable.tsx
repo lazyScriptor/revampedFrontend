@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useState, useMemo } from "react";
 import {
   DataGrid,
@@ -70,6 +71,7 @@ export function CustomerTable({
     }
   };
 
+  const levelsOn = useFeature("customers.levels");
   const columns: GridColDef[] = [
     {
       field: "client_details",
@@ -374,7 +376,7 @@ export function CustomerTable({
       >
         <DataGrid
           rows={data}
-          columns={columns}
+          columns={levelsOn ? columns : columns.filter((c) => c.field !== "tier_level")}
           getRowId={(row) => row.customer_id}
           loading={isLoading}
           paginationMode="server"

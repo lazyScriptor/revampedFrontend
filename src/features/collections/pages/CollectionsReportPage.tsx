@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import React, { useMemo, useState } from "react";
 import {
   Box,
@@ -291,6 +292,7 @@ export default function CollectionsReportPage() {
     URL.revokeObjectURL(url);
   };
 
+  const levelsOn = useFeature("customers.levels");
   const columns: GridColDef<CollectionCustomerRow>[] = [
     {
       field: "name",
@@ -910,7 +912,7 @@ export default function CollectionsReportPage() {
       >
         <DataGrid
           rows={rows}
-          columns={columns}
+          columns={levelsOn ? columns : columns.filter((c) => c.field !== "tier")}
           getRowId={(r) => r.customer_id}
           loading={isLoading || isFetching}
           paginationMode="server"

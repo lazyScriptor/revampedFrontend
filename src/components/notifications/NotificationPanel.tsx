@@ -1,3 +1,4 @@
+import { PlanPart } from "@/features/plan/usePlan";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -155,6 +156,7 @@ export function NotificationPanel({
         )}
       </Box>
       {/* Footer */}
+      <PlanPart feature="activity">
       <Divider />
       <Box sx={{ px: 2, py: 1, display: "flex", justifyContent: "center" }}>
         <Button
@@ -169,6 +171,7 @@ export function NotificationPanel({
           {t("activity.openActivity")}
         </Button>
       </Box>
+      </PlanPart>
     </Popover>
   );
 }

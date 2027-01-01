@@ -1,3 +1,4 @@
+import { PlanPart } from "@/features/plan/usePlan";
 import { faded } from "@/app/tones";
 import { TierBadge } from "@/features/customers/components/TierBadge";
 import React, { useMemo, useState } from "react";
@@ -347,6 +348,7 @@ export default function CustomerCollectionDetailPage() {
                 disabled={!customer.invoice_ids?.length}
               />
             )}
+            <PlanPart feature="invoices.settle">
             <Button
               size="small"
               variant="contained"
@@ -361,6 +363,7 @@ export default function CustomerCollectionDetailPage() {
             >
               {t("collections.customer.settle", "Settle")}
             </Button>
+            </PlanPart>
           </Box>
         </Box>
       </Paper>

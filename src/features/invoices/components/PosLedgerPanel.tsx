@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { memo, useRef, useState } from "react";
 import { periodCharge } from "../lib/lineCost";
 import { Box } from "@mui/material";
@@ -405,12 +406,14 @@ function RetailAwarePosLedgerPanel({ cartItems, setCartItems, showToast }: PosLe
 
 export const PosLedgerPanel = memo(function PosLedgerPanel(props: PosLedgerPanelProps) {
   const retailEnabled = useRetailEnabled();
+  const hardwareOn = useFeature("invoices.hardware");
+  const hasHardware = usePosCartStore((s) => s.hardware.length > 0);
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
       <Box sx={{ flex: 1, minHeight: 0 }}>
         {retailEnabled ? <RetailAwarePosLedgerPanel {...props} /> : <RentalOnlyPosLedgerPanel {...props} />}
       </Box>
-      <HardwareBar />
+      {(hardwareOn || hasHardware) && <HardwareBar />}
     </Box>
   );
 });

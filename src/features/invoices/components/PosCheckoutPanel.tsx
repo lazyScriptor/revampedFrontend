@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Box, ButtonBase, IconButton, Tooltip, Typography } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -75,6 +76,7 @@ export function PosCheckoutPanel({
   const { t, i18n } = useTranslation();
   const [announced, setAnnounced] = useState("");
   const retailEnabled = useRetailEnabled();
+  const keepsIds = useFeature("invoices.held_id");
   const allStoreLines = usePosCartStore((s) => s.lines);
   const storeDocType = usePosCartStore((s) => s.heldDocumentType);
   const setStoreDocType = usePosCartStore((s) => s.setHeldDocumentType);
@@ -333,6 +335,8 @@ export function PosCheckoutPanel({
               />
             )}
 
+            {keepsIds && (
+            <>
             <Typography sx={{ fontSize: 15, fontWeight: 800 }}>{t("invoices.newBill.kept")}</Typography>
             <Box role="group" aria-label={t("invoices.VisualPanel.doc.sectionTitle")} sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "7px" }}>
               {DOCUMENTS.map((d) => (
@@ -342,6 +346,8 @@ export function PosCheckoutPanel({
                 </PickTile>
               ))}
             </Box>
+            </>
+            )}
 
             <SeasonPart of={season?.BillScene} items={billItems} isGiving={isSubmitting} />
           </Box>

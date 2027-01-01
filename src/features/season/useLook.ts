@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
@@ -40,6 +41,7 @@ export function useLookId(): string {
   const choice = useLookStore((s) => s.choice);
   const [today] = useState(todayLocalStr);
   const [wanted] = useState(asked);
+  if (!useFeature("settings.festive")) return ORIGINAL;
   return choice === null && wanted ? (wanted === "off" ? ORIGINAL : wanted) : lookIdFor(choice, today);
 }
 

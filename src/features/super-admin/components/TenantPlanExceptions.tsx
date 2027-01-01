@@ -103,7 +103,7 @@ export function TenantPlanExceptions({ tenantId, tier, overrides, onChange }: Pr
           <Typography sx={{ color: "#64748b", fontSize: "0.72rem" }}>{t("superAdmin.plans.exceptionsHint", { tier })}</Typography>
           {data.groups.map((group) => (
             <Box key={group.key}>
-              <Typography sx={{ color: "#94a3b8", fontSize: "0.7rem", fontWeight: 800, mb: 0.25 }}>{t(`superAdmin.plans.groups.${group.key}`)}</Typography>
+              <Typography sx={{ color: "#94a3b8", fontSize: "0.82rem", fontWeight: 800, mb: 0.25 }}>{t(`superAdmin.plans.groups.${group.key}`)}</Typography>
               {group.features.map((f) => {
                 const own = overrides?.features?.[f.key];
                 const blocked = !!f.requires && !features[f.requires];
@@ -112,6 +112,7 @@ export function TenantPlanExceptions({ tenantId, tier, overrides, onChange }: Pr
                     <Typography sx={{ flex: 1, minWidth: 0, color: features[f.key] ? "#e2e8f0" : "#64748b", fontSize: "0.78rem" }}>
                       {featureName(f.key)}
                       {blocked && <Typography component="span" sx={{ color: "#b45309", fontSize: "0.68rem", ml: 0.75 }}>{t("superAdmin.plans.needs", { name: featureName(f.requires!) })}</Typography>}
+                      <Typography component="span" sx={{ display: "block", color: "#64748b", fontSize: "0.7rem", lineHeight: 1.3 }}>{t(`superAdmin.plans.featureHelp.${f.key.replace(/\./g, "_")}`)}</Typography>
                     </Typography>
                     <ToggleButtonGroup
                       size="small"

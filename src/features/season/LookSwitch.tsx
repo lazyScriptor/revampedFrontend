@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useState } from "react";
 import { Box, Chip, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip } from "@mui/material";
 import CheckIcon from "@mui/icons-material/Check";
@@ -14,6 +15,7 @@ import { ORIGINAL, useLookId, useLookStore, useLookSwitch } from "./useLook";
 export function LookSwitch() {
   const { t } = useTranslation();
   const { on, press } = useLookSwitch();
+  if (!useFeature("settings.festive")) return null;
   const words = t(on ? "season.look.toOriginal" : "season.look.toNight");
   return (
     <Tooltip title={words}>
@@ -33,6 +35,7 @@ export function LookMenuItems({ onDone }: { onDone: () => void }) {
   const id = useLookId();
   const { sound, setSound, choose } = useLookStore();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  if (!useFeature("settings.festive")) return null;
   const names = [{ id: ORIGINAL, name: "season.look.original" }, ...LOOKS];
   return (
     <>

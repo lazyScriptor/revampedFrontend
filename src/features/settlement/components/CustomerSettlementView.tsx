@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { useTranslation } from "react-i18next";
@@ -76,6 +77,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("lg"));
+  const discountOn = useFeature("invoices.discount");
   const canDiscount = useAuthStore((s) => (typeof s.hasPermission === "function" ? s.hasPermission("inventory_permission") : false));
 
   const [customerId, setCustomerId] = useState<number | null>(initialCustomerId ?? null);
@@ -565,7 +567,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
             return next;
           })
         }
-        canDiscount={canDiscount}
+        canDiscount={canDiscount && discountOn}
         onViewBill={setDetailInvoiceId}
         toPay={owedTotal}
         leftAfter={Math.max(0, owedTotal - clientShare.total_applied)}

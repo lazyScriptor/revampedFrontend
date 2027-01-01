@@ -3,7 +3,7 @@ import { ForgotPasswordDialog } from "@/features/auth/ForgotPasswordDialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate, Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -22,7 +22,6 @@ import {
   Chip,
   useTheme,
   useMediaQuery,
-  Divider,
 } from "@mui/material";
 import {
   Visibility,
@@ -76,7 +75,6 @@ export default function LoginRoute() {
   const {
     register,
     handleSubmit,
-    setValue,
     getValues,
     formState: { errors },
   } = useForm<LoginCredentials>({
@@ -111,12 +109,6 @@ export default function LoginRoute() {
   const [forgotOpen, setForgotOpen] = useState(false);
 
   const handleClickShowPassword = () => setShowPassword((show) => !show);
-
-  // Quick-fill helper for demo convenience
-  const fillSampleCredentials = (email: string) => {
-    setValue("email", email, { shouldValidate: true });
-    setValue("password", "Admin@123456", { shouldValidate: true });
-  };
 
   return (
     <Box
@@ -933,44 +925,6 @@ export default function LoginRoute() {
                 </>
               )}
             </Button>
-          </Box>
-
-          <Divider sx={{ my: 3.5, borderColor: "rgba(255, 255, 255, 0.08)" }} />
-
-          {/* Super Admin Routing Callout */}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              p: 1.5,
-              borderRadius: 2,
-              backgroundColor: "rgba(255, 255, 255, 0.03)",
-              border: "1px solid rgba(255, 255, 255, 0.06)",
-            }}
-          >
-            <Typography variant="caption" sx={{ color: "#94A3B8", fontWeight: 500, fontSize: "0.76rem" }}>
-              {t("pages.login.platformSuperAdministrator")}
-            </Typography>
-            <Link
-              to="/super-admin/login"
-              style={{ textDecoration: "none" }}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  color: "#F59E0B",
-                  fontWeight: 700,
-                  fontSize: "0.76rem",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 0.5,
-                  "&:hover": { textDecoration: "underline" },
-                }}
-              >
-                {t("pages.login.controlConsole")}
-              </Typography>
-            </Link>
           </Box>
         </Paper>
 

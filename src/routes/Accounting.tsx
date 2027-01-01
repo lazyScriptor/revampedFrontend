@@ -23,8 +23,8 @@ const ACCOUNTING_TAB_KEYS = [
   "journal",
 ] as const;
 type AccountingTabKey = (typeof ACCOUNTING_TAB_KEYS)[number];
-/** Hardware money comes with the payments page of the plan. */
-const planKey = (tab: AccountingTabKey) => `accounting.${tab === "hardware" ? "payments" : tab}`;
+/** The hardware page comes with hardware on the bills. */
+const planKey = (tab: AccountingTabKey) => (tab === "hardware" ? "invoices.hardware" : `accounting.${tab}`);
 
 const buildTabConfig = (t: (k: string) => string): { key: AccountingTabKey; label: string; subtitle: string; component: React.ComponentType }[] => [
   { key: "overview", label: t("accounting.overview"), subtitle: t("accounting.subtitles.overview"), component: OverviewTab },

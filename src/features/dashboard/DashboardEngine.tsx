@@ -82,6 +82,7 @@ const DashboardEngine: React.FC = () => {
   const toggleEditMode = useDashboardStore((s) => s.toggleEditMode);
   const toggleWidget = useDashboardStore((s) => s.toggleWidget);
   const maintenanceOn = useFeature("maintenance");
+  const levelsOn = useFeature("customers.levels");
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const userDisplayName = useAuthStore(
     (s) => (s.user?.first_name as string | undefined) || s.user?.username || "",
@@ -134,10 +135,11 @@ const DashboardEngine: React.FC = () => {
       return (
         def &&
         (!def.required_permission || hasPermission(def.required_permission)) &&
-        (item.i !== "maintenance_queue" || maintenanceOn)
+        (item.i !== "maintenance_queue" || maintenanceOn) &&
+        (item.i !== "revenue_by_tier" || levelsOn)
       );
     });
-  }, [layout, catalogMap, hasPermission, maintenanceOn]);
+  }, [layout, catalogMap, hasPermission, maintenanceOn, levelsOn]);
 
   // Desktop RGL Layout
   const desktopLayouts = useMemo(() => {

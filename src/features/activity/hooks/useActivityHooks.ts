@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
@@ -72,13 +73,14 @@ export function useActivitySummary(
 export function useActivityNotCheckedCount() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const canView = useAuthStore((s) => s.hasPermission("activity:view"));
+  const included = useFeature("activity");
   return useQuery({
     queryKey: ACTIVITY_KEYS.notCheckedCount,
     queryFn: async () => {
       const summary = await fetchActivitySummary({ preset: "this_month" });
       return summary.not_checked_count ?? 0;
     },
-    enabled: isAuthenticated && canView,
+    enabled: isAuthenticated && canView && included,
     staleTime: 60_000,
     refetchInterval: 60_000,
   });

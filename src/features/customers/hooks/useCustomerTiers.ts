@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/useAuthStore";
 import {
@@ -30,10 +31,11 @@ export const useTierSettings = (enabled = true) =>
 
 export const useTierSummary = (params?: { from?: string; to?: string }, enabled = true) => {
   const canView = useAuthStore((s) => s.hasPermission("customer:view"));
+  const levelsOn = useFeature("customers.levels");
   return useQuery({
     queryKey: TIER_QUERY_KEYS.summary(params),
     queryFn: () => fetchTierSummary(params),
-    enabled: enabled && canView,
+    enabled: enabled && canView && levelsOn,
     staleTime: 5 * 60 * 1000,
   });
 };

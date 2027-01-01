@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { Box, Chip, Stack, Tooltip, Typography, alpha, useTheme } from "@mui/material";
 import StarOutlinedIcon from "@mui/icons-material/StarOutlined";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
@@ -117,10 +118,11 @@ export function TierBadge({
   const { t, i18n } = useTranslation();
   const isSi = String(i18n.language || "").toLowerCase().startsWith("si");
 
+  const levelsOn = useFeature("customers.levels");
   const level = tierLevel ?? customer?.tier_level ?? null;
   const palette = useTierChipColors(level == null ? "neutral" : (tierColor ?? customer?.tier_color ?? "neutral"));
 
-  if (customer?.tier_enabled === false) {
+  if (!levelsOn || customer?.tier_enabled === false) {
     return null;
   }
   if (placement && customer?.tier_show_on && customer.tier_show_on[placement] === false) {

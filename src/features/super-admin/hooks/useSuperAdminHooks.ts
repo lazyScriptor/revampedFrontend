@@ -1,3 +1,6 @@
+import i18n from "@/i18n";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { clearPersistedQueryCache } from "@/lib/queryPersist";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import type { Plans, PlansData } from '../lib/planEditing';
@@ -302,13 +305,21 @@ export const useDeleteTenantUser = () => {
 };
 
 // ============================================================================
-// IMPERSONATION
+// OPEN A SHOP
 // ============================================================================
+/** Signs this browser in to a shop, as its top admin unless a user is named. No shop password is used. */
 export const useImpersonate = () =>
     useMutation({
-        mutationFn: async ({ tenantId, targetUserId }: { tenantId: string; targetUserId: number }) => {
+        mutationFn: async ({ tenantId, targetUserId }: { tenantId: string; targetUserId?: number }) => {
             const res = await api.post(`/super-admin/tenants/${tenantId}/impersonate`, { targetUserId });
-            return res.data;
+            return res.data as { token: string; user: any; shop: string };
+        },
+        onSuccess: async ({ token, user, shop }) => {
+            // Nothing kept from the shop that was open here before may show in this one.
+            await clearPersistedQueryCache().catch(() => {});
+            // The screen stays in the language the admin is using.
+            useAuthStore.getState().setAuth({ ...user, language: i18n.language, support: { shop } }, token);
+            window.location.href = '/dashboard';
         },
     });
 

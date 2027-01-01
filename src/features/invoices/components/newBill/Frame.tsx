@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { Box, ButtonBase } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/ui/pictures";
@@ -14,9 +15,10 @@ const TABS: { mode: PosMode; icon: IconName; label: string; testId?: string }[] 
 /** New bill · Bills · Settle. */
 export function ModeTabs({ mode, onChange }: { mode: PosMode; onChange: (mode: PosMode) => void }) {
   const { t } = useTranslation();
+  const settleOn = useFeature("invoices.settle");
   return (
     <Box role="tablist" sx={{ display: "flex", alignSelf: { xs: "stretch", sm: "flex-start" }, flexShrink: 0, gap: "4px", p: "4px", borderRadius: "12px", bgcolor: "surface.muted" }}>
-      {TABS.map((tab) => (
+      {TABS.filter((tab) => tab.mode !== "settle" || settleOn).map((tab) => (
         <ButtonBase
           key={tab.mode}
           role="tab"

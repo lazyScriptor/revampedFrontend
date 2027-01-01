@@ -20,7 +20,9 @@ vi.mock("@/components/auth/Can", () => ({
   useCanPerform: (perm: string) => (perm === "calls:view" ? state.canCallsView : true),
 }));
 
-vi.mock("@/features/plan/usePlan", () => ({
+vi.mock("@/features/plan/usePlan", async (original) => ({
+  ...(await original<typeof import("@/features/plan/usePlan")>()),
+ 
   usePlanChecker: () => (key: string) =>
     key === "phone_assistant" ? state.hasPhoneAssistantPlan : true,
 }));

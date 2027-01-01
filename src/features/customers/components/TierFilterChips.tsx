@@ -1,3 +1,4 @@
+import { useFeature } from "@/features/plan/usePlan";
 import { Box, Chip } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { useTierSummary } from "../hooks/useCustomerTiers";
@@ -16,7 +17,8 @@ export function TierFilterChips({ value, onChange, counts, dense = false }: Tier
   const { t } = useTranslation();
   const { data } = useTierSummary();
 
-  if (data && data.enabled === false) return null;
+  const levelsOn = useFeature("customers.levels");
+  if (!levelsOn || (data && data.enabled === false)) return null;
   const tiers = data?.tiers ?? [];
   if (tiers.length === 0) return null;
 

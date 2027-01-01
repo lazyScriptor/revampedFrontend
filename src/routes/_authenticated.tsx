@@ -1,3 +1,4 @@
+import { SupportBar } from "@/features/super-admin/components/SupportBar";
 import React, { useState } from "react";
 import { Icon } from "@/components/ui/pictures";
 import GppMaybeOutlinedIcon from "@mui/icons-material/GppMaybeOutlined";
@@ -156,6 +157,13 @@ const Drawer = styled(MuiDrawer, {
 // --- The Route Definition ---
 // Which plan features each menu entry needs, as "Section" or "Section/Item".
 const NAV_FEATURES: Record<string, string | readonly string[]> = {
+  Activity: "activity",
+  "Call today": "customers.call_today",
+  Break: "settings.festive",
+  "User Configuration/Bill": "settings.bill",
+  "User Configuration/New bill rules": ["customers.risk", "invoices.return_day", "customers.id_reading"],
+  "User Configuration/Activity & Reasons": "activity",
+  "User Configuration/Customer Tiers": "customers.levels",
   "Inventory/Maintenance": "maintenance",
   Messages: "messages",
   "Cash Locker": "cash_locker",
@@ -171,7 +179,7 @@ const NAV_FEATURES: Record<string, string | readonly string[]> = {
   "Accounting/Overview": "accounting.overview",
   "Accounting/Invoices": "accounting.invoices",
   "Accounting/Payments": "accounting.payments",
-  "Accounting/Hardware": "accounting.payments",
+  "Accounting/Hardware": "invoices.hardware",
   "Accounting/Expenses": "accounting.expenses",
   "Accounting/Receivables": "accounting.receivables",
   "Accounting/Journal": "accounting.journal",
@@ -763,6 +771,7 @@ function AuthenticatedLayout() {
           )}
           <Box sx={{ flexGrow: 1 }} />
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+            <SupportBar />
             <LookSwitch />
             <SinhalaTypingToggle />
             <RetailTopBar />

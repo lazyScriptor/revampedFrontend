@@ -42,7 +42,9 @@ export function PlanSync() {
     enabled: isAuthenticated,
     queryFn: async () => {
       const body: any = await api.get("/me/plan");
-      return { plan: (body?.data?.plan ?? null) as TenantPlan | null, notice: (body?.data?.notice ?? null) as PaymentNoticeData | null };
+      // GearGrid support may look at a shop that is locked for not paying.
+      const notice = useAuthStore.getState().user?.support ? null : body?.data?.notice;
+      return { plan: (body?.data?.plan ?? null) as TenantPlan | null, notice: (notice ?? null) as PaymentNoticeData | null };
     },
     staleTime: 30 * 1000,
     refetchInterval: 60 * 1000,
@@ -78,6 +80,11 @@ export function FeatureLocked() {
       </Typography>
     </Paper>
   );
+}
+
+/** For a part of a screen: simply not there when the plan leaves it out. */
+export function PlanPart({ feature, children }: { feature: FeatureKeys; children: ReactNode }) {
+  return useFeature(feature) ? <>{children}</> : null;
 }
 
 export function FeatureGate({ feature, children }: { feature: FeatureKeys; children: ReactNode }) {

@@ -1,3 +1,4 @@
+import { PlanPart } from "@/features/plan/usePlan";
 import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,11 @@ interface Props {
 }
 
 /** Gets the customer's and the shop's signature on the phone; both then print on the bill. */
-export function BillSignatureButton({ invoiceId, children }: Props) {
+export function BillSignatureButton(props: Props) {
+  return <PlanPart feature="invoices.signature"><SignatureButton {...props} /></PlanPart>;
+}
+
+function SignatureButton({ invoiceId, children }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();

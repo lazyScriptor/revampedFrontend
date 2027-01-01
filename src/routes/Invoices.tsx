@@ -1,3 +1,4 @@
+import { FeatureGate, usePlanChecker } from "@/features/plan/usePlan";
 import { useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { Box, ButtonBase, Snackbar, Alert, IconButton, Typography, useMediaQuery } from "@mui/material";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -68,6 +69,7 @@ export default function InvoicesRoute() {
   const [posMode, setPosMode] = useState<"dispatch" | "manage" | "settle">(
     search.mode === "manage" ? "manage" : search.mode === "settle" ? "settle" : "dispatch"
   );
+  const canPlan = usePlanChecker();
   const [isTerminalOpen, setIsTerminalOpen] = useState(true);
   const [activeMobilePane, setActiveMobilePane] = useState(0);
 
@@ -111,7 +113,9 @@ export default function InvoicesRoute() {
   // Optional bill date/time (local "YYYY-MM-DDTHH:mm"); null means the bill is dated now.
   const billDate = usePosCartStore((s) => s.billDate);
   const setBillDate = usePosCartStore((s) => s.setBillDate);
-  const heldDocumentType = usePosCartStore((s) => s.heldDocumentType);
+  // Every new bill starts with the NIC kept; a plan without that keeps nothing.
+  const keptDocument = usePosCartStore((s) => s.heldDocumentType);
+  const heldDocumentType = canPlan("invoices.held_id") ? keptDocument : null;
   const setHeldDocumentType = usePosCartStore((s) => s.setHeldDocumentType);
   const billDateIso = billDate ? new Date(billDate).toISOString() : null;
   const applyBillDateToLines = usePosCartStore((s) => s.applyBillDateToLines);
@@ -371,7 +375,7 @@ export default function InvoicesRoute() {
         customerPo: st.customerPo,
         issuedDateIso: issuedIso,
         billDiscountApprovalToken: st.billDiscountApprovalToken,
-        heldDocumentType: st.heldDocumentType,
+        heldDocumentType: heldDocumentType,
       });
       const serverInv = await postSaleInvoice({ ...payload, ...hardwareBody(st.hardware), ...riskBody() }, st.idempotencyKey);
 
@@ -387,8 +391,8 @@ export default function InvoicesRoute() {
         transport_fee: serverInv?.transport_fee ?? totals.transport,
         discount_amount: serverInv?.discount_amount ?? totals.discount,
         advance_paid: serverInv?.advance_paid ?? st.fees.advance,
-        id_card_status: serverInv?.id_card_status ?? (st.heldDocumentType ? 1 : 0),
-        held_document_type: serverInv?.held_document_type ?? st.heldDocumentType,
+        id_card_status: serverInv?.id_card_status ?? (heldDocumentType ? 1 : 0),
+        held_document_type: serverInv?.held_document_type ?? heldDocumentType,
         job_site: serverInv?.job_site ?? (st.jobSite.trim() || null),
         customer_po: serverInv?.customer_po ?? (st.customerPo.trim() || null),
         status: serverInv?.status || "Active",
@@ -686,7 +690,7 @@ export default function InvoicesRoute() {
         onToggleCollapse={() => setIsTerminalOpen(!isTerminalOpen)}
         onConfirmDispatch={() => void requestDispatch()}
         onConfirmSale={(params) => void executeSaleCheckout(params)}
-        onPrintEstimate={() =>
+        onPrintEstimate={!canPlan("invoices.price_slip") ? undefined : () =>
           printBill({
             draftData: {
               customer: selectedCustomer,
@@ -702,7 +706,7 @@ export default function InvoicesRoute() {
         askReturnDay={riskSettings?.askReturnDay ?? false}
         isSubmitting={isSubmitting}
         billDate={billDate}
-        onBillDateChange={setBillDate}
+        onBillDateChange={canPlan("invoices.bill_date") || billDate ? setBillDate : undefined}
         onApplyBillDateToLines={applyBillDateToLines}
         heldDocumentType={heldDocumentType}
         onHeldDocumentTypeChange={setHeldDocumentType}
@@ -738,7 +742,7 @@ export default function InvoicesRoute() {
 
       <Box sx={{ flexGrow: 1, minHeight: 0, containerType: isMobile || settling ? "normal" : "inline-size", overflow: settling && isMobile ? "visible" : "hidden", ...(settling && { borderRadius: "14px", bgcolor: (th) => (th.palette.mode === "dark" ? "background.default" : "transparent") }) }}>
         {settling ? (
-          <CustomerSettlementView initialCustomerId={search.customer} showToast={showToast} />
+          <FeatureGate feature="invoices.settle"><CustomerSettlementView initialCustomerId={search.customer} showToast={showToast} /></FeatureGate>
         ) : !isMobile ? (
           <Box
             sx={{

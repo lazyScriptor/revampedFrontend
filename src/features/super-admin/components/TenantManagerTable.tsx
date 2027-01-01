@@ -60,7 +60,6 @@ const TenantManagerTable = () => {
         if (!selectedTenant || !targetUserId) return;
         impersonateMutation.mutate(
             { tenantId: selectedTenant.tenant_id as string, targetUserId: parseInt(targetUserId) },
-            { onSuccess: () => { window.location.href = '/dashboard'; } },
         );
         setImpersonateOpen(false);
     };
