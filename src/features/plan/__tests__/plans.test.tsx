@@ -13,7 +13,7 @@ const groups = [
   { key: "accounting", features: [{ key: "accounting.invoices" }, { key: "accounting.journal" }] },
   { key: "operations", features: [{ key: "maintenance" }, { key: "workforce", requires: "maintenance" }] },
 ];
-const plan = (features: Record<string, boolean>, price: number | null = 5900) => ({ price, limits: { max_users: 3 as number | null }, features });
+const plan = (features: Record<string, boolean>, price: number | null = 5900) => ({ price, limits: { max_users: 3 as number | null }, features, credits: 1000 });
 const allOff = { "accounting.invoices": false, "accounting.journal": false, maintenance: false, workforce: false };
 const plansData = (): PlansData => ({
   tiers: ["Basic", "Pro", "Enterprise"],

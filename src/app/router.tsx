@@ -9,6 +9,7 @@ import { adminUsersRoute } from "@/routes/admin/users";
 import { adminRolesRoute } from "@/routes/admin/roles";
 import { adminLocationsRoute } from "@/routes/admin/locations";
 import { FeatureGate } from "@/features/plan/usePlan";
+import { LockedRoute } from "@/features/locked/LockedRoute";
 import { useSuperAdminStore } from "@/stores/useSuperAdminStore";
 import { PageSkeleton } from "@/components/ui/loading";
 
@@ -475,6 +476,16 @@ const billSettingsRoute = createRoute({
   component: () => <FeatureGate feature="settings.bill"><BillSettingsPage /></FeatureGate>,
 });
 
+// A main screen the plan doesn't have, shown locked (from the bottom of the menu).
+const lockedRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: "/locked/$screen",
+  component: function LockedScreenRoute() {
+    const { screen } = lockedRoute.useParams();
+    return <LockedRoute id={screen} />;
+  },
+});
+
 // Permissions Matrix (Admin only)
 const permissionsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
@@ -557,6 +568,7 @@ const routeTree = rootRoute.addChildren([
     callTodayRoute,
     riskSettingsRoute,
     permissionsRoute,
+    lockedRoute,
     adminUsersRoute,
     adminRolesRoute,
     adminLocationsRoute,

@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 
 import { usePlans, useSavePlans, useTenants } from "../hooks/useSuperAdminHooks";
 import {
-  diffPlans, groupState, limitFromText, priceFromText, setFeature, setGroup,
+  creditsFromText, diffPlans, groupState, limitFromText, priceFromText, setFeature, setGroup,
   type PlanChange, type PlanFeature, type Plans,
 } from "../lib/planEditing";
 
@@ -184,6 +184,7 @@ export function PlanEditor() {
   const changeText = (c: PlanChange) => {
     if (c.kind === "feature") return `${c.on ? "+" : "−"} ${groupName(groupOf(c.key))}: ${featureName(c.key)}`;
     if (c.kind === "limit") return `${limitName(c.key)}: ${limitText(c.from)} → ${limitText(c.to)}`;
+    if (c.kind === "credits") return `${t("superAdmin.plans.credits")}: ${c.from.toLocaleString()} → ${c.to.toLocaleString()}`;
     return `${t("superAdmin.plans.price")}: ${priceText(c.from)} → ${priceText(c.to)}`;
   };
 
@@ -310,6 +311,27 @@ export function PlanEditor() {
               ))}
             </Box>
           ))}
+
+          {/* Help credits */}
+          <Box sx={{ display: "grid", gridTemplateColumns: COLUMNS, alignItems: "center", borderTop: "1px solid #1e293b" }}>
+            <Box sx={{ px: 2, py: 0.75 }}>
+              <Typography sx={{ color: "#e2e8f0", fontSize: "0.82rem", fontWeight: 700 }}>{t("superAdmin.plans.credits")}</Typography>
+              <Typography sx={{ color: "#64748b", fontSize: "0.7rem" }}>{t("superAdmin.plans.creditsHint")}</Typography>
+            </Box>
+            {tiers.map((tier) => (
+              <Box key={tier} sx={{ px: 1.5, py: 0.75 }}>
+                <NumberCell
+                  value={draft[tier].credits}
+                  parse={creditsFromText}
+                  placeholder="0"
+                  ariaLabel={`${t("superAdmin.plans.credits")}: ${tier}`}
+                  changed={draft[tier].credits !== saved[tier].credits}
+                  onChange={(v) => v !== null && update({ ...draft, [tier]: { ...draft[tier], credits: v } })}
+                  onValidity={(ok) => setInvalid((p) => ({ ...p, [`credits.${tier}`]: !ok }))}
+                />
+              </Box>
+            ))}
+          </Box>
 
           {/* Feature groups */}
           <Box sx={{ borderTop: "1px solid #334155", p: 1.25 }}>

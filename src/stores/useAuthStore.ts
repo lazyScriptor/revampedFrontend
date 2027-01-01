@@ -35,6 +35,8 @@ interface User {
     // What this shop's plan includes; kept current by PlanSync.
     // undefined: not known yet. null: the server couldn't say, so nothing is hidden.
     plan?: TenantPlan | null;
+    // The shop's top admin (by role, as the server sees it): shown the locked example screens.
+    topAdmin?: boolean;
     // Set while the shop is overdue on its GearGrid subscription.
     paymentNotice?: PaymentNoticeData | null;
     // Their password was set by someone else: they choose their own before going further.

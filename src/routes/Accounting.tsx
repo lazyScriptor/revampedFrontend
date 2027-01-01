@@ -54,7 +54,7 @@ export default function AccountingRoute() {
     }
   }, [dedicatedIdx, isDedicated]);
 
-  if (isDedicated && !planCheck(planKey(ACCOUNTING_TAB_KEYS[dedicatedIdx]))) return <FeatureLocked />;
+  if (isDedicated && !planCheck(planKey(ACCOUNTING_TAB_KEYS[dedicatedIdx]))) return <FeatureLocked feature={planKey(ACCOUNTING_TAB_KEYS[dedicatedIdx])} />;
 
   // ── Dedicated single-tab view (sidebar deep-link target) ────────────────────
   if (isDedicated) {

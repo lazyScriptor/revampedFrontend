@@ -26,6 +26,9 @@ import CorsManagerPanel from '@/features/super-admin/components/CorsManagerPanel
 import CreateTenantDialog from '@/features/super-admin/components/CreateTenantDialog';
 import InquiryListPanel from '@/features/super-admin/components/InquiryListPanel';
 import InquiryDetailPanel from '@/features/super-admin/components/InquiryDetailPanel';
+import { AskConsole } from '@/features/super-admin/components/AskConsole';
+import { useAskWaiting } from '@/features/super-admin/hooks/useAskConsole';
+import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined';
 
 import { usePlatformDashboard, useTenants, useInquiryStats } from '@/features/super-admin/hooks/useSuperAdminHooks';
 import { useSuperAdminStore } from '@/stores/useSuperAdminStore';
@@ -33,13 +36,14 @@ import { useTranslation } from "react-i18next";
 import { tk } from "@/i18n/marker";
 
 // ─── Nav items ────────────────────────────────────────────────────────────────
-type NavKey = 'dashboard' | 'tenants' | 'plans' | 'payments' | 'inquiries' | 'cors' | 'audit';
+type NavKey = 'dashboard' | 'tenants' | 'plans' | 'payments' | 'questions' | 'inquiries' | 'cors' | 'audit';
 
 const NAV: { key: NavKey; icon: React.ReactNode; label: string }[] = [
     { key: 'dashboard', icon: <DashboardOutlinedIcon sx={{ fontSize: 18 }} />, label: tk("nav.dashboard") },
     { key: 'tenants', icon: <BusinessOutlinedIcon sx={{ fontSize: 18 }} />, label: tk("superAdmin.tenants") },
     { key: 'plans', icon: <TuneOutlinedIcon sx={{ fontSize: 18 }} />, label: tk("superAdmin.plans.nav") },
     { key: 'payments', icon: <PaymentsOutlinedIcon sx={{ fontSize: 18 }} />, label: tk("superAdmin.overdue.nav") },
+    { key: 'questions', icon: <SupportAgentOutlinedIcon sx={{ fontSize: 18 }} />, label: tk("superAdmin.ask.nav") },
     { key: 'inquiries', icon: <MailOutlineOutlinedIcon sx={{ fontSize: 18 }} />, label: tk("superAdmin.inquiries") },
     { key: 'cors', icon: <PublicOutlinedIcon sx={{ fontSize: 18 }} />, label: tk("superAdmin.cors") },
     { key: 'audit', icon: <HistoryOutlinedIcon sx={{ fontSize: 18 }} />, label: tk("superAdmin.auditLog") },
@@ -338,6 +342,8 @@ export default function SuperAdminDashboard() {
     // without requiring the admin to refresh. Cheap query — single row + counts.
     const { data: stats } = useInquiryStats();
     const newInquiryCount = stats?.byStatus?.new ?? 0;
+    const { data: waiting = 0 } = useAskWaiting();
+    const counts: Partial<Record<NavKey, number>> = { inquiries: newInquiryCount, questions: waiting };
 
     return (
         <>
@@ -401,7 +407,7 @@ export default function SuperAdminDashboard() {
                                 <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: isActive ? 700 : 500, flex: 1 }}>
                                     {t(label)}
                                 </Typography>
-                                {key === 'inquiries' && newInquiryCount > 0 && (
+                                {(counts[key] ?? 0) > 0 && (
                                     <Box
                                         sx={{
                                             minWidth: 18,
@@ -417,7 +423,7 @@ export default function SuperAdminDashboard() {
                                             justifyContent: 'center',
                                         }}
                                     >
-                                        {newInquiryCount > 99 ? '99+' : newInquiryCount}
+                                        {(counts[key] ?? 0) > 99 ? '99+' : counts[key]}
                                     </Box>
                                 )}
                             </Box>
@@ -462,6 +468,12 @@ export default function SuperAdminDashboard() {
                 <Box sx={{ flex: 1, minHeight: 0, display: activeNav === 'plans' ? 'flex' : 'none', flexDirection: 'column', overflow: 'hidden' }}>
                     <PlanEditor />
                 </Box>
+
+                {activeNav === 'questions' && (
+                    <Box sx={{ flex: 1, overflow: 'auto', p: 3 }}>
+                        <AskConsole />
+                    </Box>
+                )}
 
                 {activeNav === 'payments' && (
                     <Box sx={{ flex: 1, overflow: 'auto', p: 3 }}>

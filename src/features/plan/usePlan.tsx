@@ -1,7 +1,7 @@
 // What this shop's plan includes. The server refuses anything outside the plan; this keeps the app
 // from offering it. With no plan known (just logged in, or the server couldn't say) nothing is
 // hidden, so a hiccup here can never lock a shop out of a screen the server would allow.
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import type { ReactNode } from "react";
 import { Box, Paper, Typography } from "@mui/material";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
@@ -11,6 +11,9 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 import { useAuthStore, type TenantPlan } from "@/stores/useAuthStore";
 import type { PaymentNoticeData } from "./paymentNoticeText";
+import { lockedFor } from "@/features/locked/screens";
+
+const LockedScreen = lazy(() => import("@/features/locked/LockedScreen"));
 
 export type FeatureKeys = string | readonly string[];
 
@@ -44,7 +47,7 @@ export function PlanSync() {
       const body: any = await api.get("/me/plan");
       // GearGrid support may look at a shop that is locked for not paying.
       const notice = useAuthStore.getState().user?.support ? null : body?.data?.notice;
-      return { plan: (body?.data?.plan ?? null) as TenantPlan | null, notice: (notice ?? null) as PaymentNoticeData | null };
+      return { plan: (body?.data?.plan ?? null) as TenantPlan | null, notice: (notice ?? null) as PaymentNoticeData | null, topAdmin: Boolean(body?.data?.top_admin) };
     },
     staleTime: 30 * 1000,
     refetchInterval: 60 * 1000,
@@ -55,6 +58,7 @@ export function PlanSync() {
     if (!data) return;
     const user = useAuthStore.getState().user;
     if (JSON.stringify(user?.plan) !== JSON.stringify(data.plan)) updateUserPartial({ plan: data.plan });
+    if (user?.topAdmin !== data.topAdmin) updateUserPartial({ topAdmin: data.topAdmin });
     if (JSON.stringify(user?.paymentNotice ?? null) !== JSON.stringify(data.notice)) updateUserPartial({ paymentNotice: data.notice });
   }, [data, updateUserPartial]);
   // Couldn't ask: show the menu rather than leave it empty. The server still enforces the plan.
@@ -64,7 +68,21 @@ export function PlanSync() {
   return null;
 }
 
-export function FeatureLocked() {
+/** The locked screens to show this person, in the menu and in place of the page. */
+export const useLockedScreens = () => lockedFor(useAuthStore((s) => s.user?.plan), useAuthStore((s) => s.user?.topAdmin));
+
+/** A page the plan leaves out. Its top admin may be shown a locked example instead of the plain card. */
+export function FeatureLocked({ feature }: { feature?: FeatureKeys }) {
+  const screen = useLockedScreens().find((s) => s.feature === feature);
+  if (!screen) return <PlainLocked />;
+  return (
+    <Suspense fallback={null}>
+      <LockedScreen screen={screen} />
+    </Suspense>
+  );
+}
+
+function PlainLocked() {
   const { t } = useTranslation();
   const tier = useAuthStore((s) => s.user?.plan?.tier);
   return (
@@ -88,5 +106,5 @@ export function PlanPart({ feature, children }: { feature: FeatureKeys; children
 }
 
 export function FeatureGate({ feature, children }: { feature: FeatureKeys; children: ReactNode }) {
-  return useFeature(feature) ? <>{children}</> : <FeatureLocked />;
+  return useFeature(feature) ? <>{children}</> : <FeatureLocked feature={feature} />;
 }

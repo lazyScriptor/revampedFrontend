@@ -2683,7 +2683,9 @@
                 "admin": "Settings",
                 "invoices": "Inside a bill",
                 "customers": "Customers",
-                "retail": "Selling goods"
+                "retail": "Selling goods",
+                "help": "Help",
+                "locked": "Show as locked when off"
             },
             "limits": {
                 "max_equipment": "Machines",
@@ -2736,7 +2738,18 @@
                 "activity": "Activity",
                 "settings_bill": "Bill design page",
                 "settings_festive": "Festival and night looks",
-                "retail": "Sell tab and stock"
+                "retail": "Sell tab and stock",
+                "ask_geargrid": "Ask GearGrid",
+                "locked_cash_locker": "Cash locker",
+                "locked_maintenance": "Maintenance",
+                "locked_accounting_overview": "Money overview",
+                "locked_accounting_expenses": "Expenses",
+                "locked_accounting_payments": "Payments",
+                "locked_reports_financials": "Financial reports",
+                "locked_reports_equipment": "Equipment reports",
+                "locked_customer_risk": "Customer risk",
+                "locked_call_today": "Call today",
+                "locked_activity": "Activity"
             },
             "featureHelp": {
                 "accounting_overview": "The accounting summary and charts.",
@@ -2784,7 +2797,18 @@
                 "activity": "Who did what in the shop, and the reasons list.",
                 "settings_bill": "The shop changes how its own bill looks and prints.",
                 "settings_festive": "Christmas and dark colours, and the Break games.",
-                "retail": "Sell goods with stock counts and barcodes."
+                "retail": "Sell goods with stock counts and barcodes.",
+                "ask_geargrid": "Header button to ask GearGrid for help",
+                "locked_cash_locker": "Admin sees a locked example while the screen is off",
+                "locked_maintenance": "Admin sees a locked example while the screen is off",
+                "locked_accounting_overview": "Admin sees a locked example while the screen is off",
+                "locked_accounting_expenses": "Admin sees a locked example while the screen is off",
+                "locked_accounting_payments": "Admin sees a locked example while the screen is off",
+                "locked_reports_financials": "Admin sees a locked example while the screen is off",
+                "locked_reports_equipment": "Admin sees a locked example while the screen is off",
+                "locked_customer_risk": "Admin sees a locked example while the screen is off",
+                "locked_call_today": "Admin sees a locked example while the screen is off",
+                "locked_activity": "Admin sees a locked example while the screen is off"
             },
             "overLimit": "Over the limit: can't add more",
             "planValue": "Plan: {{value}}",
@@ -2800,7 +2824,9 @@
             "on": "On",
             "off": "Off",
             "find": "Find an option",
-            "nothingFound": "Nothing found"
+            "nothingFound": "Nothing found",
+            "credits": "Help credits a month",
+            "creditsHint": "For Ask GearGrid. New each month."
         },
         "title": "Super Admin Console",
         "eyebrow": "Platform Control",
@@ -3032,6 +3058,50 @@
             "badge": "GearGrid support",
             "leave": "Leave",
             "inside": "You are inside {{shop}}. Everything you save here is real."
+        },
+        "ask": {
+            "nav": "Questions",
+            "waiting": "Waiting",
+            "answered": "Answered",
+            "declined": "Declined",
+            "upgrades": "Upgrade requests",
+            "nothing": "Nothing here.",
+            "from": "from {{screen}}",
+            "followUpTo": "Follow-up to",
+            "wantsUpgrade": "Wants to know about Enterprise.",
+            "bySupport": "Asked by GearGrid",
+            "answerHere": "Write the answer…",
+            "send": "Send answer",
+            "decline": "Decline and return credits",
+            "declineFree": "Decline",
+            "declineSure": "Press again to decline",
+            "previous": "Previous",
+            "next": "Next",
+            "credits": "Help credits",
+            "month": "Month {{month}}",
+            "left": "Left",
+            "used": "Used",
+            "held": "Waiting",
+            "allowance": "Monthly",
+            "extra": "Extra",
+            "amount": "Credits",
+            "reason": "Why?",
+            "give": "Give extra credits",
+            "history": "History",
+            "entry": {
+                "allowance": "Monthly credits",
+                "grant": "Extra given",
+                "reserve": "Held for a question",
+                "charge": "Charged, answered",
+                "release": "Returned"
+            },
+            "prices": "Question prices",
+            "pricesHint": "Untick to hide a kind. A question already sent keeps its price. Leave a name blank to use the normal one.",
+            "kindOn": "Shown to shops",
+            "nameEn": "Name in English",
+            "nameSi": "Name in Sinhala",
+            "price": "Price of",
+            "addKind": "Add a kind"
         }
     },
     "profile": {
@@ -6742,55 +6812,55 @@
         "clear": "Clear",
         "done": "Done"
     },
-  "season": {
-    "looks": {
-      "christmas": "Christmas",
-      "vesak": "Vesak",
-      "avurudu": "Avurudu",
-      "night": "Normal night"
+    "season": {
+        "looks": {
+            "christmas": "Christmas",
+            "vesak": "Vesak",
+            "avurudu": "Avurudu",
+            "night": "Normal night"
+        },
+        "wish": {
+            "christmas": "Merry Christmas",
+            "vesak": "Happy Vesak",
+            "avurudu": "Happy New Year",
+            "night": "Well done"
+        },
+        "look": {
+            "title": "Look",
+            "original": "Original",
+            "toOriginal": "Back to the original look",
+            "toNight": "Night look",
+            "sound": "Sounds",
+            "on": "On",
+            "off": "Off"
+        },
+        "break": {
+            "title": "Take a short break",
+            "wipe": "Wipe the window",
+            "wipeHow": "Rub the ice away. Something is behind it.",
+            "wipeAgain": "New window",
+            "pop": "Pop the balls",
+            "popHow": "Every ball is a bell. Play a tune.",
+            "popAgain": "Fill again",
+            "ball": "Ball {{number}}",
+            "catch": "Load the lorry",
+            "catchHow": "Move the lorry and catch presents for 20 seconds.",
+            "start": "Start",
+            "ready": "Press Start",
+            "score": "{{count}} loaded · {{seconds}} s",
+            "done": "{{count}} presents loaded"
+        },
+        "christmas": {
+            "daysLeft_one": "{{count}} day to Christmas",
+            "daysLeft_other": "{{count}} days to Christmas",
+            "merry": "Merry Christmas",
+            "newYear": "Happy New Year {{year}}",
+            "callSanta": "Call Santa",
+            "snowman": "Say hello to the snowman",
+            "lorry_one": "Santa has loaded {{count}} machine on the lorry",
+            "lorry_other": "Santa has loaded {{count}} machines on the lorry"
+        }
     },
-    "wish": {
-      "christmas": "Merry Christmas",
-      "vesak": "Happy Vesak",
-      "avurudu": "Happy New Year",
-      "night": "Well done"
-    },
-    "look": {
-      "title": "Look",
-      "original": "Original",
-      "toOriginal": "Back to the original look",
-      "toNight": "Night look",
-      "sound": "Sounds",
-      "on": "On",
-      "off": "Off"
-    },
-    "break": {
-      "title": "Take a short break",
-      "wipe": "Wipe the window",
-      "wipeHow": "Rub the ice away. Something is behind it.",
-      "wipeAgain": "New window",
-      "pop": "Pop the balls",
-      "popHow": "Every ball is a bell. Play a tune.",
-      "popAgain": "Fill again",
-      "ball": "Ball {{number}}",
-      "catch": "Load the lorry",
-      "catchHow": "Move the lorry and catch presents for 20 seconds.",
-      "start": "Start",
-      "ready": "Press Start",
-      "score": "{{count}} loaded · {{seconds}} s",
-      "done": "{{count}} presents loaded"
-    },
-    "christmas": {
-      "daysLeft_one": "{{count}} day to Christmas",
-      "daysLeft_other": "{{count}} days to Christmas",
-      "merry": "Merry Christmas",
-      "newYear": "Happy New Year {{year}}",
-      "callSanta": "Call Santa",
-      "snowman": "Say hello to the snowman",
-      "lorry_one": "Santa has loaded {{count}} machine on the lorry",
-      "lorry_other": "Santa has loaded {{count}} machines on the lorry"
-    }
-  },
     "risk": {
         "green": "OK to give",
         "new": "New customer",
@@ -6919,5 +6989,133 @@
         "readerHint": "The ID photo goes to Google to be read. Tell the customer.",
         "readerTest": "Now only with sample cards. Customers' cards need Google billing.",
         "sampleDone": "Sample card: works. It cannot be saved."
+    },
+    "ask": {
+        "title": "Ask GearGrid",
+        "buttonNew_one": "Ask GearGrid, {{count}} new answer",
+        "buttonNew_other": "Ask GearGrid, {{count}} new answers",
+        "close": "Close",
+        "creditsLeft": "credits left",
+        "newMonth": "{{total}} new every month",
+        "held": "{{held}} waiting for an answer",
+        "about": "About: {{screen}}",
+        "choose": "What do you need?",
+        "cost": "{{n}} credits",
+        "free": "Free",
+        "placeholder": "Write here…",
+        "costsYouHave": "Costs {{cost}}, you have {{left}} left",
+        "freeNoCredits": "Free. No credits used.",
+        "notEnough": "Not enough credits this month.",
+        "priceChanged": "The price changed. Check and send again.",
+        "sendFailed": "Could not send. Try again.",
+        "send": "Send",
+        "sent": "Sent. We will answer here.",
+        "new": "New",
+        "followUp": "Follow-up question",
+        "askAgain": "Ask one more (free)",
+        "takeBack": "Take back, get credits back",
+        "takeBackFree": "Take back",
+        "staffOff": "Your shop's admin has turned off asking for staff.",
+        "planOff": "Asking is not part of your plan.",
+        "staffSwitch": "Staff can ask",
+        "shopQuestions": "Shop's questions",
+        "myQuestions": "My questions",
+        "again": "Try again",
+        "loadFailed": "Could not load.",
+        "status": {
+            "waiting": "Waiting",
+            "answered": "Answered",
+            "declined": "Not taken",
+            "cancelled": "Taken back"
+        },
+        "kinds": {
+            "how_to": "How do I use something",
+            "check": "Check something in my shop",
+            "report": "A report from my data",
+            "job": "Do a job for me",
+            "fault": "Something is broken",
+            "upgrade": "Wants Enterprise"
+        }
+    },
+    "locked": {
+        "section": "Not in your plan",
+        "menuLabel": "{{screen}}, locked",
+        "example": "Example",
+        "ask": "Ask GearGrid",
+        "askCost": "from {{n}} credits",
+        "upgrade": "Get Enterprise",
+        "turnOn": "Ask to turn it on",
+        "freeToAsk": "Free to ask",
+        "requested": "Sent to GearGrid",
+        "cash_locker": {
+            "name": "Cash locker",
+            "title": "Know what is in your drawer",
+            "b1": "Count the cash when the day starts",
+            "b2": "See if money is short or extra",
+            "b3": "Look back at past days"
+        },
+        "maintenance": {
+            "name": "Maintenance",
+            "title": "Keep track of broken machines",
+            "b1": "Damaged returns go to a repair list",
+            "b2": "Mark it fixed and it is back in stock",
+            "b3": "See each machine's repair cost"
+        },
+        "accounting_overview": {
+            "name": "Money overview",
+            "title": "See your money on one page",
+            "b1": "Money in and money out",
+            "b2": "Money still to collect",
+            "b3": "Pick a day or a month"
+        },
+        "accounting_expenses": {
+            "name": "Expenses",
+            "title": "Write down every shop cost",
+            "b1": "Add a cost in a few seconds",
+            "b2": "See where the money goes",
+            "b3": "Costs count in your profit"
+        },
+        "accounting_payments": {
+            "name": "Payments",
+            "title": "Every payment in one list",
+            "b1": "See who paid, when and how much",
+            "b2": "Cash, card and bank apart",
+            "b3": "Find an old payment fast"
+        },
+        "reports_financials": {
+            "name": "Financial reports",
+            "title": "Know if the shop is making money",
+            "b1": "Profit and loss",
+            "b2": "Cash coming in and going out",
+            "b3": "Choose any dates"
+        },
+        "reports_equipment": {
+            "name": "Equipment reports",
+            "title": "Know which machines earn",
+            "b1": "Which types earn the most",
+            "b2": "Which machines sit unused",
+            "b3": "Repair cost for each machine"
+        },
+        "customer_risk": {
+            "name": "Customer risk",
+            "title": "Stop before giving to a bad payer",
+            "b1": "Green, yellow or red on each customer",
+            "b2": "A warning while you make the bill",
+            "b3": "You set the rules"
+        },
+        "call_today": {
+            "name": "Call today",
+            "title": "Know who to call today",
+            "b1": "Late customers in one list",
+            "b2": "Call and write what they said",
+            "b3": "See the next step for each one"
+        },
+        "activity": {
+            "name": "Activity",
+            "title": "See who did what",
+            "b1": "Every change with name and time",
+            "b2": "Important ones stand out",
+            "b3": "Tick what you have checked"
+        }
     }
 }

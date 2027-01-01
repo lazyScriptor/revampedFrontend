@@ -5,7 +5,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useTranslation } from "react-i18next";
 
 import { usePlans, useTenantPlan } from "../hooks/useSuperAdminHooks";
-import { countOverrides, effectiveFeatures, limitFromText, setLimitOverride, setOverride, type PlanOverrides } from "../lib/planEditing";
+import { countOverrides, creditsFromText, effectiveFeatures, limitFromText, setCreditsOverride, setLimitOverride, setOverride, type PlanOverrides } from "../lib/planEditing";
 
 const num = { fontVariantNumeric: "tabular-nums" } as const;
 const INPUT = {
@@ -78,6 +78,23 @@ export function TenantPlanExceptions({ tenantId, tier, overrides, onChange }: Pr
             </Box>
           );
         })}
+      </Box>
+
+      <Box sx={{ p: 1, bgcolor: "#0f172a", border: "1px solid #1e293b", borderRadius: 1.5, display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+        <Typography sx={{ color: "#94a3b8", fontSize: "0.7rem", fontWeight: 700, flex: 1, minWidth: 140 }}>{t("superAdmin.plans.credits")}</Typography>
+        <TextField
+          size="small"
+          value={overrides?.credits === undefined ? "" : String(overrides.credits)}
+          placeholder={t("superAdmin.plans.planValue", { value: plan.credits })}
+          onChange={(e) => {
+            const text = e.target.value.trim();
+            if (text === "") return onChange(setCreditsOverride(overrides, undefined));
+            const parsed = creditsFromText(text);
+            if (parsed !== undefined) onChange(setCreditsOverride(overrides, parsed));
+          }}
+          sx={{ ...INPUT, width: 200 }}
+          slotProps={{ htmlInput: { "aria-label": `${t("superAdmin.plans.credits")} ${t("superAdmin.plans.exception")}`, inputMode: "numeric" } }}
+        />
       </Box>
 
       <Box

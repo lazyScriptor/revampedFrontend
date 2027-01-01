@@ -9,6 +9,7 @@ import { NotificationRow } from "@/features/notifications/api/notifications.api"
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { relativeAgo } from "@/lib/relativeTime";
+import { useAskStore } from "@/features/ask/useAskStore";
 
 const TONE: Record<string, { color: string; bg: string; icon: React.ReactNode }> = {
   success: { color: "var(--gg-good, #16a34a)", bg: "var(--gg-good-soft, #dcfce7)", icon: <CheckCircleIcon sx={{ fontSize: 18 }} /> },
@@ -39,7 +40,10 @@ export function NotificationItem({
 
   const handleClick = () => {
     if (isUnread) onMarkRead(item.notification_id);
-    if (item.link) {
+    if (item.category === "ask_geargrid") {
+      onClose();
+      useAskStore.getState().openAsk();
+    } else if (item.link) {
       onClose();
       // Parse path + query so TanStack can navigate
       const [path, query] = item.link.split("?");
@@ -62,7 +66,7 @@ export function NotificationItem({
         gap: 1.5,
         px: 2,
         py: 1.25,
-        cursor: item.link ? "pointer" : "default",
+        cursor: item.link || item.category === "ask_geargrid" ? "pointer" : "default",
         bgcolor: isUnread ? "var(--gg-raised, #f8fafc)" : "transparent",
         borderLeft: `3px solid ${isUnread ? tone.color : "transparent"}`,
         transition: "background-color 0.15s",

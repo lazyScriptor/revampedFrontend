@@ -23,6 +23,7 @@ import TenantUserDialog from './TenantUserDialog';
 import { formatDisplayDate } from '@/lib/dates';
 import { useTranslation } from "react-i18next";
 import { TenantPlanExceptions } from './TenantPlanExceptions';
+import { ShopCredits } from './ShopCredits';
 import { TenantRentalDay } from './TenantRentalDay';
 import { OverdueDialog } from './OverdueDialog';
 import { ResetCodeDialog, type ResetCode } from '@/features/admin/components/ResetCodeDialog';
@@ -317,6 +318,7 @@ export default function TenantDetailPanel({ tenantId }: Props) {
                 <Tab label={t("superAdmin.TenantDetailPanel.billing")} />
                 <Tab label="CORS" />
                 <Tab label={t("nav.users")} />
+                <Tab label={t("superAdmin.ask.credits")} />
             </Tabs>
 
             {/* Tab Content */}
@@ -633,6 +635,8 @@ export default function TenantDetailPanel({ tenantId }: Props) {
                 )}
 
                 {/* ── TAB 4: USERS ─────────────────────────────────── */}
+                {tab === 5 && <ShopCredits tenantId={tenantId} />}
+
                 {tab === 4 && (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                         {/* Header row */}

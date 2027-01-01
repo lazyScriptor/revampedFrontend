@@ -149,7 +149,7 @@ export default function ReportsRoute() {
     updateUrl(category.key, key);
   };
 
-  if (!planCheck(`reports.${category.key}`)) return <FeatureLocked />;
+  if (!planCheck(`reports.${category.key}`)) return <FeatureLocked feature={`reports.${category.key}`} />;
 
   // ── Dedicated category view (sidebar deep-link target) ──────────────────────
   if (isDedicated) {

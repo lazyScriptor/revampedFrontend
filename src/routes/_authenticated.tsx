@@ -78,7 +78,9 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PieChartIcon from "@mui/icons-material/PieChart";
 import PrintIcon from "@mui/icons-material/Print";
 import { LockerOpeningPrompt } from "@/features/locker/components/LockerOpeningPrompt";
-import { PlanSync, useMenuPlanChecker } from "@/features/plan/usePlan";
+import { PlanSync, useLockedScreens, useMenuPlanChecker } from "@/features/plan/usePlan";
+import { LockedMenu } from "@/features/locked/LockedMenu";
+import { AskButton } from "@/features/ask/AskButton";
 import { PaymentNotice } from "@/features/plan/PaymentNotice";
 import { ForcePasswordChange } from "@/features/auth/ForcePasswordChange";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
@@ -205,7 +207,7 @@ export const authenticatedRoute = createRoute({
 });
 
 /** The pages that have night colours. The others keep the original look until they are converted. */
-const LOOK_PAGES = ["/dashboard", "/invoices", "/break", "/settings/bill"];
+const LOOK_PAGES = ["/dashboard", "/invoices", "/break", "/settings/bill", "/locked"];
 
 // --- The Layout Component ---
 function AuthenticatedLayout() {
@@ -219,6 +221,7 @@ function AuthenticatedLayout() {
   const hasPermission = useAuthStore((state) => state.hasPermission);
   const { data: activityNotChecked = 0 } = useActivityNotCheckedCount();
   const planCheck = useMenuPlanChecker();
+  const lockedScreens = useLockedScreens();
   const logout = useAuthStore((state) => state.logout);
   const { isSidebarOpen, toggleSidebar, setSidebarOpen } = useUiStore();
   const navigate = useNavigate();
@@ -663,6 +666,7 @@ function AuthenticatedLayout() {
             )}
           </React.Fragment>
         ))}
+        <LockedMenu screens={lockedScreens} open={isSidebarOpen} onPick={() => isMobile && setSidebarOpen(false)} />
       </List>
 
       <Divider />
@@ -775,6 +779,7 @@ function AuthenticatedLayout() {
             <LookSwitch />
             <SinhalaTypingToggle />
             <RetailTopBar />
+            <AskButton />
             <NotificationBellSafe />
             <Typography
               variant="body2"
