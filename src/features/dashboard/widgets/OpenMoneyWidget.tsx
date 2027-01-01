@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { Box, Typography } from "@mui/material";
-import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Icon } from "@/components/ui/pictures";
 import { useDashboardMoney } from "@/features/accounting/utils/currency";
 import { useOpenInvoices } from "@/features/dashboard/hooks/useDashboardHooks";
+import { useSeeAllBills } from "@/features/dashboard/hooks/useSeeAllBills";
 import type { OpenInvoiceAgeDays, OpenInvoiceRow } from "@/features/dashboard/types";
 import type { CallFilterKey } from "@/features/collections/types";
 import { CallFilterChips } from "@/features/collections/components/CallFilterChips";
@@ -23,7 +23,7 @@ import { OpenInvoiceQuickModal } from "./openInvoices/OpenInvoiceQuickModal";
 const OpenMoneyWidget: React.FC = () => {
   const { t } = useTranslation();
   const money = useDashboardMoney();
-  const navigate = useNavigate();
+  const seeAll = useSeeAllBills("owes_money");
   const [olderThanDays, setOlderThanDays] = useState<OpenInvoiceAgeDays>(7);
   const [callFilter, setCallFilter] = useState<CallFilterKey | null>(null);
   const [selectedInvoice, setSelectedInvoice] = useState<OpenInvoiceRow | null>(null);
@@ -80,7 +80,7 @@ const OpenMoneyWidget: React.FC = () => {
         <SeeAll
           shown={rows.length}
           total={data?.totalCount}
-          onClick={() => navigate({ to: "/reports/customers/collections", search: { owes_money: "1" } as any })}
+          onClick={seeAll}
         />
       }
     >

@@ -7,7 +7,7 @@ import { createAppTheme } from "@/app/theme";
 vi.mock("../api/dashboard.api", () => ({ fetchEquipmentInsights: vi.fn(), fetchDashboardConfig: vi.fn() }));
 vi.mock("@/lib/api", () => ({ api: { get: vi.fn(async () => ({ data: [] })), patch: vi.fn(async () => ({})) } }));
 vi.mock("../widgets/WidgetRegistry", () => ({
-  WIDGET_COMPONENTS: Object.fromEntries(["revenue_kpi", "idle_machines"].map((key) => [key, () => <div>widget {key}</div>])),
+  WIDGET_COMPONENTS: Object.fromEntries(["revenue_kpi", "idle_machines", "open_money"].map((key) => [key, () => <div>widget {key}</div>])),
 }));
 
 import * as api from "../api/dashboard.api";
@@ -81,7 +81,7 @@ describe("cards 9 to 11", () => {
 });
 
 describe("cards and permission", () => {
-  const def = (widget_key: string, required_permission: string | null) => ({
+  const def = (widget_key: string, required_permission: string | string[] | null) => ({
     widget_key, display_name: widget_key, description: "", required_permission, default_w: 2, default_h: 2, min_w: 1, min_h: 1,
   });
   const config = {
@@ -95,6 +95,18 @@ describe("cards and permission", () => {
     vi.mocked(api.fetchDashboardConfig).mockResolvedValue(config);
     wrap(<DashboardEngine />);
     expect(await screen.findByText("widget revenue_kpi")).toBeTruthy();
+    expect(screen.queryByText("widget idle_machines")).toBeNull();
+  });
+
+  it("shows the money owed list to a cashier, who may open bills but not reports", async () => {
+    useAuthStore.setState({ user: { user_id: 1, username: "u", permissions: ["invoice:view"] } as any });
+    vi.mocked(api.fetchDashboardConfig).mockResolvedValue({
+      ...config,
+      layout: [{ i: "open_money", x: 0, y: 0, w: 2, h: 3 }, { i: "idle_machines", x: 2, y: 0, w: 2, h: 3 }],
+      widgetCatalog: [def("open_money", ["invoice:view", "inventory_permission"]), def("idle_machines", "inventory_permission")],
+    });
+    wrap(<DashboardEngine />);
+    expect(await screen.findByText("widget open_money")).toBeTruthy();
     expect(screen.queryByText("widget idle_machines")).toBeNull();
   });
 });

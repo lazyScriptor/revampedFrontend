@@ -154,6 +154,7 @@ describe("Slice 2 Dashboard, Call Tracking & Recording Player", () => {
   });
 
   it("opens full-screen expand overlay and navigates See all with presets", async () => {
+    useAuthStore.setState({ user: { user_id: 1, username: "u", permissions: ["inventory_permission"] } as any });
     render(wrap(<OpenMoneyWidget />));
     expect(await screen.findByText("Kasun Perera")).toBeTruthy();
 

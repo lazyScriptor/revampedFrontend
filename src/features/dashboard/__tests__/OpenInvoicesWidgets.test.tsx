@@ -47,6 +47,7 @@ import OpenReturnsWidget from "../widgets/OpenReturnsWidget";
 import { suggestedTemplateForOpenInvoice } from "@/features/whatsapp/lib/whatsapp";
 import { ReadOnlyInvoiceModal } from "@/features/invoices/components/ReadOnlyInvoiceModal";
 import { useAddPayment } from "@/features/invoices/hooks/useInvoiceHooks";
+import { useAuthStore } from "@/stores/useAuthStore";
 import type { OpenInvoicesData } from "../types";
 
 const createTestClient = () =>
@@ -151,6 +152,20 @@ describe("OpenInvoicesWidgets", () => {
 
     renderWithQuery(<OpenReturnsWidget />);
     expect(await screen.findByText(/None over 1 week/i)).toBeTruthy();
+  });
+
+  it("See all opens the report, or the bills page for someone who can't open reports", async () => {
+    vi.mocked(dashboardApi.fetchOpenInvoices).mockResolvedValue(sampleOpenMoneyData);
+    const press = async (permissions: string[]) => {
+      useAuthStore.setState({ user: { user_id: 1, username: "u", permissions } as any });
+      const view = renderWithQuery(<OpenMoneyWidget />);
+      fireEvent.click(await screen.findByRole("button", { name: "See all" }));
+      view.unmount();
+    };
+    await press(["invoice:view"]);
+    expect(mockNavigate).toHaveBeenLastCalledWith({ to: "/invoices", search: { mode: "manage" } });
+    await press(["inventory_permission"]);
+    expect(mockNavigate).toHaveBeenLastCalledWith({ to: "/reports/customers/collections", search: { owes_money: "1" } });
   });
 
   it("renders rows with both payment & return status icons and updates query when filter chip or aging bar is clicked", async () => {

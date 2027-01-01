@@ -28,7 +28,8 @@ export interface WidgetDefinition {
   widget_key: string;
   display_name: string;
   description: string;
-  required_permission: string | null;
+  /** The right needed to see the card; any one of a list. */
+  required_permission: string | string[] | null;
   default_w: number;
   default_h: number;
   min_w: number;

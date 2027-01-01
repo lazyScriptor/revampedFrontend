@@ -84,7 +84,7 @@ const DashboardEngine: React.FC = () => {
   const toggleWidget = useDashboardStore((s) => s.toggleWidget);
   const maintenanceOn = useFeature("maintenance");
   const levelsOn = useFeature("customers.levels");
-  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const hasAnyPermission = useAuthStore((s) => s.hasAnyPermission);
   const userDisplayName = useAuthStore(
     (s) => (s.user?.first_name as string | undefined) || s.user?.username || "",
   );
@@ -135,12 +135,12 @@ const DashboardEngine: React.FC = () => {
       const def = catalogMap[item.i];
       return (
         def &&
-        (!def.required_permission || hasPermission(def.required_permission)) &&
+        (!def.required_permission || hasAnyPermission(...[def.required_permission].flat())) &&
         (item.i !== "maintenance_queue" || maintenanceOn) &&
         (item.i !== "revenue_by_tier" || levelsOn)
       );
     });
-  }, [layout, catalogMap, hasPermission, maintenanceOn, levelsOn]);
+  }, [layout, catalogMap, hasAnyPermission, maintenanceOn, levelsOn]);
 
   // Desktop RGL Layout
   const desktopLayouts = useMemo(() => {

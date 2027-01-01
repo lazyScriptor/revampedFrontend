@@ -17,7 +17,7 @@ const EditModePanel: React.FC = () => {
   const widgetCatalog = useDashboardStore((s) => s.widgetCatalog);
   const maintenanceOn = useFeature("maintenance");
   const levelsOn = useFeature("customers.levels");
-  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const hasAnyPermission = useAuthStore((s) => s.hasAnyPermission);
 
   return (
     <Drawer
@@ -65,7 +65,7 @@ const EditModePanel: React.FC = () => {
             (widget) =>
               (widget.widget_key !== "maintenance_queue" || maintenanceOn) &&
               (widget.widget_key !== "revenue_by_tier" || levelsOn) &&
-              (!widget.required_permission || hasPermission(widget.required_permission)),
+              (!widget.required_permission || hasAnyPermission(...[widget.required_permission].flat())),
           )
           .map((widget) => {
             const placed = layout.find((item) => item.i === widget.widget_key);
