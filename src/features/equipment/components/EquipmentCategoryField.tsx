@@ -19,16 +19,20 @@ interface Props {
   error?: boolean;
   helperText?: string;
   ariaLabel?: string;
+  /** The big box of the machine form. */
+  large?: boolean;
+  placeholder?: string;
 }
 
 /** Choose a category, or add a new one. Only sets the category: the machine's name is separate. */
-export function EquipmentCategoryField({ text, onTextChange, categories, onPick, onCreate, error, helperText, ariaLabel }: Props) {
+export function EquipmentCategoryField({ text, onTextChange, categories, onPick, onCreate, error, helperText, ariaLabel, large, placeholder }: Props) {
   const { t } = useTranslation();
 
   return (
     <Autocomplete<Option, false, false, true>
       freeSolo
-      size="small"
+      size={large ? "medium" : "small"}
+      openOnFocus={large}
       fullWidth
       options={categories}
       value={null}
@@ -58,9 +62,10 @@ export function EquipmentCategoryField({ text, onTextChange, categories, onPick,
       renderInput={(params) => (
         <TextField
           {...params}
+          placeholder={placeholder}
           error={error}
           helperText={helperText}
-          slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, "aria-label": ariaLabel } }}
+          slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, "aria-label": ariaLabel, ...(large ? { style: { fontSize: 17, fontWeight: 700 } } : {}) } }}
         />
       )}
     />

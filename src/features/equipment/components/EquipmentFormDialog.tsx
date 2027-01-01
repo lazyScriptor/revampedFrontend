@@ -1,50 +1,25 @@
-import { useSingleLocation } from "@/features/warehouses/hooks/useWarehouseOptions";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchNextEquipment } from "../api/equipment.api";
-import { EquipmentNameField } from "./EquipmentNameField";
-import { NumberField } from "@/components/ui/NumberField";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  InputAdornment,
-  MenuItem,
-  TextField,
-  Typography,
-  useTheme,
-  alpha,
-} from "@mui/material";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import VerifiedOutlinedIcon from "@mui/icons-material/VerifiedOutlined";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import LayersOutlinedIcon from "@mui/icons-material/LayersOutlined";
-import {
-  equipmentSchema,
-  EquipmentFormData,
-  Equipment,
-} from "../schemas/equipment.schema";
-import {
-  useCreateEquipment,
-  useUpdateEquipment,
-} from "../hooks/useEquipmentHooks";
-import { useCategoryOptions } from "@/features/equipment/hooks/useCategoryHooks";
-import { useWarehouseOptions } from "@/features/warehouses/hooks/useWarehouseOptions";
-import {
-  FieldGrid,
-  FormDialogShell,
-  FormFooterMeta,
-  FormSection,
-  ToggleRow,
-} from "@/components/forms/FormDialogShell";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Box, Button, ButtonBase, CircularProgress, Dialog, DialogActions, DialogContent, MenuItem, TextField, useMediaQuery, useTheme } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useToast } from "@/components/ui/AppToast";
+import { BigAction, DialogHead, Icon, MachinePicture, MoneyInput, Stepper, dialogPaper } from "@/components/ui/pictures";
+import { TONES } from "@/features/invoices/components/billWindow/parts";
+import { PickTile } from "@/features/invoices/components/newBill/shared";
+import { useDebounce } from "@/features/invoices/hooks/usePosSearch";
+import { useWarehouseOptions } from "@/features/warehouses/hooks/useWarehouseOptions";
+import { useAuthStore } from "@/stores/useAuthStore";
+import { fetchEquipment, fetchNextEquipment } from "../api/equipment.api";
+import { NewPhoto, SavedPhoto } from "../form/MachinePhoto";
+import { SavedMachines } from "../form/SavedMachines";
+import { EMPTY, MAX_COPIES, MAX_TOGETHER, guessGroup, monthsFromToday, namesOf, needsSinhala, problemsOf, rateOf, refusal, sameMachine, toCreate, toUpdate, valuesOf, type Field, type MachineValues } from "../form/machineForm";
+import { Ask, CountInput, PriceExamples, Question, SmallButton, StockTiles, WayTile } from "../form/parts";
+import { useCategoryOptions, useCreateCategory } from "../hooks/useCategoryHooks";
+import { useCreateEquipment, useUpdateEquipment } from "../hooks/useEquipmentHooks";
 import { useUploadEquipmentImage } from "../hooks/useEquipmentPhoto";
-import { EquipmentImageField } from "./EquipmentImageField";
+import type { Equipment } from "../schemas/equipment.schema";
+import { EquipmentCategoryField } from "./EquipmentCategoryField";
+import { EquipmentNameField } from "./EquipmentNameField";
+import { EquipmentNumberBadge } from "./EquipmentNumberBadge";
 
 interface EquipmentFormDialogProps {
   open: boolean;
@@ -52,556 +27,384 @@ interface EquipmentFormDialogProps {
   initialData?: Equipment | null;
 }
 
-export function EquipmentFormDialog({
-  open,
-  onClose,
-  initialData,
-}: EquipmentFormDialogProps) {
+/** Add a machine, or change one. */
+export function EquipmentFormDialog({ open, onClose, initialData }: EquipmentFormDialogProps) {
+  return open ? <MachineWindow key={initialData?.equipment_id ?? "new"} onClose={onClose} machine={initialData ?? null} /> : null;
+}
+
+/** Moves between "add", "change" and "one more like this" without closing. */
+function MachineWindow({ machine, onClose }: { machine: Equipment | null; onClose: () => void }) {
+  const [now, setNow] = useState<{ no: number; machine: Equipment | null; like: Equipment | null }>({ no: 0, machine, like: null });
+  const go = (next: { machine?: Equipment; like?: Equipment }) => setNow((n) => ({ no: n.no + 1, machine: next.machine ?? null, like: next.like ?? null }));
+  return <MachineForm key={now.no} machine={now.machine} like={now.like} onClose={onClose} onGo={go} />;
+}
+
+interface FormProps {
+  machine: Equipment | null;
+  /** The new one is the next after this machine. */
+  like: Equipment | null;
+  onClose: () => void;
+  onGo: (next: { machine?: Equipment; like?: Equipment }) => void;
+}
+
+function MachineForm({ machine, like, onClose, onGo }: FormProps) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const createMutation = useCreateEquipment();
-  const updateMutation = useUpdateEquipment();
-  const { data: categories = [], isLoading: isLoadingCategories } = useCategoryOptions();
-  const { data: warehouses = [], isLoading: isLoadingWarehouses } = useWarehouseOptions();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const editing = Boolean(machine);
+  const before = useMemo(() => (machine ? valuesOf(machine) : EMPTY), [machine]);
+  const [v, setV] = useState<MachineValues>(before);
+  const set = (part: Partial<MachineValues>) => setV((old) => ({ ...old, ...part }));
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [groupText, setGroupText] = useState<string | null>(null);
+  const [groupTouched, setGroupTouched] = useState(editing);
+  const [otherRate, setOtherRate] = useState(before.rate !== null);
+  const [more, setMore] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [free, setFree] = useState(editing && before.price === 0);
+  const [ask, setAsk] = useState<"leave" | "free" | null>(null);
+  const [refused, setRefused] = useState<{ field?: Field; words: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  /** A machine that is counted together was picked: its count should go up instead. */
+  const [pile, setPile] = useState<Equipment | null>(null);
+  const [sendingPhoto, setSendingPhoto] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ machines: Equipment[]; photoMissing: boolean } | null>(null);
+  const body = useRef<HTMLDivElement>(null);
 
-  const isEditing = !!initialData;
-  const { single: oneLocation, only: onlyLocation } = useSingleLocation();
-  const uploadImage = useUploadEquipmentImage();
-  const { showWarning } = useToast();
-  const [pendingImage, setPendingImage] = useState<Blob | null>(null);
-  const [picked, setPicked] = useState<{ name: string; nameSi: string; base: string; baseSi: string } | null>(null);
-  const serialTouched = useRef(false);
-  const isPending = createMutation.isPending || updateMutation.isPending || uploadImage.isPending;
-  const [mutationError, setMutationError] = useState<string | null>(null);
+  const mayEdit = useAuthStore((s) => s.hasPermission("equipment:edit"));
+  const mayAdd = useAuthStore((s) => s.hasPermission("equipment:create"));
+  const mayAddGroup = useAuthStore((s) => s.hasPermission("category:create"));
+  const { data: groups = [], isLoading: groupsLoading } = useCategoryOptions();
+  const { data: places = [] } = useWarehouseOptions();
+  const create = useCreateEquipment();
+  const update = useUpdateEquipment();
+  const addGroup = useCreateCategory();
+  const upload = useUploadEquipmentImage();
+  const saving = create.isPending || update.isPending || sendingPhoto !== null;
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    control,
-    watch,
-    setValue,
-    formState: { errors, isDirty },
-  } = useForm<EquipmentFormData>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(equipmentSchema) as any,
-    mode: "onChange",
-    defaultValues: {
-      minimum_rental_days: 1,
-      total_owned_qty: 1,
-      rented_qty: 0,
-      defective_qty: 0,
-      available_qty: 1,
-      is_bulk_item: false,
-    },
+  // The next free number, and whether the plan has room for more.
+  const { data: next } = useQuery({ queryKey: ["equipment-next"], queryFn: () => fetchNextEquipment(), enabled: !editing, staleTime: 0, gcTime: 0, retry: 1 });
+  const room = editing ? null : next?.room;
+  const full = room === 0;
+
+  const groupId = v.groupId ?? (groupTouched ? null : guessGroup(v.name, groups));
+  const group = groups.find((g) => g.category_id === groupId);
+  // With one location there is nothing to choose, and the server puts the machine there.
+  const values: MachineValues = { ...v, groupId, placeId: v.placeId ?? (places.length === 1 ? places[0].warehouse_id : null) };
+  const out = Number(machine?.rented_qty) || 0;
+  const broken = Number(machine?.defective_qty) || 0;
+  const checks = { manyPlaces: places.length > 1, room, away: out + broken, editing, free };
+  const problems = problemsOf(values, checks);
+  const problem = (field: Field) => (refused?.field === field ? refused.words : tried && problems[field] ? t(problems[field]!, { count: field === "count" && problems.count === "machineForm.noRoom" ? (room ?? 0) : field === "count" && problems.count === "machineForm.tooMany" ? MAX_COPIES : out + broken }) : undefined);
+  const dirty = JSON.stringify(v) !== JSON.stringify(before) || Boolean(photo) || Boolean(groupText?.trim());
+
+  const change = (part: Partial<MachineValues>) => {
+    setRefused(null);
+    set(part);
+  };
+
+  // ── the name, and machines already here ──
+  const search = useDebounce(v.name.trim(), 200);
+  const { data: found } = useQuery({
+    queryKey: ["equipment-name-options", search],
+    queryFn: () => fetchEquipment(1, 30, { search }),
+    enabled: !editing && search.length >= 2,
+    staleTime: 30 * 1000,
+  });
+  const same = !editing && !copied && !pile && search === v.name.trim() ? sameMachine(v.name, found?.equipment ?? []) : null;
+
+  /** The new one is the next after this machine: its name, group and prices come along. */
+  const follow = async (m: Equipment) => {
+    setRefused(null);
+    if (m.is_bulk_item || Number(m.total_owned_qty) > 1) return setPile(m);
+    const info = await fetchNextEquipment(m.equipment_id).catch(() => null);
+    if (!info) return setRefused({ field: "name", words: t("machineForm.notSaved") });
+    const price = Number(info.base_rental_price) || 0;
+    const days = info.minimum_rental_days || 1;
+    const rate = Number(info.extra_daily_rate) || 0;
+    const own = rate === rateOf({ price, days, rate: null }) ? null : rate;
+    setCopied(true);
+    setPile(null);
+    setGroupTouched(true);
+    setGroupText(null);
+    setOtherRate(own !== null);
+    setFree(price === 0);
+    set({ name: info.equipment_name || "", nameSi: info.equipment_name_si || "", together: false, groupId: info.category_id ?? null, placeId: info.warehouse_id ?? null, price, days, rate: own });
+  };
+  const started = useRef(false);
+  useEffect(() => {
+    if (!like || started.current) return;
+    started.current = true;
+    void follow(like);
   });
 
-  const isBulkItem = watch("is_bulk_item");
-  const totalOwned = watch("total_owned_qty") || 1;
-  const rentedQty = watch("rented_qty") || 0;
-  const defectiveQty = watch("defective_qty") || 0;
-  const calculatedAvailable = Math.max(
-    0,
-    Number(totalOwned) - Number(rentedQty) - Number(defectiveQty),
-  );
+  // ── saving ──
+  const goTo = (field: string) => window.requestAnimationFrame(() => {
+    const at = body.current?.querySelector<HTMLElement>(`[data-ask="${field}"]`);
+    at?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    at?.querySelector<HTMLElement>("input:not([type=file]), button")?.focus({ preventScroll: true });
+  });
+  const ORDER: Field[] = ["name", "count", "group", "place", "price", "number"];
 
-  useEffect(() => {
-    setValue("available_qty", calculatedAvailable, { shouldValidate: true });
-  }, [calculatedAvailable, setValue]);
+  const save = (isFree = free) => {
+    if (saving || full) return;
+    setRefused(null);
+    setAsk(null);
+    const wrong = problemsOf(values, { ...checks, free: isFree });
+    setTried(true);
+    const first = ORDER.find((f) => wrong[f]);
+    // Only the price is missing: some things are given free, so ask.
+    if (first === "price" && ORDER.every((f) => f === "price" || !wrong[f])) return setAsk("free");
+    if (first) return goTo(first);
 
-  useEffect(() => {
-    if (!isBulkItem) {
-      setValue("total_owned_qty", 1, { shouldValidate: true });
-    }
-  }, [isBulkItem, setValue]);
-
-  useEffect(() => {
-    if (open) {
-      setMutationError(null);
-      setPendingImage(null);
-      if (initialData) {
-        reset({
-          ...initialData,
-          equipment_name_si: initialData.equipment_name_si || "",
-          base_rental_price: Number(initialData.base_rental_price),
-          extra_daily_rate: initialData.extra_daily_rate
-            ? Number(initialData.extra_daily_rate)
-            : undefined,
-          purchase_cost: initialData.purchase_cost
-            ? Number(initialData.purchase_cost)
-            : undefined,
-          end_of_warranty_date: initialData.end_of_warranty_date
-            ? initialData.end_of_warranty_date.split("T")[0]
-            : "",
-          image_url: initialData.image_url || "",
-          total_owned_qty: initialData.total_owned_qty || 1,
-          rented_qty: initialData.rented_qty || 0,
-          defective_qty: initialData.defective_qty || 0,
-          available_qty: initialData.available_qty || 1,
-        });
-      } else {
-        reset({
-          equipment_name: "",
-          serial_number: "",
-          minimum_rental_days: 1,
-          total_owned_qty: 1,
-          rented_qty: 0,
-          defective_qty: 0,
-          available_qty: 1,
-          is_bulk_item: false,
-        });
-      }
-    }
-  }, [open, initialData, reset]);
-
-  // One location: there is nothing to pick, the machine just goes there.
-  useEffect(() => {
-    if (open && !isEditing && onlyLocation && !watch("warehouse_id")) setValue("warehouse_id", onlyLocation.warehouse_id, { shouldValidate: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, isEditing, onlyLocation, setValue]);
-
-  // New machine: the next number is shown straight away.
-  const fillNumber = useCallback(async () => {
-    const next = await fetchNextEquipment().catch(() => null);
-    if (next && !serialTouched.current) setValue("serial_number", next.serial_number, { shouldValidate: true });
-  }, [setValue]);
-
-  useEffect(() => {
-    if (!open || initialData) return;
-    serialTouched.current = false;
-    setPicked(null);
-    fillNumber();
-  }, [open, initialData, fillNumber]);
-
-  // A machine was picked from the name list: the new one is the next after it.
-  const followMachine = async (machine: Equipment) => {
-    const next = await fetchNextEquipment(machine.equipment_id).catch(() => null);
-    if (!next) {
-      setMutationError(t("equipment.bulkGrid.nextFailed"));
-      return;
-    }
-    setMutationError(null);
-    setValue("is_bulk_item", !!next.is_bulk_item, { shouldDirty: true });
-    if (next.is_bulk_item) showWarning(t("equipment.bulkGrid.quantityMachine", { name: next.base_name, total: next.total_owned_qty }));
-    setPicked({ name: next.equipment_name || "", nameSi: next.equipment_name_si || "", base: next.base_name || "", baseSi: next.base_name_si || "" });
-    if (!serialTouched.current) setValue("serial_number", next.serial_number, { shouldValidate: true });
-    if (next.category_id) setValue("category_id", next.category_id, { shouldValidate: true, shouldDirty: true });
-    if (next.warehouse_id) setValue("warehouse_id", next.warehouse_id, { shouldValidate: true, shouldDirty: true });
-    if (next.base_rental_price !== null && next.base_rental_price !== undefined) setValue("base_rental_price", next.base_rental_price, { shouldValidate: true });
-    if (next.extra_daily_rate !== null && next.extra_daily_rate !== undefined) setValue("extra_daily_rate", next.extra_daily_rate, { shouldValidate: true });
-    if (next.minimum_rental_days) setValue("minimum_rental_days", next.minimum_rental_days, { shouldValidate: true });
-  };
-
-  // A quantity machine is one record, so its name carries no number.
-  useEffect(() => {
-    if (!picked) return;
-    setValue("equipment_name", isBulkItem ? picked.base : picked.name, { shouldValidate: true, shouldDirty: true });
-    setValue("equipment_name_si", isBulkItem ? picked.baseSi : picked.nameSi, { shouldDirty: true });
-  }, [picked, isBulkItem, setValue]);
-
-  const onSubmit = (data: EquipmentFormData) => {
-    setMutationError(null);
-    const payload: any = { ...data };
-    if (!payload.is_bulk_item) payload.total_owned_qty = 1;
-    if (payload.end_of_warranty_date === "") payload.end_of_warranty_date = null;
-    // The photo has its own save path; a stale value here would overwrite a photo changed meanwhile.
-    delete payload.image_url;
-
-    const onErr = (err: any) => {
-      setMutationError(err?.message || t("equipment.EquipmentFormDialog.saveFailed"));
-      // Someone else may have just taken the number shown here.
-      if (!isEditing) fillNumber();
+    const onError = (err: any) => {
+      const why = refusal(err, t);
+      setRefused(why);
+      if (why.field === "number") setMore(true);
+      if (why.field) goTo(why.field);
     };
-    if (isEditing && initialData) {
-      updateMutation.mutate(
-        { id: initialData.equipment_id, data: payload },
-        { onSuccess: () => onClose(), onError: onErr },
-      );
-    } else {
-      createMutation.mutate(payload, {
-        onError: onErr,
-        onSuccess: async (created: any) => {
-          const newId = created?.equipment?.equipment_id ?? created?.equipment_id;
-          if (pendingImage && newId) {
-            // The machine is already saved, so a failed photo must not look like a failed save.
-            await uploadImage
-              .mutateAsync({ equipmentId: newId, blob: pendingImage })
-              .catch(() => showWarning(t("equipment.photo.savedWithoutPhoto")));
-          }
-          onClose();
-        },
-      });
+    if (machine) {
+      const data = toUpdate(before, values);
+      if (!Object.keys(data).length) return onClose();
+      return update.mutate({ id: machine.equipment_id, data }, { onSuccess: () => onClose(), onError });
     }
+    create.mutate(toCreate(values), {
+      onError,
+      onSuccess: async (made) => {
+        let photoMissing = false;
+        if (photo) {
+          for (const [i, m] of made.entries()) {
+            setSendingPhoto(made.length > 1 ? `${i + 1} / ${made.length}` : "");
+            // The machine is saved already, so a photo that fails must not look like a failed save.
+            await upload.mutateAsync({ equipmentId: m.equipment_id, blob: photo }).catch(() => (photoMissing = true));
+          }
+          setSendingPhoto(null);
+        }
+        setSaved({ machines: made, photoMissing });
+      },
+    });
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    save();
+  };
+  const leave = () => {
+    if (saving) return;
+    if (!saved && dirty && ask !== "leave") return setAsk("leave");
+    onClose();
   };
 
-  const errorCount = Object.keys(errors).length;
+  const newGroup = async (name: string) => {
+    setRefused(null);
+    try {
+      const made: any = await addGroup.mutateAsync({ category_name: name });
+      const row = made?.category ?? made;
+      setGroupTouched(true);
+      setGroupText(null);
+      set({ groupId: row.category_id });
+      setAddedGroup({ category_id: row.category_id, category_name: row.category_name || name });
+    } catch (err) {
+      setRefused({ field: "group", words: refusal(err, t).words });
+    }
+  };
+  // Shown until the list has it.
+  const [addedGroup, setAddedGroup] = useState<{ category_id: number; category_name: string } | null>(null);
+  const groupName = group?.category_name ?? (addedGroup && addedGroup.category_id === groupId ? addedGroup.category_name : "");
 
-  return (
-    <FormDialogShell
-      open={open}
-      onClose={onClose}
-      maxWidth="md"
-      eyebrow={isEditing ? t("equipment.editEquipment") : t("equipment.EquipmentFormDialog.newEquipment")}
-      title={
-        isEditing
-          ? initialData?.equipment_name || t("nav.equipment")
-          : t("equipment.EquipmentFormDialog.registerEquipment")
-      }
-      subtitle={t("equipment.EquipmentFormDialog.specificationsPricingAndLiveStock")}
-      avatarText={(initialData?.equipment_name || "+")[0].toUpperCase()}
-      footer={
-        <>
-          <FormFooterMeta>
-            {errorCount > 0
-              ? t("forms.fixIssuesBeforeSaving", { count: errorCount })
-              : mutationError
-                ? mutationError
-                : isDirty && !isPending
-                  ? t("common.unsavedChanges")
-                  : ""}
-          </FormFooterMeta>
-          <Box sx={{ display: "flex", gap: 1 }}>
-            <Button onClick={onClose} disabled={isPending} color="inherit">
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="submit"
-              form="equipment-form"
-              variant="contained"
-              disabled={isPending}
-              startIcon={isPending ? <CircularProgress size={16} color="inherit" /> : undefined}
-            >
-              {isPending ? t("common.saving") : isEditing ? t("common.saveChanges") : t("equipment.EquipmentFormDialog.createEquipment")}
-            </Button>
-          </Box>
-        </>
-      }
-    >
-      <Box
-        component="form"
-        id="equipment-form"
-        onSubmit={handleSubmit(onSubmit)}
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-      >
-        {mutationError && (
-          <Alert severity="error" variant="outlined" icon={<WarningAmberIcon />}>
-            {mutationError}
-          </Alert>
-        )}
+  const names = namesOf(values);
+  const several = !v.together && v.count > 1 && !editing;
+  const title = editing ? before.name : t("machineForm.new");
+  const days = (n: number) => t("machineForm.dayCount", { count: n });
 
-        <FormSection
-          icon={<InfoOutlinedIcon />}
-          title={t("equipment.EquipmentFormDialog.generalInformation")}
-          hint={t("equipment.EquipmentFormDialog.whatTheAssetIsWhere")}
-        >
-          {isEditing ? (
-            <TextField
-              fullWidth
-              size="small"
-              label={t("equipment.equipmentName")}
-              placeholder={t("equipment.EquipmentFormDialog.eGBoschHammerDrill")}
-              {...register("equipment_name")}
-              error={!!errors.equipment_name}
-              helperText={errors.equipment_name?.message}
-            />
-          ) : (
-            <EquipmentNameField
-              text={watch("equipment_name") || ""}
-              onTextChange={(v) => {
-                setPicked(null);
-                setValue("equipment_name", v, { shouldValidate: true, shouldDirty: true });
-              }}
-              onPick={followMachine}
-              label={t("equipment.equipmentName")}
-              error={!!errors.equipment_name}
-              helperText={errors.equipment_name?.message || t("equipment.types.nameHelp")}
-            />
-          )}
-          <TextField
-            fullWidth
-            size="small"
-            label={t("equipment.equipmentNameSi")}
-            placeholder={t("equipment.equipmentNameSiHint")}
-            {...register("equipment_name_si")}
-            slotProps={{ inputLabel: { shrink: true } }}
-            error={!!errors.equipment_name_si}
-            helperText={errors.equipment_name_si?.message || t("equipment.equipmentNameSiHelp")}
-          />
-          <EquipmentImageField equipment={initialData} pending={pendingImage} onPendingChange={setPendingImage} />
-          <FieldGrid>
-            <TextField
-              fullWidth
-              size="small"
-              label={t("equipment.EquipmentFormDialog.skuSerialNumber")}
-              {...register("serial_number", { onChange: () => { serialTouched.current = true; } })}
-              slotProps={{ inputLabel: { shrink: true } }}
-              error={!!errors.serial_number}
-              helperText={errors.serial_number?.message || (isEditing ? undefined : t("equipment.types.numberHelp"))}
-            />
-          </FieldGrid>
-          <FieldGrid>
-            <Controller
-              name="category_id"
-              control={control}
-              render={({ field }) => (
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  label={t("common.category")}
-                  {...field}
-                  value={field.value ?? ""}
-                  disabled={isLoadingCategories}
-                  error={!!errors.category_id}
-                  helperText={errors.category_id?.message}
-                >
-                  {isLoadingCategories ? (
-                    <MenuItem value="" disabled>
-                      {t("common.loading")}
-                    </MenuItem>
-                  ) : (
-                    categories.map((c) => (
-                      <MenuItem key={c.category_id} value={c.category_id}>
-                        {c.category_name}
-                      </MenuItem>
-                    ))
-                  )}
-                </TextField>
-              )}
-            />
-            {!oneLocation && (
-              <Controller
-                name="warehouse_id"
-                control={control}
-                render={({ field }) => (
-                  <TextField
-                    select
-                    fullWidth
-                    size="small"
-                    label={t("equipment.warehouse")}
-                    {...field}
-                    value={field.value ?? ""}
-                    disabled={isLoadingWarehouses}
-                    error={!!errors.warehouse_id}
-                    helperText={errors.warehouse_id?.message}
-                  >
-                    {isLoadingWarehouses ? (
-                      <MenuItem value="" disabled>
-                        {t("common.loading")}
-                      </MenuItem>
-                    ) : (
-                      warehouses.map((w) => (
-                        <MenuItem key={w.warehouse_id} value={w.warehouse_id}>
-                          {w.location_name}
-                        </MenuItem>
-                      ))
-                    )}
-                  </TextField>
-                )}
-              />
-            )}
-          </FieldGrid>
-        </FormSection>
+  const form = (
+    <Box component="form" id="machine-form" noValidate onSubmit={submit} sx={{ display: "flex", flexDirection: "column", gap: "26px" }}>
+      {full && <Box role="alert" sx={{ p: "12px 14px", borderRadius: "12px", fontSize: 16, fontWeight: 800, ...TONES.late }}>{t("machineForm.planFull")}</Box>}
 
-        <FormSection
-          icon={<AttachMoneyIcon />}
-          title={t("equipment.EquipmentFormDialog.rentalPricing")}
-          hint={t("equipment.EquipmentFormDialog.dailyRatesMinimumDurationAnd")}
-        >
-          <FieldGrid>
-            <NumberField
-              fullWidth
-              size="small"
-              label={t("equipment.EquipmentFormDialog.baseDailyRate")}
-              slotProps={{
-                htmlInput: { step: "0.01", min: "0" },
-                input: { startAdornment: <InputAdornment position="start">Rs.</InputAdornment> },
-              }}
-              control={control} name="base_rental_price"
-              error={!!errors.base_rental_price}
-              helperText={errors.base_rental_price?.message}
-            />
-            <NumberField
-              fullWidth
-              size="small"
-              label={t("equipment.EquipmentFormDialog.overdueExtraDailyRate")}
-              slotProps={{
-                htmlInput: { step: "0.01", min: "0" },
-                input: { startAdornment: <InputAdornment position="start">Rs.</InputAdornment> },
-              }}
-              control={control} name="extra_daily_rate"
-              error={!!errors.extra_daily_rate}
-              helperText={errors.extra_daily_rate?.message || t("equipment.EquipmentFormDialog.appliedIfReturnedLate")}
-            />
-          </FieldGrid>
-          <FieldGrid>
-            <NumberField
-              fullWidth
-              size="small"
-              label={t("equipment.EquipmentFormDialog.minimumRentalDays")}
-              slotProps={{ htmlInput: { min: "1" } }}
-              control={control} name="minimum_rental_days"
-              error={!!errors.minimum_rental_days}
-              helperText={errors.minimum_rental_days?.message}
-            />
-            <NumberField
-              fullWidth
-              size="small"
-              label={t("equipment.EquipmentFormDialog.originalPurchaseCost")}
-              slotProps={{
-                htmlInput: { step: "0.01", min: "0" },
-                input: { startAdornment: <InputAdornment position="start">Rs.</InputAdornment> },
-              }}
-              control={control} name="purchase_cost"
-              error={!!errors.purchase_cost}
-              helperText={errors.purchase_cost?.message || t("equipment.EquipmentFormDialog.forInternalRoiTracking")}
-            />
-          </FieldGrid>
-        </FormSection>
-
-        <FormSection
-          icon={<Inventory2OutlinedIcon />}
-          title={t("equipment.EquipmentFormDialog.inventoryManagement")}
-          hint={t("equipment.EquipmentFormDialog.bulkAssetToggleAndThe")}
-        >
-          <Controller
-            name="is_bulk_item"
-            control={control}
-            render={({ field: { onChange, value } }) => (
-              <ToggleRow
-                icon={<LayersOutlinedIcon />}
-                title={t("equipment.EquipmentFormDialog.bulkAsset")}
-                hint={
-                  value
-                    ? t("equipment.EquipmentFormDialog.multipleIdenticalUnitsShareOne")
-                    : t("equipment.EquipmentFormDialog.oneSerialisedUnitTotalOwned")
-                }
-                checked={!!value}
-                onChange={onChange}
-              />
-            )}
-          />
-
-          {/* Live stock equation — same idea as before, cleaner layout */}
-          <Box
-            sx={{
-              p: 2,
-              border: `1px solid ${theme.palette.border.subtle}`,
-              borderRadius: 2,
-              bgcolor: theme.palette.background.paper,
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "repeat(7, 1fr)" },
-              gap: 1.5,
-              alignItems: "center",
+      <Ask icon="what" name="name" title={t("machineForm.what")} problem={problem("name")}>
+        {machine ? <SavedPhoto machine={machine} name={v.name} group={groupName} /> : <NewPhoto name={v.name} group={groupName} photo={photo} onChange={setPhoto} />}
+        {editing ? (
+          <TextField fullWidth value={v.name} onChange={(e) => change({ name: e.target.value })} placeholder={t("machineForm.nameExample")} slotProps={{ htmlInput: { "aria-label": t("machineForm.name"), maxLength: 240, style: { fontSize: 19, fontWeight: 700 } } }} />
+        ) : (
+          <EquipmentNameField
+            large
+            ariaLabel={t("machineForm.name")}
+            placeholder={t("machineForm.nameExample")}
+            text={v.name}
+            onTextChange={(name) => {
+              setCopied(false);
+              setPile(null);
+              change({ name: name.slice(0, 240) });
             }}
-          >
-            <Box sx={{ gridColumn: { md: "span 2" } }}>
-              <NumberField
-                fullWidth
-                size="small"
-                label={t("equipment.totalOwned")}
-                control={control} name="total_owned_qty"
-                disabled={!isBulkItem}
-                slotProps={{
-                  htmlInput: { min: isEditing ? rentedQty + defectiveQty : 1 },
-                }}
-                error={!!errors.total_owned_qty}
-                helperText={!isBulkItem ? t("equipment.EquipmentFormDialog.lockedAt1Serialised") : " "}
-              />
+            onPick={(m) => void follow(m)}
+          />
+        )}
+        {same && (
+          <Box role="status" data-testid="already-have" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", p: "11px 12px", borderRadius: "12px", ...TONES.out }}>
+            <MachinePicture name={same.equipment_name} category={same.EquipmentCategory?.category_name} imageUrl={same.image_url} seed={same.equipment_id} size={44} />
+            <Box sx={{ flex: "1 1 130px", minWidth: 0 }}>
+              <Box sx={{ fontSize: 14, fontWeight: 700 }}>{t("machineForm.haveIt")}</Box>
+              <Box sx={{ fontSize: 16, fontWeight: 800, overflowWrap: "anywhere" }}>{same.equipment_name}</Box>
             </Box>
-            <Equation sign="−" />
-            <Box sx={{ gridColumn: { md: "span 1" } }}>
-              <TextField
-                fullWidth
-                size="small"
-                label={t("equipment.EquipmentFormDialog.onRent")}
-                type="number"
-                {...register("rented_qty")}
-                slotProps={{ input: { readOnly: true } }}
-                helperText={t("equipment.EquipmentFormDialog.byPos")}
-              />
+            <OnColour onClick={() => void follow(same)}>{t("machineForm.oneMore")}</OnColour>
+          </Box>
+        )}
+        {pile && (
+          <Box role="status" data-testid="counted-together" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", p: "11px 12px", borderRadius: "12px", ...TONES.out }}>
+            <MachinePicture name={pile.equipment_name} category={pile.EquipmentCategory?.category_name} imageUrl={pile.image_url} seed={pile.equipment_id} size={44} />
+            <Box sx={{ flex: "1 1 130px", minWidth: 0 }}>
+              <Box sx={{ fontSize: 16, fontWeight: 800, overflowWrap: "anywhere" }}>{pile.equipment_name}</Box>
+              <Box sx={{ fontSize: 15, fontWeight: 700 }}>{t("machineForm.haveCount", { count: pile.total_owned_qty })}</Box>
             </Box>
-            <Equation sign="−" />
-            <Box sx={{ gridColumn: { md: "span 1" } }}>
-              <TextField
-                fullWidth
-                size="small"
-                label={t("equipment.EquipmentFormDialog.workshop")}
-                type="number"
-                {...register("defective_qty")}
-                slotProps={{ input: { readOnly: true } }}
-                helperText={t("equipment.EquipmentFormDialog.byLogs")}
-              />
-            </Box>
-            <Box
-              sx={{
-                gridColumn: { md: "span 1" },
-                px: 1.25,
-                py: 1,
-                borderRadius: 1.5,
-                bgcolor: alpha(theme.palette.primary.main, 0.1),
-                border: `1.5px solid ${theme.palette.primary.main}`,
-                textAlign: "center",
-              }}
-            >
-              <Typography variant="caption" sx={{ color: theme.palette.primary.dark, fontWeight: 800, letterSpacing: 0.5, display: "block" }}>
-                AVAILABLE
-              </Typography>
-              <Typography variant="h5" sx={{ color: theme.palette.primary.main, fontWeight: 900, lineHeight: 1.1 }}>
-                {calculatedAvailable}
-              </Typography>
+            {mayEdit && <OnColour onClick={() => onGo({ machine: pile })}>{t("machineForm.changeCount")}</OnColour>}
+          </Box>
+        )}
+        {needsSinhala(v) && <TextField fullWidth label={t("machineForm.nameSi")} value={v.nameSi} onChange={(e) => change({ nameSi: e.target.value })} slotProps={{ htmlInput: { maxLength: 240, style: { fontSize: 17 } } }} />}
+      </Ask>
+
+      <Ask icon="list" name="count" title={t("machineForm.howMany")} problem={problem("count")}>
+        <Box role="group" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: "10px" }}>
+          <WayTile icon="barcode" label={t("machineForm.own")} example={t("machineForm.ownExample")} pressed={!v.together} disabled={editing && v.together && (before.count > 1 || v.count > 1)} onClick={() => change({ together: false })} />
+          <WayTile icon="basket" label={t("machineForm.together")} example={t("machineForm.togetherExample")} pressed={v.together} onClick={() => change({ together: true })} />
+        </Box>
+        {(v.together || !editing) && <CountInput label={t("machineForm.howMany")} value={v.count} min={editing ? Math.max(1, out + broken) : 1} max={v.together ? MAX_TOGETHER : MAX_COPIES} onChange={(count) => change({ count })} />}
+        {several && names[0].length >= 2 && (
+          <Box data-testid="several" sx={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: 15, fontWeight: 700 }}>
+            <span>{t("machineForm.eachGetsNumber")}</span>
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+              {names.slice(0, 4).map((n) => <Box key={n} component="span" sx={{ px: "10px", py: "5px", borderRadius: "8px", bgcolor: "surface.muted", fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}>{n}</Box>)}
+              {v.count > 4 && <Box component="span" sx={{ px: "10px", py: "5px", fontVariantNumeric: "tabular-nums" }}>+{v.count - 4}</Box>}
             </Box>
           </Box>
-        </FormSection>
+        )}
+        {machine && <StockTiles out={out} broken={broken} here={Math.max(0, (v.together ? v.count : 1) - out - broken)} />}
+        {machine && !v.together && mayAdd && !dirty && <SmallButton icon="plus" onClick={() => onGo({ like: machine })}>{t("machineForm.oneMoreLike")}</SmallButton>}
+      </Ask>
 
-        <FormSection
-          icon={<VerifiedOutlinedIcon />}
-          title={t("equipment.EquipmentFormDialog.warranty")}
-          hint={t("equipment.EquipmentFormDialog.optionalHelpsTheMaintenanceTeam")}
-        >
-          <FieldGrid>
-            <NumberField
-              fullWidth
-              size="small"
-              label={t("equipment.EquipmentFormDialog.warrantyPeriodMonths")}
-              slotProps={{ htmlInput: { min: "0" } }}
-              control={control} name="warranty_period_months"
-              error={!!errors.warranty_period_months}
-              helperText={errors.warranty_period_months?.message}
-            />
-            <TextField
-              fullWidth
-              size="small"
-              label={t("equipment.EquipmentFormDialog.warrantyExpiryDate")}
-              type="date"
-              slotProps={{ inputLabel: { shrink: true } }}
-              {...register("end_of_warranty_date")}
-              error={!!errors.end_of_warranty_date}
-              helperText={errors.end_of_warranty_date?.message}
-            />
-          </FieldGrid>
-        </FormSection>
+      <Ask icon="letters" name="group" title={t("machineForm.group")} problem={problem("group")}>
+        <EquipmentCategoryField
+          large
+          ariaLabel={t("machineForm.group")}
+          placeholder={t(groupsLoading ? "common.loading" : mayAddGroup ? "machineForm.groupPick" : "machineForm.groupPickOnly")}
+          categories={groups}
+          text={groupText ?? groupName}
+          onTextChange={(text) => {
+            setGroupTouched(true);
+            setGroupText(text);
+            const exact = groups.find((g) => g.category_name.toLowerCase() === text.trim().toLowerCase());
+            change({ groupId: exact?.category_id ?? null });
+          }}
+          onPick={(g) => {
+            setGroupTouched(true);
+            setGroupText(null);
+            change({ groupId: g.category_id });
+          }}
+          onCreate={mayAddGroup ? (name) => void newGroup(name) : undefined}
+        />
+        {addGroup.isPending && <CircularProgress size={22} />}
+        {!groupsLoading && groups.length === 0 && !mayAddGroup && <Box sx={{ fontSize: 15, fontWeight: 700, color: "text.secondary" }}>{t("machineForm.askOwnerGroup")}</Box>}
+      </Ask>
+
+      {places.length > 1 && (
+        <Ask icon="home" name="place" title={t("machineForm.where")} problem={problem("place")}>
+          {places.length <= 6 ? (
+            <Box role="group" sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "10px" }}>
+              {places.map((p) => <PickTile key={p.warehouse_id} pressed={values.placeId === p.warehouse_id} onClick={() => change({ placeId: p.warehouse_id })}>{p.location_name}</PickTile>)}
+            </Box>
+          ) : (
+            <TextField select fullWidth value={values.placeId ?? ""} onChange={(e) => change({ placeId: Number(e.target.value) })} slotProps={{ htmlInput: { "aria-label": t("machineForm.where") } }}>
+              {places.map((p) => <MenuItem key={p.warehouse_id} value={p.warehouse_id}>{p.location_name}</MenuItem>)}
+            </TextField>
+          )}
+        </Ask>
+      )}
+
+      <Ask icon="cash" name="price" title={t("machineForm.price")} problem={ask === "free" ? undefined : problem("price")}>
+        <MoneyInput label={t("machineForm.price")} value={v.price} onChange={(price) => { setFree(false); change({ price }); }} />
+        <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 14px" }}>
+          <Box sx={{ fontSize: 16, fontWeight: 700 }}>{t("machineForm.priceFor")}</Box>
+          <Stepper label={t("machineForm.priceFor")} value={v.days} min={1} max={365} unit={t("machineForm.dayUnit", { count: v.days })} onChange={(n) => change({ days: n })} />
+        </Box>
+        {v.days > 1 || otherRate ? (
+          <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <Box sx={{ fontSize: 16, fontWeight: 700 }}>{t("machineForm.eachDayAfter", { days: days(v.days) })}</Box>
+            <MoneyInput label={t("machineForm.eachDayAfter", { days: days(v.days) })} value={rateOf(v)} onChange={(rate) => change({ rate })} />
+          </Box>
+        ) : (
+          v.price > 0 && <SmallButton icon="cal" onClick={() => setOtherRate(true)}>{t("machineForm.otherRate")}</SmallButton>
+        )}
+        {v.price > 0 && <PriceExamples values={v} />}
+        {editing && (v.price !== before.price || v.days !== before.days || rateOf(v) !== rateOf(before)) && <Box role="status" sx={{ fontSize: 15, fontWeight: 700, color: "text.secondary" }}>{t("machineForm.oldBills")}</Box>}
+      </Ask>
+
+      <Box sx={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <ButtonBase type="button" focusRipple aria-expanded={more} onClick={() => setMore(!more)} sx={{ alignSelf: "flex-start", minHeight: 44, px: "12px", ml: "-12px", gap: "8px", borderRadius: "10px", fontSize: 15, fontWeight: 700, color: "text.secondary" }}>
+          <Icon name="more" size={22} />{t("machineForm.more")}
+        </ButtonBase>
+        {(more || (tried && problems.number)) && (
+          <Box sx={{ display: "flex", flexDirection: "column", gap: "22px" }}>
+            {!several && (
+              <Ask icon="barcode" name="number" title={t("machineForm.number")} problem={problem("number")}>
+                <TextField fullWidth value={v.number ?? ""} placeholder={next?.serial_number} onChange={(e) => change({ number: e.target.value || (editing ? "" : null) })} helperText={editing ? undefined : t("machineForm.numberAuto")} slotProps={{ htmlInput: { "aria-label": t("machineForm.number"), maxLength: 60, autoComplete: "off", style: { fontSize: 18, fontWeight: 700, fontVariantNumeric: "tabular-nums" } } }} />
+              </Ask>
+            )}
+            <Ask icon="wallet" name="cost" title={t("machineForm.cost")}>
+              <MoneyInput label={t("machineForm.cost")} value={v.cost} onChange={(cost) => change({ cost })} />
+            </Ask>
+            <Ask icon="shield" name="warranty" title={t("machineForm.warranty")}>
+              <Box role="group" sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(84px, 1fr))", gap: "8px" }}>
+                <PickTile pressed={!v.warrantyMonths && !v.warrantyUntil} onClick={() => change({ warrantyMonths: null, warrantyUntil: "" })}>{t("machineForm.noWarranty")}</PickTile>
+                {[...new Set([6, 12, 24, ...(before.warrantyMonths ? [before.warrantyMonths] : [])])].sort((a, b) => a - b).map((m) => (
+                  <PickTile key={m} pressed={v.warrantyMonths === m} onClick={() => change(m === before.warrantyMonths ? { warrantyMonths: m, warrantyUntil: before.warrantyUntil } : { warrantyMonths: m, warrantyUntil: monthsFromToday(m) })}>{t("machineForm.months", { count: m })}</PickTile>
+                ))}
+              </Box>
+              <TextField type="date" fullWidth label={t("machineForm.warrantyUntil")} value={v.warrantyUntil} onChange={(e) => change({ warrantyUntil: e.target.value, warrantyMonths: null })} slotProps={{ inputLabel: { shrink: true } }} />
+            </Ask>
+          </Box>
+        )}
       </Box>
-    </FormDialogShell>
-  );
-}
-
-function Equation({ sign }: { sign: string }) {
-  const theme = useTheme();
-  return (
-    <Box
-      sx={{
-        display: { xs: "none", md: "flex" },
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Typography
-        variant="h5"
-        sx={{ fontWeight: 800, color: theme.palette.text.disabled, lineHeight: 1 }}
-      >
-        {sign}
-      </Typography>
     </Box>
   );
+
+  const foot =
+    ask === "leave" ? (
+      <Question words={t("machineForm.leave")} yes={t("machineForm.leaveYes")} no={t("machineForm.leaveNo")} onYes={onClose} onNo={() => setAsk(null)} />
+    ) : ask === "free" ? (
+      <Question
+        words={t("machineForm.isFree")}
+        yes={t("machineForm.freeYes")}
+        no={t("machineForm.freeNo")}
+        onYes={() => {
+          setFree(true);
+          save(true);
+        }}
+        onNo={() => {
+          setAsk(null);
+          goTo("price");
+        }}
+      />
+    ) : (
+      <>
+        {refused && !refused.field && <Box role="alert" sx={{ fontSize: 16, fontWeight: 800, color: TONES.late.color }}>{refused.words}</Box>}
+        <BigAction type="submit" form="machine-form" sx={{ flex: "none" }} disabled={saving || full} icons={[saving ? <CircularProgress key="i" size={22} color="inherit" /> : <Icon key="i" name="ok" size={24} />]} label={sendingPhoto !== null ? `${t("photos.sending")} ${sendingPhoto}` : several ? t("machineForm.saveCount", { count: v.count }) : t("common.save")} />
+      </>
+    );
+
+  return (
+    <Dialog open onClose={leave} maxWidth="sm" fullWidth fullScreen={isMobile} aria-labelledby="machine-form-title" slotProps={{ paper: isMobile ? {} : dialogPaper }}>
+      <DialogHead
+        id="machine-form-title"
+        picture={machine ? <EquipmentNumberBadge value={machine.serial_number} size="lg" /> : <Icon name="what" size={30} />}
+        title={title}
+        onClose={saved ? onClose : leave}
+        closeLabel={t("common.close")}
+        disabled={saving}
+      />
+      <DialogContent ref={body} dividers sx={{ p: "16px" }}>{saved ? <SavedMachines machines={saved.machines} photoMissing={saved.photoMissing} hasPhoto={Boolean(photo)} onAnother={() => onGo({})} onDone={onClose} /> : form}</DialogContent>
+      {!saved && <DialogActions sx={{ p: "14px 16px", pb: "calc(14px + env(safe-area-inset-bottom))", flexDirection: "column", alignItems: "stretch", gap: "10px", "& > :not(style) ~ :not(style)": { ml: 0 } }}>{foot}</DialogActions>}
+    </Dialog>
+  );
 }
+
+const OnColour = ({ onClick, children }: { onClick: () => void; children: string }) => (
+  <Button variant="contained" color="inherit" disableElevation onClick={onClick} sx={{ minHeight: 48, borderRadius: "10px", fontWeight: 800, fontSize: 15, textTransform: "none", bgcolor: "background.paper", color: "text.primary" }}>{children}</Button>
+);

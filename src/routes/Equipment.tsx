@@ -219,6 +219,7 @@ export default function EquipmentRoute() {
               {convertNames.isPending ? t("equipment.converting") : t("equipment.convertAllToSinhala")}
             </Button>
           </Can>
+          <Can perform="equipment:create">
           <Button
             variant="contained"
             startIcon={<AddIcon />}
@@ -228,6 +229,7 @@ export default function EquipmentRoute() {
           >
             {t("equipment.addEquipment")}
           </Button>
+          </Can>
         </Box>
       </Box>
 

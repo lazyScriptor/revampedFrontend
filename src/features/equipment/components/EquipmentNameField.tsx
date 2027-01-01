@@ -16,10 +16,13 @@ interface Props {
   error?: boolean;
   helperText?: string;
   onPaste?: ClipboardEventHandler;
+  /** The big box of the machine form. */
+  large?: boolean;
+  placeholder?: string;
 }
 
 /** Type "battery drill": the matching machines drop down, newest first. */
-export function EquipmentNameField({ text, onTextChange, onPick, label, ariaLabel, error, helperText, onPaste }: Props) {
+export function EquipmentNameField({ text, onTextChange, onPick, label, ariaLabel, error, helperText, onPaste, large, placeholder }: Props) {
   const search = useDebounce(text.trim(), 200);
   const { data } = useQuery({
     queryKey: ["equipment-name-options", search],
@@ -32,7 +35,7 @@ export function EquipmentNameField({ text, onTextChange, onPick, label, ariaLabe
   return (
     <Autocomplete<Equipment, false, false, true>
       freeSolo
-      size="small"
+      size={large ? "medium" : "small"}
       fullWidth
       options={options}
       value={null}
@@ -63,10 +66,11 @@ export function EquipmentNameField({ text, onTextChange, onPick, label, ariaLabe
         <TextField
           {...params}
           label={label}
+          placeholder={placeholder}
           error={error}
           helperText={helperText}
           onPaste={onPaste}
-          slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, "aria-label": ariaLabel } }}
+          slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, "aria-label": ariaLabel, ...(large ? { style: { fontSize: 19, fontWeight: 700 } } : {}) } }}
         />
       )}
     />

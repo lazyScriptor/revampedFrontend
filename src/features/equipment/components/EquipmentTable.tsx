@@ -54,7 +54,7 @@ export function EquipmentTable({
   const { t } = useTranslation();
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [photoId, setPhotoId] = useState<number | null>(null);
-  const canEditPhoto = useAuthStore((s) => s.hasPermission("equipment:edit"));
+  const mayEdit = useAuthStore((s) => s.hasPermission("equipment:edit"));
   // Photos changed from another counter or the paired phone show up without a reload.
   useEquipmentPhotoEvents();
   const photoRow = photoId != null ? data.find((r) => r.equipment_id === photoId) ?? null : null;
@@ -78,7 +78,7 @@ export function EquipmentTable({
       sortable: false,
       renderCell: (params) => {
         const src = resolveAssetUrl(params.value);
-        const label = canEditPhoto ? t("equipment.photo.changePhoto") : t("equipment.photo.viewPhoto");
+        const label = mayEdit ? t("equipment.photo.changePhoto") : t("equipment.photo.viewPhoto");
         return (
           <ImageHoverPreview src={src} alt={params.row.equipment_name} fallbackTitle={label}>
             <Box
@@ -104,7 +104,7 @@ export function EquipmentTable({
               <Avatar src={src || undefined} variant="rounded" sx={{ width: 40, height: 40, bgcolor: "grey.100" }}>
                 {!src && <ImageIcon sx={{ color: "grey.400", fontSize: 22 }} />}
               </Avatar>
-              {canEditPhoto && (
+              {mayEdit && (
                 <Box
                   className="gg-photo-overlay"
                   sx={{
@@ -123,7 +123,7 @@ export function EquipmentTable({
                   <PhotoCameraIcon sx={{ fontSize: 18 }} />
                 </Box>
               )}
-              {canEditPhoto && (
+              {mayEdit && (
                 // Always-visible hint for touch screens, where there is no hover.
                 <Box
                   sx={{
@@ -366,7 +366,7 @@ export function EquipmentTable({
       pinned: "right",
       renderCell: (params: GridRenderCellParams) => (
         <Box sx={{ display: "flex", gap: 0.75, alignItems: "center", height: "100%" }}>
-          <Tooltip title={t("common.edit")}>
+          {mayEdit && (<Tooltip title={t("common.edit")}>
             <IconButton
               size="small"
               color="primary"
@@ -380,7 +380,7 @@ export function EquipmentTable({
             >
               <EditIcon fontSize="small" />
             </IconButton>
-          </Tooltip>
+          </Tooltip>)}
           <Tooltip title={t("common.delete")}>
             <IconButton
               size="small"

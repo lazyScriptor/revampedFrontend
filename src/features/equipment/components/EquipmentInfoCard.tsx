@@ -403,7 +403,7 @@ export function EquipmentInfoCard({ item, config, selected, onSelect, onEdit, on
 
       {/* ── Actions ── */}
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.75, px: 1.25, py: 0.75, borderTop: "1px solid", borderColor: border }}>
-        <IconButton
+        {canEditPhoto && (<IconButton
           size="small"
           aria-label={t("common.edit")}
           title={t("common.edit")}
@@ -411,7 +411,7 @@ export function EquipmentInfoCard({ item, config, selected, onSelect, onEdit, on
           sx={{ color: "primary.main", bgcolor: alpha(theme.palette.primary.main, 0.1), "&:hover": { bgcolor: alpha(theme.palette.primary.main, 0.2) } }}
         >
           <EditOutlinedIcon fontSize="small" />
-        </IconButton>
+        </IconButton>)}
         <IconButton
           size="small"
           aria-label={t("common.delete")}

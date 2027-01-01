@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import { Equipment, EquipmentFormData } from '../schemas/equipment.schema';
+import type { Equipment } from '../schemas/equipment.schema';
 
 export interface PaginatedEquipmentResponse {
   equipment: Equipment[];
@@ -48,16 +48,17 @@ export const fetchEquipment = async (
   return { equipment, total };
 };
 
-export const createEquipment = async (data: EquipmentFormData): Promise<Equipment> => {
-  const response = await api.post('/equipment', data);
-  return response.data;
+/** Adds one machine, or `copies` of it that each get their own number. Returns what was made. */
+export const createEquipment = async (data: Record<string, unknown>): Promise<Equipment[]> => {
+  const body: any = await api.post('/equipment', data);
+  return body?.data?.machines ?? [body?.data?.equipment];
 };
 
 export const deleteEquipment = async (id: number): Promise<{ archived: boolean }> => {
   const body: any = await api.delete(`/equipment/${id}`);
   return { archived: !!body?.data?.archived };
 };
-export const updateEquipment = async ({ id, data }: { id: number; data: Partial<EquipmentFormData> }): Promise<Equipment> => {
+export const updateEquipment = async ({ id, data }: { id: number; data: Record<string, unknown> }): Promise<Equipment> => {
   const response = await api.put(`/equipment/${id}`, data);
   return response.data;
 };
@@ -87,6 +88,8 @@ export const bulkUpdateEquipment = async (
 };
 export interface NextEquipment {
   serial_number: string;
+  /** How many more machines the plan allows; null = no limit. */
+  room?: number | null;
   name_number?: number;
   equipment_name?: string;
   equipment_name_si?: string;
