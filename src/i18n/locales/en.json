@@ -6721,7 +6721,7 @@
         "example": "Rented out at {{out}} and back by {{by}} {{day}}: 1 day. Back at {{late}} {{day2}}: 2 days.",
         "dayNext": "the next day",
         "dayAfter": "the day after",
-        "calendarNote": "A bill line with a return date is counted in calendar days; this does not apply to it.",
+        "calendarNote": "A bill line with a return date is priced by calendar days. This length of day counts there only when it comes back early and only the days used are charged.",
         "appliesNote": "Applies to bills written from now on. Bills already written keep the rule they were written with.",
         "invalid": "A day can be 24 hours up to 36 hours (minutes 0 to 59).",
         "save": "Save",

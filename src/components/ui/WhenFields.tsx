@@ -19,7 +19,7 @@ export function WhenFields({ date, time, onChange, dateLabel, dateTestId, size =
   const future = isFutureWhen(date, time);
   const shown = time || clockOf(new Date());
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)", gap: "8px", alignItems: "start" }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 3fr) minmax(0, 2fr)", gap: "8px", alignItems: "start", pt: "6px" }}>
       <TextField
         type="date"
         size={size}
