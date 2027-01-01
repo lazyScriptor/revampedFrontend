@@ -159,11 +159,16 @@ describe("ManageFinancialPanel", () => {
       fireEvent.click(screen.getByRole("button", { name: "More actions" }));
       return { del: !!screen.queryByText("Delete invoice"), cancel, note: !!screen.queryByTestId("print-locked") };
     };
-    const open = (print_count: number) => renderPanel(invoice({ status: "Active", print_count }));
+    const open = (print_count: number, money_locked = false) => renderPanel(invoice({ status: "Active", print_count, money_locked }));
 
     it("can't be deleted and its payments can't be cancelled, and it says so", () => {
       setUser();
       open(1);
+      expect(offers()).toEqual({ del: false, cancel: false, note: true });
+    });
+    it("is locked by money too, printed or not", () => {
+      setUser();
+      open(0, true);
       expect(offers()).toEqual({ del: false, cancel: false, note: true });
     });
     it.each([
@@ -175,6 +180,53 @@ describe("ManageFinancialPanel", () => {
       setUser(user, lock as boolean | null);
       open(prints as number);
       expect(offers()).toEqual({ del: true, cancel: true, note: false });
+    });
+  });
+
+  describe("amounts on a bill that is paid on or printed", () => {
+    const line = { id: 1, kind: "discount", change: -200, before: 500, after: 300, reason: { key: "other", note: "typed wrong", label_en: "Other", label_si: "" }, at: "2027-01-01T05:00:00Z", by: "Thashila" };
+    const user = (permissions: string[], roles: string[] = []) => useAuthStore.setState({ user: { permissions, roles } as any });
+    const locked = (over = {}) => renderPanel(invoice({ status: "Active", discount_amount: "300", money_locked: true, fee_lines: [line], ...over }));
+    const other = () => {
+      fireEvent.click(screen.getByText("Other"));
+      fireEvent.change(screen.getByRole("textbox", { name: /note/i }), { target: { value: "far site" } });
+    };
+
+    it("shows the first amount and each step, and saves a new step instead of a new amount", () => {
+      locked();
+      fireEvent.click(screen.getByTestId("fee-discount"));
+      expect(screen.queryByTestId("fee-editor-discount")).not.toBeInTheDocument();
+      expect(screen.getByTestId("fee-lines-discount")).toHaveTextContent(/First amount500.*typed wrong · Thashila.*−200/);
+      fireEvent.click(screen.getByRole("button", { name: /Take off/ }));
+      fireEvent.change(screen.getByLabelText("Discount", { selector: "input" }), { target: { value: "100" } });
+      expect(screen.getByTestId("fee-line-after")).toHaveTextContent("300 → 200");
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      other();
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(fees).toHaveBeenCalledWith({ id: 42, data: { line: { kind: "discount", change: -100, reason: { key: "other", note: "far site" } } } }, expect.any(Object));
+    });
+    it("can't take off more than there is", () => {
+      locked();
+      fireEvent.click(screen.getByTestId("fee-discount"));
+      fireEvent.click(screen.getByRole("button", { name: /Take off/ }));
+      fireEvent.change(screen.getByLabelText("Discount", { selector: "input" }), { target: { value: "400" } });
+      other();
+      expect(screen.getByRole("alert")).toHaveTextContent("Only 300");
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    });
+    it("a bill with no money on it is still typed over by someone who may edit bills", () => {
+      user([], ["admin"]);
+      locked({ money_locked: false, fee_lines: [] });
+      fireEvent.click(screen.getByTestId("fee-discount"));
+      expect(screen.getByTestId("fee-editor-discount")).toBeInTheDocument();
+    });
+    it("a cashier adds lines, and is never offered deleting, cancelling or reopening", () => {
+      user(["invoice:field:edit_discount"]);
+      locked({ money_locked: false, fee_lines: [] });
+      expect(screen.getByTestId("fee-transport")).toBeDisabled();
+      fireEvent.click(screen.getByTestId("fee-discount"));
+      expect(screen.getByTestId("fee-line-editor-discount")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^cancel this payment/i })).not.toBeInTheDocument();
     });
   });
 });

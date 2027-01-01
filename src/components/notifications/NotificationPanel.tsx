@@ -1,4 +1,5 @@
-import { PlanPart } from "@/features/plan/usePlan";
+import { TodayCounts } from "@/features/activity/components/TodayCounts";
+import { PlanPart, useFeature } from "@/features/plan/usePlan";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -33,6 +34,7 @@ export function NotificationPanel({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const fullActivity = useFeature("activity");
   const navigate = useNavigate();
   const items = useNotificationStore((s) => s.items);
   const loading = useNotificationStore((s) => s.loading);
@@ -100,6 +102,8 @@ export function NotificationPanel({
         </Button>
       </Box>
 
+      {!fullActivity && <PlanPart feature="activity.counts"><Box sx={{ p: 1.5, pb: 1 }}><TodayCounts small /></Box></PlanPart>}
+
       {/* Tabs */}
       <Tabs
         value={filter}
@@ -156,7 +160,7 @@ export function NotificationPanel({
         )}
       </Box>
       {/* Footer */}
-      <PlanPart feature="activity">
+      <PlanPart feature={["activity", "activity.counts"]}>
       <Divider />
       <Box sx={{ px: 2, py: 1, display: "flex", justifyContent: "center" }}>
         <Button

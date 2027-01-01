@@ -17,7 +17,8 @@ import { WIDGET_META } from "../components/widgetMeta";
 import { useShopTimeZone } from "../components/useShopTimeZone";
 import { useDates } from "../components/useDates";
 
-export default function RevenueTrendChart() {
+/** Money for each day: what came in, or (`out`) what was written down in Expenses. */
+export default function RevenueTrendChart({ out = false }: { out?: boolean }) {
   const { t } = useTranslation();
   const { format } = useDates();
   const { full } = useDashboardMoney();
@@ -25,13 +26,15 @@ export default function RevenueTrendChart() {
   const { startDate, endDate } = useDashboardStore((s) => s.globalFilters);
   const { data, isLoading, isError, isFetching, refetch } = useDashboardKPIs();
   const [view, setView] = useState<"columns" | "calendar">("columns");
-  const meta = WIDGET_META.revenue_trend_chart;
+  const meta = out ? WIDGET_META.expense_trend_chart : WIDGET_META.revenue_trend_chart;
 
   const today = tenantToday(timeZone || undefined);
-  const trend = data?.revenueTrend ?? [];
+  const trend = (out ? data?.expenseTrend?.map((d) => ({ date: d.date, revenue: d.expense })) : data?.revenueTrend) ?? [];
   const days = data ? fillDays(trend, startDate, endDate) : [];
   const total = days.reduce((sum, d) => sum + d.value, 0);
   const best = bestOf(days);
+
+  const bestWord = out ? "dashboard.simple.mostDay" : "dashboard.simple.bestDay";
 
   const choice = (key: "columns" | "calendar", icon: React.ReactNode) => (
     <ButtonBase
@@ -50,7 +53,7 @@ export default function RevenueTrendChart() {
       <StatTile
         icon={<Icon name="star" size={18} />}
         value={plain(best?.value ?? 0)}
-        label={best ? `${t("dashboard.simple.bestDay")} · ${format(best.date)}` : t("dashboard.simple.bestDay")}
+        label={best ? `${t(bestWord)} · ${format(best.date)}` : t(bestWord)}
       />
       <StatTile icon={<Icon name="cal" size={18} />} value={plain(days.length ? total / days.length : 0)} label={t("dashboard.simple.average")} />
     </>
@@ -98,7 +101,7 @@ export default function RevenueTrendChart() {
       big={
         <Box sx={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           {picture(320)}
-          <Compare change={trendChange(trend)} today={today} />
+          {!out && <Compare change={trendChange(trend)} today={today} />}
           <DayTable days={days} />
         </Box>
       }

@@ -294,6 +294,7 @@ const TRACE_KINDS: Record<string, HistoryKind> = {
   INVOICE_COMPLETED: "done",
   INVOICE_REOPENED: "reopened",
   FEES_UPDATED: "fees",
+  FEE_LINE_ADDED: "fees",
   PAYMENT_METHOD_CHANGED: "method",
   RECEIPT_PRINTED: "printed",
   SALE_RETURN: "saleReturn",
@@ -344,6 +345,11 @@ const fits = (row: HistoryRow, ev: any): boolean => {
       return near(at, row.at, RECORDED_WITHIN) && (!known(ev.amount) || sameMoney(ev.amount, row.payment!.amount));
     case "fees": {
       const next = ev.data?.new_amount;
+      const line = ev.data?.fee_line;
+      if (line || row.trace?.event_action === "FEE_LINE_ADDED") {
+        const p = payloadOf(row.trace);
+        return line === p.kind && near(at, row.at, RECORDED_WITHIN) && sameMoney(next, p.after);
+      }
       return near(at, row.at, RECORDED_WITHIN) && (!known(next) || sameMoney(next, payloadOf(row.trace).discount_amount));
     }
     case "back": {

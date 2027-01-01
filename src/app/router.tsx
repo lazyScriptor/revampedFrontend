@@ -1,3 +1,4 @@
+import { ACTIVITY_OR_COUNTS, ActivityOrCounts } from "@/features/activity/pages/ActivityCounts";
 import { isNativePhoneApp } from "@/features/phone-assistant/lib/nativeBridge";
 import { createRouter, createRoute, redirect } from "@tanstack/react-router";
 import { Route as rootRoute } from "@/routes/__root";
@@ -432,7 +433,7 @@ const activityRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: "/activity",
   beforeLoad: () => requirePermission("activity:view"),
-  component: () => <FeatureGate feature={isNativePhoneApp() ? "phone_assistant" : "activity"}><ActivityPage /></FeatureGate>,
+  component: () => <FeatureGate feature={isNativePhoneApp() ? "phone_assistant" : ACTIVITY_OR_COUNTS}><ActivityOrCounts full={ActivityPage} /></FeatureGate>,
 });
 
 // Activity & Reason Lists settings

@@ -104,6 +104,11 @@ export function History({ invoice, order }: { invoice: any; order?: number }) {
         return { icon: "list", words: t("invoices.billWindow.reopened") };
       case "fees": {
         const p = payloadOf(row.trace);
+        if (row.trace?.event_action === "FEE_LINE_ADDED") {
+          const reason = p.reason?.note || (i18n.language?.startsWith("si") ? p.reason?.label_si : p.reason?.label_en);
+          const step = `${Number(p.change) > 0 ? "+" : "−"}${rs(Math.abs(Number(p.change)))}`;
+          return { icon: p.kind === "transport" ? "truck" : "cut", words: [`${t(`invoices.billWindow.${p.kind === "transport" ? "transport" : "discount"}`)} ${step}`, reason].filter(Boolean).join(" · ") };
+        }
         const values = [
           p.transport_fee !== undefined ? `${t("invoices.billWindow.transport")} ${rs(Number(p.transport_fee))}` : "",
           p.discount_amount !== undefined ? `${t("invoices.billWindow.discount")} ${rs(Number(p.discount_amount))}` : "",

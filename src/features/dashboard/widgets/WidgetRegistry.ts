@@ -8,6 +8,7 @@ export const WIDGET_COMPONENTS: Record<string, React.LazyExoticComponent<React.C
   outstanding_debt_kpi: lazy(() => import('./OutstandingDebtWidget')),
   active_rentals_kpi:   lazy(() => import('./ActiveRentalsWidget')),
   revenue_trend_chart:  lazy(() => import('./RevenueTrendChart')),
+  expense_trend_chart:  lazy(() => import('./ExpenseTrendChart')),
   utilization_sparkline:lazy(() => import('./UtilizationSparkline')),
   returns_today:        lazy(() => import('./ActionableReturnsTable')),
   open_money:           lazy(() => import('./OpenMoneyWidget')),

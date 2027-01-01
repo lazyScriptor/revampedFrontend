@@ -42,6 +42,7 @@ import {
 } from "../hooks/useInvoiceHooks";
 import { moneyState, unitsOut } from "../lib/invoiceStatus";
 import { paymentErrorText } from "../lib/paymentErrors";
+import { FeeLineEditor, FeeLineList, type FeeLine } from "./FeeLines";
 import { DeleteInvoiceDialog } from "./DeleteInvoiceDialog";
 import { InvoicePrintHistoryDialog } from "./InvoicePrintHistoryDialog";
 import { useBillPrint } from "../billPrint/useBillPrint";
@@ -103,7 +104,8 @@ export function ManageFinancialPanel({
   onInvoiceDeleted,
 }: ManageFinancialPanelProps) {
   const { t } = useTranslation();
-  const canEdit = useAuthStore((st) => st.hasPermission)("invoice:edit");
+  const allowed = useAuthStore((st) => st.hasPermission);
+  const canEdit = allowed("invoice:edit");
   const canPlan = usePlanChecker();
   // A rule the plan must switch on, so an unknown plan never locks. GearGrid support can still fix a mistake.
   const locksPrinted = useAuthStore((st) => st.user?.plan?.features?.["invoices.print_lock"] === true && !st.user?.support);
@@ -207,7 +209,12 @@ export function ManageFinancialPanel({
   const idHeld = docInfo.held;
   const customerName = formatCustomerDisplayName(invoice.Customer);
   const printCount = Number(invoice.print_count || invoice.PrintLogs?.length || 0);
-  const printLocked = locksPrinted && printCount > 0;
+  // Money taken, or the customer holds it on paper: amounts are added to or taken off, never typed over.
+  const moneyLocked = invoice.money_locked === true;
+  const billLocked = locksPrinted && (moneyLocked || printCount > 0);
+  const byLines = moneyLocked || !canEdit;
+  const feeLines: FeeLine[] = invoice.fee_lines ?? [];
+  const canFee = (kind: "discount" | "transport") => canEdit || allowed(kind === "discount" ? "invoice:field:edit_discount" : "invoice:field:edit_transport_fee");
   const activityEvents = invoiceActivity?.events || invoice.activity_events || [];
   const newActivity = uncheckedCount(activityEvents);
 
@@ -293,6 +300,15 @@ export function ManageFinancialPanel({
     }
   };
 
+  const feeSaved = {
+    onSuccess: () => {
+      showToast(t("invoices.ManageInvoiceViews.feesUpdated"), "success");
+      setEditing(null);
+      setDiscountReason(null);
+    },
+    onError: (e: any) => showToast(e?.message || t("errors.unexpected"), "error"),
+  };
+
   const saveFee = () => {
     const value = Number(feeDraft);
     if (!(value >= 0)) return showToast(t("invoices.ManageInvoiceViews.enterAValidAmount"), "error");
@@ -310,14 +326,7 @@ export function ManageFinancialPanel({
           ...(editing === "discount" && discountReason ? { discount_reason: discountReason } : {}),
         },
       },
-      {
-        onSuccess: () => {
-          showToast(t("invoices.ManageInvoiceViews.feesUpdated"), "success");
-          setEditing(null);
-          setDiscountReason(null);
-        },
-        onError: (e: any) => showToast(e?.message || t("errors.unexpected"), "error"),
-      },
+      feeSaved,
     );
   };
 
@@ -497,6 +506,7 @@ export function ManageFinancialPanel({
                   data-testid={`fee-${f.key}`}
                   aria-label={f.edit}
                   aria-expanded={editing === f.key}
+                  disabled={!canFee(f.key)}
                   onClick={() => (editing === f.key ? setEditing(null) : startEdit(f.key))}
                   sx={{ ...TILE, borderColor: editing === f.key ? "text.primary" : "divider" }}
                 >
@@ -508,7 +518,19 @@ export function ManageFinancialPanel({
                 </ButtonBase>
               ))}
             </Box>
-            {editingTile && (
+            {editingTile && byLines && (
+              <FeeLineEditor
+                key={editingTile.key}
+                kind={editingTile.key}
+                label={editingTile.label}
+                current={editingTile.value}
+                lines={feeLines}
+                busy={feesMutation.isPending}
+                onCancel={() => setEditing(null)}
+                onSave={(line) => feesMutation.mutate({ id: invoiceId, data: { line } }, feeSaved)}
+              />
+            )}
+            {editingTile && !byLines && (
               <Box data-testid={`fee-editor-${editingTile.key}`} sx={{ display: "flex", flexDirection: "column", gap: "9px" }}>
                 <MoneyInput label={editingTile.label} value={Number(feeDraft) || 0} onChange={(v) => setFeeDraft(String(v))} />
                 <NoteButtons onAdd={(n) => setFeeDraft(String((Number(feeDraft) || 0) + n))} />
@@ -542,6 +564,13 @@ export function ManageFinancialPanel({
           </Box>
         )}
 
+        {isCompleted && feeLines.length > 0 && feeTiles.filter((f) => feeLines.some((l) => l.kind === f.key)).map((f) => (
+          <Box key={f.key}>
+            <Typography sx={{ fontWeight: 800, fontSize: 14, mb: "4px" }}>{f.label}</Typography>
+            <FeeLineList lines={feeLines} kind={f.key} />
+          </Box>
+        ))}
+
         {/* the document kept at the shop */}
         {(everKept || (!isCompleted && canPlan("invoices.held_id"))) && (
           <Box data-testid="held-document-card" data-state={idHeld ? "kept" : everKept ? "returned" : "none"} sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px", borderRadius: "14px", border: "1px solid", borderColor: "divider" }}>
@@ -567,7 +596,7 @@ export function ManageFinancialPanel({
         <Payments
           invoice={invoice}
           onCancel={
-            !isCompleted && canEdit && !printLocked && canPlan("invoices.undo_payment")
+            !isCompleted && canEdit && !billLocked && canPlan("invoices.undo_payment")
               ? (row) => {
                   setVoidReason(null);
                   setVoidTarget({ id: row.paymentId as number, amount: row.amount, method: row.method });
@@ -576,7 +605,7 @@ export function ManageFinancialPanel({
           }
           onUndo={!isCompleted && canEdit && canPlan("invoices.undo_payment") ? setUndoTarget : undefined}
         />
-        {printLocked && canEdit && (
+        {billLocked && canEdit && (
           <Typography data-testid="print-locked" sx={{ fontSize: 13, fontWeight: 700, color: "text.secondary", display: "flex", alignItems: "center", gap: "6px" }}>
             <Icon name="print" size={18} />
             {t("invoices.pay.printLocked")}
@@ -645,7 +674,7 @@ export function ManageFinancialPanel({
                 {printCount > 0 && <Box component="span" sx={{ ml: 3, color: "text.secondary", fontWeight: 700, ...num }}>{printCount}×</Box>}
               </MenuItem>
             </Can>}
-            {!printLocked && canPlan("invoices.delete") && <Can perform={["invoice:delete", "invoice:delete:any"]}>
+            {!billLocked && canPlan("invoices.delete") && <Can perform={["invoice:delete", "invoice:delete:any"]}>
               <MenuItem onClick={fromMenu(setDeleteOpen)} sx={{ ...MENU_ITEM, color: "error.main" }}>
                 <ListItemIcon>
                   <DeleteOutlinedIcon fontSize="small" color="error" />
@@ -672,7 +701,7 @@ export function ManageFinancialPanel({
           ))
         )}
         <Box sx={{ display: "flex" }}>
-          {isCompleted ? canPlan("invoices.reopen") && (
+          {isCompleted ? canEdit && canPlan("invoices.reopen") && (
             <BigAction tone="soft" data-testid="reopen-btn" label={t("invoices.pay.openAgain")} disabled={reopenMutation.isPending} onClick={reopen} />
           ) : (
             <BigAction data-testid="finish-btn" icons={[<Icon key="ok" name="ok" size={26} />]} label={t("invoices.pay.finish")} disabled={!canComplete} onClick={() => setConfirmOpen(true)} />

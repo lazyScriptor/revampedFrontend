@@ -18,6 +18,7 @@ export const WIDGET_META: Record<string, { title: string; icon: ReactNode }> = {
   outstanding_debt_kpi: { title: "dashboard.simple.theyOwe", icon: <Icon name="cash" size={22} /> },
   active_rentals_kpi: { title: "dashboard.simple.billsOpen", icon: <Icon name="list" size={22} /> },
   revenue_trend_chart: { title: "dashboard.simple.daily", icon: <BarChartIcon /> },
+  expense_trend_chart: { title: "dashboard.simple.dailyOut", icon: <Icon name="drawerOut" size={22} /> },
   utilization_sparkline: { title: "dashboard.simple.working", icon: <PrecisionManufacturingOutlinedIcon /> },
   returns_today: { title: "dashboard.simple.comingBack", icon: <EventAvailableOutlinedIcon /> },
   maintenance_queue: { title: "dashboard.simple.broken", icon: <BuildOutlinedIcon /> },

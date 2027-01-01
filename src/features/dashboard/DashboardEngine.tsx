@@ -49,6 +49,7 @@ const MOBILE_HEIGHT: Record<string, number> = {
   outstanding_debt_kpi: 180, // room for what the number is made of
   active_rentals_kpi: 180,
   revenue_trend_chart: 440,
+  expense_trend_chart: 440,
   returns_today: 460,
   open_money: 600,
   open_returns: 520,

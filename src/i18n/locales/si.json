@@ -328,7 +328,7 @@
             "left": "අපට ඉතිරි",
             "theyOwe": "අපට ලැබිය යුතු",
             "billsOpen": "විවෘත බිල්",
-            "daily": "දිනපතා මුදල්",
+            "daily": "දිනපතා ලැබුණු මුදල්",
             "working": "වැඩ කරන යන්ත්‍ර",
             "comingBack": "ආපසු එන්න ඇති",
             "broken": "කැඩුණු",
@@ -451,7 +451,9 @@
             "billsBack": "අවසන් කරන්න",
             "billsBackHint": "යන්ත්‍ර ඔක්කොම ආවා. බිල තවම අවසන් කරලා නැහැ.",
             "spentNotEntered": "වියදම් ඇතුළත් කරලා නැහැ",
-            "addSpending": "එකතු කරන්න"
+            "addSpending": "එකතු කරන්න",
+            "dailyOut": "දිනපතා වියදම්",
+            "mostDay": "වැඩිම දිනය"
         }
     },
     "equipment": {
@@ -1780,6 +1782,13 @@
             "givenBack": "ආපහු දුන්නා",
             "noneKept": "තියාගත්තේ නැහැ"
         },
+        "feeLines": {
+            "first": "මුල් මුදල",
+            "add": "එකතු කරන්න",
+            "takeOff": "අඩු කරන්න",
+            "newTotal": "{{label}}: {{before}} → {{after}}",
+            "tooMuch": "අඩු කරන්න තියෙන්නේ {{amount}}යි."
+        },
         "pay": {
             "take": "ගන්න",
             "giveBack": "දෙන්න",
@@ -1800,7 +1809,7 @@
             "showPassword": "මුරපදය පෙන්වන්න",
             "hidePassword": "මුරපදය හංගන්න",
             "restored": "ආයෙත් දැම්මා",
-            "printLocked": "මුද්‍රණය කර ඇත. බිල මකන්න හෝ ගෙවීම් අවලංගු කරන්න බැහැ.",
+            "printLocked": "මුදල් ගෙන හෝ බිල මුද්‍රණය කර ඇත. බිල මකන්න හෝ ගෙවීම් අවලංගු කරන්න බැහැ.",
             "restoredToast": "ගෙවීම ආයෙත් දැම්මා",
             "approvedBy": "අනුමත කළේ",
             "no": "එපා",
@@ -2686,7 +2695,8 @@
                 "customers": "ගනුදෙනුකරුවන්",
                 "retail": "බඩු විකිණීම",
                 "help": "උදව්",
-                "locked": "නැති විට අගුලු දමා පෙන්වන්න"
+                "locked": "නැති විට අගුලු දමා පෙන්වන්න",
+                "dashboard": "මුල් පිටුවේ කාඩ්පත්"
             },
             "limits": {
                 "max_equipment": "යන්ත්‍ර",
@@ -2726,7 +2736,7 @@
                 "invoices_signature": "අත්සන්",
                 "invoices_whatsapp": "WhatsApp බොත්තම",
                 "invoices_settle": "බිල් කිහිපයක් එකවර ගෙවීම",
-                "invoices_print_lock": "මුද්‍රණයෙන් පසු අගුලු දැමීම",
+                "invoices_print_lock": "ගෙවූ සහ මුද්‍රණය කළ බිල් අගුලු දැමීම",
                 "invoices_undo_payment": "ගෙවීමක් අවලංගු කිරීම",
                 "invoices_reopen": "අවසන් බිලක් නැවත ඇරීම",
                 "invoices_delete": "බිලක් මැකීම",
@@ -2751,7 +2761,23 @@
                 "locked_reports_equipment": "යන්ත්‍ර වාර්තා",
                 "locked_customer_risk": "ගනුදෙනුකරු අවදානම",
                 "locked_call_today": "අද ඇමතිය යුතු",
-                "locked_activity": "ක්‍රියාකාරකම්"
+                "locked_activity": "ක්‍රියාකාරකම්",
+                "activity_counts": "ක්‍රියාකාරකම්: අද ගණන් විතරක්",
+                "dashboard_revenue_trend_chart": "රූපය: දිනපතා ලැබුණු මුදල්",
+                "dashboard_expense_trend_chart": "රූපය: දිනපතා වියදම්",
+                "dashboard_outstanding_debt_kpi": "කාඩ්පත: අපට ලැබිය යුතු",
+                "dashboard_returns_today": "කාඩ්පත: ආපසු එන්න ඇති",
+                "dashboard_revenue_kpi": "කාඩ්පත: ලැබුණු මුදල්",
+                "dashboard_net_profit_kpi": "කාඩ්පත: අපට ඉතිරි",
+                "dashboard_active_rentals_kpi": "කාඩ්පත: විවෘත බිල්",
+                "dashboard_open_money": "ලැයිස්තුව: හිඟ මුදල්",
+                "dashboard_open_returns": "ලැයිස්තුව: තවම පිටත",
+                "dashboard_utilization_sparkline": "රූපය: වැඩ කරන යන්ත්‍ර",
+                "dashboard_category_revenue": "රූපය: වැඩිම උපයන ජාති",
+                "dashboard_top_earning_machines": "ලැයිස්තුව: හොඳම යන්ත්‍ර",
+                "dashboard_idle_machines": "ලැයිස්තුව: නිදන යන්ත්‍ර",
+                "dashboard_maintenance_queue": "ලැයිස්තුව: කැඩුණු යන්ත්‍ර",
+                "dashboard_revenue_by_tier": "රූපය: පාරිභෝගික මට්ටම අනුව මුදල්"
             },
             "featureHelp": {
                 "accounting_overview": "ගිණුම් සාරාංශය සහ ප්‍රස්ථාර.",
@@ -2786,7 +2812,7 @@
                 "invoices_signature": "දුරකථනයේ අත්සන් කරන්න. බිලේ මුද්‍රණය වේ.",
                 "invoices_whatsapp": "බිලෙන්ම WhatsApp පණිවිඩය යවන්න.",
                 "invoices_settle": "ගනුදෙනුකරුගේ සියලු බිල්වලට එක ගෙවීමක්.",
-                "invoices_print_lock": "බිල මුද්‍රණය කළ පසු බිල මකන්න හෝ ගෙවීම් අවලංගු කරන්න බැහැ.",
+                "invoices_print_lock": "බිලට මුදල් ගත් පසු හෝ බිල මුද්‍රණය කළ පසු, බිල මකන්න හෝ ගෙවීම් අවලංගු කරන්න බැහැ.",
                 "invoices_undo_payment": "වැරදි ගෙවීමක් අවලංගු කරන්න, නැතහොත් ආපසු ගන්න.",
                 "invoices_reopen": "නිවැරදි කිරීමට අවසන් බිලක් නැවත අරින්න.",
                 "invoices_delete": "බිලක් මකන්න. මැකූ බිල් වාර්තාවේ එය ඉතිරි වේ.",
@@ -2811,7 +2837,23 @@
                 "locked_reports_equipment": "තිරය නැති විට පරිපාලකට උදාහරණයක් පෙනේ",
                 "locked_customer_risk": "තිරය නැති විට පරිපාලකට උදාහරණයක් පෙනේ",
                 "locked_call_today": "තිරය නැති විට පරිපාලකට උදාහරණයක් පෙනේ",
-                "locked_activity": "තිරය නැති විට පරිපාලකට උදාහරණයක් පෙනේ"
+                "locked_activity": "තිරය නැති විට පරිපාලකට උදාහරණයක් පෙනේ",
+                "activity_counts": "අද අලුත් බිල් සහ ගෙවීම් කීයද යන්න විතරයි. ක්‍රියාකාරකම් අක්‍රිය විට පෙන්වයි.",
+                "dashboard_revenue_trend_chart": "පාරිභෝගිකයන් ගෙවූ මුදල්, දවසින් දවස.",
+                "dashboard_expense_trend_chart": "වියදම් ලෙස ලියූ මුදල්, දවසින් දවස. වියදම් කොටස ක්‍රියාත්මක විය යුතුයි.",
+                "dashboard_outstanding_debt_kpi": "පාරිභෝගිකයන් තව ගෙවිය යුතු මුළු මුදල.",
+                "dashboard_returns_today": "අද ආපසු එන්න ඇති සහ ප්‍රමාද යන්ත්‍ර.",
+                "dashboard_revenue_kpi": "ලැබුණු මුළු මුදල.",
+                "dashboard_net_profit_kpi": "ලැබුණු මුදලින් වියදම් අඩු කළ පසු.",
+                "dashboard_active_rentals_kpi": "අවසන් නොකළ බිල් ගණන.",
+                "dashboard_open_money": "තව ගෙවිය යුතු මුදල් ඇති බිල්.",
+                "dashboard_open_returns": "යන්ත්‍ර ආපසු නොදුන් බිල්.",
+                "dashboard_utilization_sparkline": "දිනපතා කුලියට ගිය යන්ත්‍ර ගණන.",
+                "dashboard_category_revenue": "යන්ත්‍ර ජාතිය අනුව මුදල්.",
+                "dashboard_top_earning_machines": "වැඩිම මුදල් ඉපයූ යන්ත්‍ර.",
+                "dashboard_idle_machines": "කිසිවෙක් කුලියට නොගත් යන්ත්‍ර.",
+                "dashboard_maintenance_queue": "හදන්න තියෙන යන්ත්‍ර. නඩත්තු කොටස අවශ්‍යයි.",
+                "dashboard_revenue_by_tier": "පාරිභෝගික මට්ටම් අවශ්‍යයි."
             },
             "overLimit": "සීමාව ඉක්මවා ඇත: තවත් එක් කළ නොහැක",
             "planValue": "සැලැස්ම: {{value}}",
@@ -6406,7 +6448,13 @@
             "positiveTags": "ධනාත්මක ටැග්",
             "negativeTags": "ඍණාත්මක ටැග්"
         },
-        "check": "පරීක්ෂා කරන්න"
+        "check": "පරීක්ෂා කරන්න",
+        "counts": {
+            "title": "අද",
+            "bills": "අලුත් බිල්",
+            "payments": "ගෙවීම්",
+            "more": "වට්ටම්, ආපසු දුන් මුදල් සහ මැකූ බිලුත් බලන්න"
+        }
     },
     "reasons": {
         "selectReason": "හේතුව",

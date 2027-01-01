@@ -52,6 +52,7 @@ export interface KPIData {
   outstandingDebt: number;
   activeRentalsCount: number;
   revenueTrend: { date: string; revenue: number }[];
+  expenseTrend?: { date: string; expense: number }[];
   grossRevenue?: number;
   totalRefunds?: number;
   capitalPurchases?: number;

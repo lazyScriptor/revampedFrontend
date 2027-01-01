@@ -328,7 +328,7 @@
             "left": "Left for us",
             "theyOwe": "They owe us",
             "billsOpen": "Bills open",
-            "daily": "Money each day",
+            "daily": "Money in each day",
             "working": "Machines working",
             "comingBack": "Coming back",
             "broken": "Broken",
@@ -451,7 +451,9 @@
             "billsBack": "To finish",
             "billsBackHint": "All machines are back. The bill is not finished yet.",
             "spentNotEntered": "Spending not entered",
-            "addSpending": "Add"
+            "addSpending": "Add",
+            "dailyOut": "Money out each day",
+            "mostDay": "Most in a day"
         }
     },
     "equipment": {
@@ -1780,6 +1782,13 @@
             "givenBack": "Given back",
             "noneKept": "None kept"
         },
+        "feeLines": {
+            "first": "First amount",
+            "add": "Add",
+            "takeOff": "Take off",
+            "newTotal": "{{label}}: {{before}} → {{after}}",
+            "tooMuch": "Only {{amount}} is there to take off."
+        },
         "pay": {
             "take": "Take",
             "giveBack": "Give back",
@@ -1800,7 +1809,7 @@
             "showPassword": "Show password",
             "hidePassword": "Hide password",
             "restored": "Brought back",
-            "printLocked": "Printed. It can't be deleted, and payments can't be cancelled.",
+            "printLocked": "Money is taken or the bill is printed. It can't be deleted, and payments can't be cancelled.",
             "restoredToast": "Payment brought back",
             "approvedBy": "Approved by",
             "no": "No",
@@ -2686,7 +2695,8 @@
                 "customers": "Customers",
                 "retail": "Selling goods",
                 "help": "Help",
-                "locked": "Show as locked when off"
+                "locked": "Show as locked when off",
+                "dashboard": "Dashboard cards"
             },
             "limits": {
                 "max_equipment": "Machines",
@@ -2726,7 +2736,7 @@
                 "invoices_signature": "Signatures",
                 "invoices_whatsapp": "WhatsApp button",
                 "invoices_settle": "Settle many bills",
-                "invoices_print_lock": "Lock after printing",
+                "invoices_print_lock": "Lock paid and printed bills",
                 "invoices_undo_payment": "Cancel a payment",
                 "invoices_reopen": "Open a finished bill",
                 "invoices_delete": "Delete a bill",
@@ -2751,7 +2761,23 @@
                 "locked_reports_equipment": "Equipment reports",
                 "locked_customer_risk": "Customer risk",
                 "locked_call_today": "Call today",
-                "locked_activity": "Activity"
+                "locked_activity": "Activity",
+                "activity_counts": "Activity: today's numbers only",
+                "dashboard_revenue_trend_chart": "Chart: money in each day",
+                "dashboard_expense_trend_chart": "Chart: money out each day",
+                "dashboard_outstanding_debt_kpi": "Card: they owe us",
+                "dashboard_returns_today": "Card: coming back today",
+                "dashboard_revenue_kpi": "Card: money in",
+                "dashboard_net_profit_kpi": "Card: what is left",
+                "dashboard_active_rentals_kpi": "Card: open bills",
+                "dashboard_open_money": "List: bills with money owed",
+                "dashboard_open_returns": "List: machines still out",
+                "dashboard_utilization_sparkline": "Chart: machines working",
+                "dashboard_category_revenue": "Chart: what earns most",
+                "dashboard_top_earning_machines": "List: best machines",
+                "dashboard_idle_machines": "List: sleeping machines",
+                "dashboard_maintenance_queue": "List: broken machines",
+                "dashboard_revenue_by_tier": "Chart: money by customer level"
             },
             "featureHelp": {
                 "accounting_overview": "The accounting summary and charts.",
@@ -2786,7 +2812,7 @@
                 "invoices_signature": "Sign on the phone. It prints on the bill.",
                 "invoices_whatsapp": "Send a bill or reminder on WhatsApp from the bill.",
                 "invoices_settle": "The Settle tab: one payment for all of a customer's bills.",
-                "invoices_print_lock": "Once the bill is printed, it can't be deleted and its payments can't be cancelled.",
+                "invoices_print_lock": "Once money is taken on a bill, or it is printed, it can't be deleted and its payments can't be cancelled.",
                 "invoices_undo_payment": "Cancel a wrong payment, or bring it back.",
                 "invoices_reopen": "Open a closed bill again to correct it.",
                 "invoices_delete": "Delete a bill. It stays in the deleted bills report.",
@@ -2811,7 +2837,23 @@
                 "locked_reports_equipment": "Admin sees a locked example while the screen is off",
                 "locked_customer_risk": "Admin sees a locked example while the screen is off",
                 "locked_call_today": "Admin sees a locked example while the screen is off",
-                "locked_activity": "Admin sees a locked example while the screen is off"
+                "locked_activity": "Admin sees a locked example while the screen is off",
+                "activity_counts": "How many new bills and payments today, nothing more. Used when Activity is off.",
+                "dashboard_revenue_trend_chart": "The money customers paid, day by day.",
+                "dashboard_expense_trend_chart": "What was written down in Expenses, day by day. Needs Expenses on.",
+                "dashboard_outstanding_debt_kpi": "The total customers still have to pay.",
+                "dashboard_returns_today": "Machines due back today and late ones.",
+                "dashboard_revenue_kpi": "The total money that came in.",
+                "dashboard_net_profit_kpi": "Money in, less the expenses.",
+                "dashboard_active_rentals_kpi": "How many bills are not finished.",
+                "dashboard_open_money": "Each bill with money still to pay.",
+                "dashboard_open_returns": "Each bill with machines not returned.",
+                "dashboard_utilization_sparkline": "How many machines are rented out each day.",
+                "dashboard_category_revenue": "Money by kind of machine.",
+                "dashboard_top_earning_machines": "The machines that earned the most.",
+                "dashboard_idle_machines": "Machines nobody rented.",
+                "dashboard_maintenance_queue": "Machines waiting to be fixed. Needs Maintenance.",
+                "dashboard_revenue_by_tier": "Needs Customer levels."
             },
             "overLimit": "Over the limit: can't add more",
             "planValue": "Plan: {{value}}",
@@ -6406,7 +6448,13 @@
             "positiveTags": "Positive tags",
             "negativeTags": "Negative tags"
         },
-        "check": "Check"
+        "check": "Check",
+        "counts": {
+            "title": "Today",
+            "bills": "New bills",
+            "payments": "Payments",
+            "more": "See discounts, refunds and deleted bills too"
+        }
     },
     "reasons": {
         "selectReason": "Reason",

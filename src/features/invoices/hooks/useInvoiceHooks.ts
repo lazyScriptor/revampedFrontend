@@ -188,13 +188,14 @@ export const useToggleVault = () => {
 export const useUpdateFees = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (payload: { id: number, data: { transport_fee: number, discount_amount: number, discount_reason?: { key: string; note?: string } } }) => {
+        mutationFn: async (payload: { id: number, data: { transport_fee: number, discount_amount: number, discount_reason?: { key: string; note?: string } } | { line: { kind: "discount" | "transport"; change: number; reason: { key: string; note?: string } } } }) => {
             const response = await api.patch(`/invoices/${payload.id}/fees`, payload.data);
             return response.data;
         },
         onSuccess: (_, variables) => {
             // Instantly refresh the right pane when the fee saves!
             queryClient.invalidateQueries({ queryKey: ['invoice', variables.id] });
+            queryClient.invalidateQueries({ queryKey: ['invoices'] });
             queryClient.invalidateQueries({ queryKey: ['dashboard', 'open-invoices'] });
         },
     });

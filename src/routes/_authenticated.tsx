@@ -159,7 +159,7 @@ const Drawer = styled(MuiDrawer, {
 // --- The Route Definition ---
 // Which plan features each menu entry needs, as "Section" or "Section/Item".
 const NAV_FEATURES: Record<string, string | readonly string[]> = {
-  Activity: "activity",
+  Activity: ["activity", "activity.counts"],
   "Call today": "customers.call_today",
   Break: "settings.festive",
   "User Configuration/Bill": "settings.bill",
@@ -221,7 +221,8 @@ function AuthenticatedLayout() {
   const hasPermission = useAuthStore((state) => state.hasPermission);
   const { data: activityNotChecked = 0 } = useActivityNotCheckedCount();
   const planCheck = useMenuPlanChecker();
-  const lockedScreens = useLockedScreens();
+  // With the simple version on, Activity is in the menu itself and shows its own locked part.
+  const lockedScreens = useLockedScreens().filter((s) => s.id !== "activity" || !planCheck("activity.counts"));
   const logout = useAuthStore((state) => state.logout);
   const { isSidebarOpen, toggleSidebar, setSidebarOpen } = useUiStore();
   const navigate = useNavigate();
