@@ -26,19 +26,19 @@ export function Ask({ icon, title, problem, children, name }: { icon: IconName; 
 }
 
 /** A big tile to choose between two ways, with a few words of example. */
-export function WayTile({ icon, label, example, pressed, disabled, onClick }: { icon: IconName; label: string; example: string; pressed: boolean; disabled?: boolean; onClick: () => void }) {
+export function WayTile({ icon, label, example, pressed, disabled, onClick }: { icon?: IconName; label: string; example?: string; pressed: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <ButtonBase
       focusRipple
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      sx={{ justifyContent: "flex-start", gap: "11px", minHeight: 66, p: "10px 12px", borderRadius: "12px", textAlign: "left", bgcolor: pressed ? "secondary.main" : "surface.muted", color: pressed ? "secondary.contrastText" : "text.primary", "&.Mui-disabled": { opacity: 0.45 }, ...focusRing }}
+      sx={{ justifyContent: "flex-start", gap: "11px", minHeight: example ? 66 : 54, p: "8px 12px", borderRadius: "12px", textAlign: "left", bgcolor: pressed ? "text.primary" : "surface.muted", color: pressed ? "background.paper" : "text.primary", "&.Mui-disabled": { opacity: 0.45 }, ...focusRing }}
     >
-      <Icon name={icon} size={28} />
-      <Box component="span" sx={{ minWidth: 0 }}>
+      {icon && <Icon name={icon} size={28} />}
+      <Box component="span" sx={{ minWidth: 0, ...(icon ? {} : { mx: "auto", textAlign: "center" }) }}>
         <Box component="span" sx={{ display: "block", fontSize: 16, fontWeight: 800, lineHeight: 1.25 }}>{label}</Box>
-        <Box component="span" sx={{ display: "block", fontSize: 13, fontWeight: 600, opacity: 0.8, lineHeight: 1.3 }}>{example}</Box>
+        {example && <Box component="span" sx={{ display: "block", fontSize: 13, fontWeight: 600, opacity: 0.8, lineHeight: 1.3 }}>{example}</Box>}
       </Box>
     </ButtonBase>
   );

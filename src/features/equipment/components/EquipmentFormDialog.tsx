@@ -4,14 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BigAction, DialogHead, Icon, MachinePicture, MoneyInput, Stepper, dialogPaper } from "@/components/ui/pictures";
 import { TONES } from "@/features/invoices/components/billWindow/parts";
-import { PickTile } from "@/features/invoices/components/newBill/shared";
 import { useDebounce } from "@/features/invoices/hooks/usePosSearch";
 import { useWarehouseOptions } from "@/features/warehouses/hooks/useWarehouseOptions";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { fetchEquipment, fetchNextEquipment } from "../api/equipment.api";
 import { NewPhoto, SavedPhoto } from "../form/MachinePhoto";
 import { SavedMachines } from "../form/SavedMachines";
-import { EMPTY, MAX_COPIES, MAX_TOGETHER, guessGroup, monthsFromToday, namesOf, needsSinhala, problemsOf, rateOf, refusal, sameMachine, toCreate, toUpdate, valuesOf, type Field, type MachineValues } from "../form/machineForm";
+import { EMPTY, MAX_COPIES, MAX_TOGETHER, firstNumber, guessGroup, monthsFromToday, namesOf, needsSinhala, problemsOf, rateOf, refusal, sameMachine, toCreate, toUpdate, valuesOf, type Field, type MachineValues } from "../form/machineForm";
 import { Ask, CountInput, PriceExamples, Question, SmallButton, StockTiles, WayTile } from "../form/parts";
 import { useCategoryOptions, useCreateCategory } from "../hooks/useCategoryHooks";
 import { useCreateEquipment, useUpdateEquipment } from "../hooks/useEquipmentHooks";
@@ -113,6 +112,8 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
   });
   const same = !editing && !copied && !pile && search === v.name.trim() ? sameMachine(v.name, found?.equipment ?? []) : null;
 
+  const first = firstNumber(v.name, found?.equipment);
+
   /** The new one is the next after this machine: its name, group and prices come along. */
   const follow = async (m: Equipment) => {
     setRefused(null);
@@ -152,10 +153,10 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
     setAsk(null);
     const wrong = problemsOf(values, { ...checks, free: isFree });
     setTried(true);
-    const first = ORDER.find((f) => wrong[f]);
+    const missing = ORDER.find((f) => wrong[f]);
     // Only the price is missing: some things are given free, so ask.
-    if (first === "price" && ORDER.every((f) => f === "price" || !wrong[f])) return setAsk("free");
-    if (first) return goTo(first);
+    if (missing === "price" && ORDER.every((f) => f === "price" || !wrong[f])) return setAsk("free");
+    if (missing) return goTo(missing);
 
     const onError = (err: any) => {
       const why = refusal(err, t);
@@ -168,7 +169,7 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
       if (!Object.keys(data).length) return onClose();
       return update.mutate({ id: machine.equipment_id, data }, { onSuccess: () => onClose(), onError });
     }
-    create.mutate(toCreate(values), {
+    create.mutate(toCreate(values, first), {
       onError,
       onSuccess: async (made) => {
         let photoMissing = false;
@@ -211,7 +212,7 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
   const [addedGroup, setAddedGroup] = useState<{ category_id: number; category_name: string } | null>(null);
   const groupName = group?.category_name ?? (addedGroup && addedGroup.category_id === groupId ? addedGroup.category_name : "");
 
-  const names = namesOf(values);
+  const names = namesOf(values, first);
   const several = !v.together && v.count > 1 && !editing;
   const title = editing ? before.name : t("machineForm.new");
   const days = (n: number) => t("machineForm.dayCount", { count: n });
@@ -258,13 +259,13 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
             {mayEdit && <OnColour onClick={() => onGo({ machine: pile })}>{t("machineForm.changeCount")}</OnColour>}
           </Box>
         )}
-        {needsSinhala(v) && <TextField fullWidth label={t("machineForm.nameSi")} value={v.nameSi} onChange={(e) => change({ nameSi: e.target.value })} slotProps={{ htmlInput: { maxLength: 240, style: { fontSize: 17 } } }} />}
+        {(v.nameSi || v.name.trim().length >= 2) && needsSinhala(v) && <TextField fullWidth label={t("machineForm.nameSi")} value={v.nameSi} onChange={(e) => change({ nameSi: e.target.value })} slotProps={{ htmlInput: { maxLength: 240, style: { fontSize: 17 } } }} />}
       </Ask>
 
-      <Ask icon="list" name="count" title={t("machineForm.howMany")} problem={problem("count")}>
+      <Ask icon="basket" name="count" title={t("machineForm.howMany")} problem={problem("count")}>
         <Box role="group" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: "10px" }}>
           <WayTile icon="barcode" label={t("machineForm.own")} example={t("machineForm.ownExample")} pressed={!v.together} disabled={editing && v.together && (before.count > 1 || v.count > 1)} onClick={() => change({ together: false })} />
-          <WayTile icon="basket" label={t("machineForm.together")} example={t("machineForm.togetherExample")} pressed={v.together} onClick={() => change({ together: true })} />
+          <WayTile icon="more" label={t("machineForm.together")} example={t("machineForm.togetherExample")} pressed={v.together} onClick={() => change({ together: true })} />
         </Box>
         {(v.together || !editing) && <CountInput label={t("machineForm.howMany")} value={v.count} min={editing ? Math.max(1, out + broken) : 1} max={v.together ? MAX_TOGETHER : MAX_COPIES} onChange={(count) => change({ count })} />}
         {several && names[0].length >= 2 && (
@@ -308,7 +309,7 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
         <Ask icon="home" name="place" title={t("machineForm.where")} problem={problem("place")}>
           {places.length <= 6 ? (
             <Box role="group" sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "10px" }}>
-              {places.map((p) => <PickTile key={p.warehouse_id} pressed={values.placeId === p.warehouse_id} onClick={() => change({ placeId: p.warehouse_id })}>{p.location_name}</PickTile>)}
+              {places.map((p) => <WayTile key={p.warehouse_id} label={p.location_name} pressed={values.placeId === p.warehouse_id} onClick={() => change({ placeId: p.warehouse_id })} />)}
             </Box>
           ) : (
             <TextField select fullWidth value={values.placeId ?? ""} onChange={(e) => change({ placeId: Number(e.target.value) })} slotProps={{ htmlInput: { "aria-label": t("machineForm.where") } }}>
@@ -352,9 +353,9 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
             </Ask>
             <Ask icon="shield" name="warranty" title={t("machineForm.warranty")}>
               <Box role="group" sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(84px, 1fr))", gap: "8px" }}>
-                <PickTile pressed={!v.warrantyMonths && !v.warrantyUntil} onClick={() => change({ warrantyMonths: null, warrantyUntil: "" })}>{t("machineForm.noWarranty")}</PickTile>
+                <WayTile label={t("machineForm.noWarranty")} pressed={!v.warrantyMonths && !v.warrantyUntil} onClick={() => change({ warrantyMonths: null, warrantyUntil: "" })} />
                 {[...new Set([6, 12, 24, ...(before.warrantyMonths ? [before.warrantyMonths] : [])])].sort((a, b) => a - b).map((m) => (
-                  <PickTile key={m} pressed={v.warrantyMonths === m} onClick={() => change(m === before.warrantyMonths ? { warrantyMonths: m, warrantyUntil: before.warrantyUntil } : { warrantyMonths: m, warrantyUntil: monthsFromToday(m) })}>{t("machineForm.months", { count: m })}</PickTile>
+                  <WayTile key={m} label={t("machineForm.months", { count: m })} pressed={v.warrantyMonths === m} onClick={() => change(m === before.warrantyMonths ? { warrantyMonths: m, warrantyUntil: before.warrantyUntil } : { warrantyMonths: m, warrantyUntil: monthsFromToday(m) })} />
                 ))}
               </Box>
               <TextField type="date" fullWidth label={t("machineForm.warrantyUntil")} value={v.warrantyUntil} onChange={(e) => change({ warrantyUntil: e.target.value, warrantyMonths: null })} slotProps={{ inputLabel: { shrink: true } }} />

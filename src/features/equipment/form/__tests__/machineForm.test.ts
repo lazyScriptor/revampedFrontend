@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY, chargeFor, exampleDays, guessGroup, monthsFromToday, namesOf, needsSinhala, problemsOf, rateOf, refusal, sameMachine, toCreate, toUpdate, valuesOf } from "../machineForm";
+import { EMPTY, chargeFor, exampleDays, firstNumber, guessGroup, monthsFromToday, namesOf, needsSinhala, problemsOf, rateOf, refusal, sameMachine, toCreate, toUpdate, valuesOf } from "../machineForm";
 
 const v = (extra = {}) => ({ ...EMPTY, name: "Drill", groupId: 1, placeId: 9, price: 600, ...extra });
 const checks = { manyPlaces: false, room: null, away: 0, editing: false, free: false };
@@ -15,6 +15,9 @@ describe("price", () => {
     expect(rateOf(plank)).toBe(50);
     expect(exampleDays(5).map((d) => chargeFor(plank, d))).toEqual([250, 300, 350, 500]);
   });
+  it("never shows the same day twice", () => {
+    for (let d = 1; d < 30; d++) expect(new Set(exampleDays(d)).size).toBe(4);
+  });
   it("an own price for the days after is kept, also 0", () => {
     expect(chargeFor(v({ rate: 400 }), 3)).toBe(1400);
     expect(chargeFor(v({ rate: 0 }), 3)).toBe(600);
@@ -26,6 +29,11 @@ describe("names", () => {
     expect(namesOf(v({ count: 3 }))).toEqual(["Drill - 1", "Drill - 2", "Drill - 3"]);
     expect(namesOf(v({ name: "Drill - 9", count: 2 }))).toEqual(["Drill - 9", "Drill - 10"]);
     expect(namesOf(v({ count: 50, together: true }))).toEqual(["Drill"]);
+  });
+  it("carries on after the ones already here", () => {
+    expect(firstNumber("Drill", [m(), m({ equipment_name: "Drill - 3" }), m({ equipment_name: "Hammer - 20" })])).toBe(9);
+    expect(firstNumber("Drill - 2", [m()])).toBe(2);
+    expect(firstNumber("Drill", [])).toBe(1);
   });
   it("finds the one already here, but not when the typed number is new", () => {
     expect(sameMachine("drill", [m()])?.equipment_id).toBe(5);

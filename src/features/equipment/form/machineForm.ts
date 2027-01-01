@@ -60,16 +60,23 @@ export const valuesOf = (m: Equipment): MachineValues => {
 /** What a customer pays for one, kept this many days. The same rule as the bill's. */
 export const chargeFor = (v: Pick<MachineValues, "price" | "days" | "rate">, days: number) => v.price + Math.max(0, days - v.days) * rateOf(v);
 /** The day counts shown as examples: the paid days first, then a little longer. */
-export const exampleDays = (days: number) => (days === 1 ? [1, 2, 3, 7] : [days, days + 1, days + 2, days * 2]);
+export const exampleDays = (days: number) => (days === 1 ? [1, 2, 3, 7] : [days, days + 1, days + 2, Math.max(days + 3, days * 2)]);
 
 const hasSinhala = (s: string) => /[\u0D80-\u0DFF]/.test(s);
 /** A name typed in Sinhala needs no second Sinhala name. */
 export const needsSinhala = (v: Pick<MachineValues, "name" | "nameSi">) => Boolean(v.nameSi) || !hasSinhala(v.name);
 
+/** Where several machines start counting: the number typed, else after the highest already here. */
+export const firstNumber = (name: string, list: Equipment[] = []): number => {
+  const typed = parseName(name);
+  if (typed.number !== null) return typed.number;
+  const same = list.map((m) => parseName(m.equipment_name)).filter((p) => p.key === typed.key);
+  return Math.max(0, ...same.map((p) => p.number ?? 0)) + 1;
+};
+
 /** The names several machines will get: "Drill - 4", "Drill - 5", "Drill - 6". */
-export const namesOf = (v: Pick<MachineValues, "name" | "together" | "count">): string[] => {
+export const namesOf = (v: Pick<MachineValues, "name" | "together" | "count">, first = firstNumber(v.name)): string[] => {
   if (v.together || v.count <= 1) return [v.name.trim()];
-  const first = parseName(v.name).number ?? 1;
   return Array.from({ length: Math.min(v.count, MAX_COPIES) }, (_, i) => renumberName(v.name, first + i));
 };
 
@@ -137,10 +144,9 @@ const own = (v: MachineValues) => ({
   end_of_warranty_date: v.warrantyUntil || null,
 });
 
-export const toCreate = (v: MachineValues) => {
+export const toCreate = (v: MachineValues, first = firstNumber(v.name)) => {
   const several = !v.together && v.count > 1;
   // The names are numbered here so that they come out exactly as shown.
-  const first = several ? (parseName(v.name).number ?? 1) : 0;
   return {
     ...own(v),
     ...(several ? { equipment_name: renumberName(v.name, first), equipment_name_si: renumberSinhala(v.nameSi, v.name, first) || null, serial_number: null, copies: v.count } : {}),
