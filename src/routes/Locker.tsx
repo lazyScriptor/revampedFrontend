@@ -63,11 +63,11 @@ export default function LockerRoute() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pb: 4, maxWidth: 1240 }}>
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-        <Tooltip describeChild title={status.started ? t("locker.drawerShouldHave") : ""}>
+        <Tooltip describeChild title={status.started && !status.blind ? t("locker.drawerShouldHave") : ""}>
           <Box ref={drawer} sx={{ display: "flex", alignItems: "center", gap: 1.25, mr: "auto" }}>
             <DrawerArt size={46} />
-            <Typography component="h1" sx={{ fontWeight: 800, fontSize: status.started ? { xs: "1.7rem", md: "2rem" } : "1.3rem", lineHeight: 1.1, letterSpacing: "-0.02em", color: (status.expected_now ?? 0) < 0 ? "error.main" : undefined, fontVariantNumeric: "tabular-nums" }}>
-              {status.started ? money(status.expected_now) : t("locker.start.title")}
+            <Typography component="h1" sx={{ fontWeight: 800, fontSize: status.started && !status.blind ? { xs: "1.7rem", md: "2rem" } : "1.3rem", lineHeight: 1.1, letterSpacing: "-0.02em", color: (status.expected_now ?? 0) < 0 ? "error.main" : undefined, fontVariantNumeric: "tabular-nums" }}>
+              {!status.started ? t("locker.start.title") : status.blind ? t("locker.title") : money(status.expected_now)}
             </Typography>
           </Box>
         </Tooltip>

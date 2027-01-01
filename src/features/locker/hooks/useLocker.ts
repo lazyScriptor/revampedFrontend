@@ -36,6 +36,7 @@ const useLockerMutation = <TVars, TData>(fn: (v: TVars) => Promise<TData>) => {
 
 export const useRecordOpening = () => useLockerMutation(locker.recordOpening);
 export const useRecordClosing = () => useLockerMutation(locker.recordClosing);
+export const useExplainCount = () => useLockerMutation(locker.explainCount);
 export const useRecordMove = () => useLockerMutation(locker.recordMove);
 export const useCancelMove = () => useLockerMutation(locker.cancelMove);
 export const useSaveTile = () => useLockerMutation(locker.saveTile);

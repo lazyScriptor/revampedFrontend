@@ -99,7 +99,9 @@ export interface LockerStatus {
   last_count: LockerCount | null;
   since: string;
   movements: Movement[];
-  drawer_change: number;
+  /** Someone who only counts: the server keeps back what the drawer should hold. */
+  blind?: boolean;
+  drawer_change: number | null;
   expected_now: number | null;
   held: HeldAdvance[];
   held_total: number;
@@ -121,6 +123,9 @@ const data = <T>(body: any): T => body?.data as T;
 export const fetchStatus = async () => data<LockerStatus>(await api.get("/locker/status"));
 export const recordOpening = async (p: { amount: number; reason?: string }) =>
   data<{ count: LockerCount; owner_whatsapp: string | null }>(await api.post("/locker/opening", p));
+export const explainCount = async (p: { count_id: number; reason: string }) =>
+  ((await api.patch(`/locker/counts/${p.count_id}/reason`, { reason: p.reason })) as any).data as LockerCount;
+
 export const recordClosing = async (p: { counted: number; sent_home?: number; reason?: string }) =>
   data<{ count: LockerCount }>(await api.post("/locker/closing", p));
 export const fetchTiles = async () => data<LockerTile[]>(await api.get("/locker/tiles"));

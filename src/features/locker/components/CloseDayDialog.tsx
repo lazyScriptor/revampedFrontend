@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { Box, Button, InputBase, Tooltip, Typography } from "@mui/material";
+import { Box, InputBase, Tooltip, Typography } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { useTranslation } from "react-i18next";
 
 import { useToast } from "@/components/ui/AppToast";
 import { useRecordClosing } from "../hooks/useLocker";
-import type { LockerStatus } from "../api/locker.api";
+import type { LockerCount, LockerStatus } from "../api/locker.api";
 import { isZero, money } from "../lib/locker";
 import { DrawerArt, PictureFace } from "./art";
-import { CountDialog, CountResult, NoteField, PictureAmount } from "./CountParts";
+import { AfterCount, CountDialog, CountResult, NoteField, PictureAmount, SaveCount } from "./CountParts";
 import { cleanAmount, MoneyPad } from "./MoneyPad";
 
 /** Evening: count the drawer once; the pictures show what stays and what goes home. */
@@ -19,12 +19,14 @@ export function CloseDayDialog({ open, status, onClose }: { open: boolean; statu
   const [text, setText] = useState("");
   const [sentHome, setSentHome] = useState<string | null>(null); // null = use the suggestion
   const [reason, setReason] = useState("");
+  const [saved, setSaved] = useState<LockerCount | null>(null); // a blind count, to show if it matched
 
   useEffect(() => {
     if (!open) return;
     setText("");
     setSentHome(null);
     setReason("");
+    setSaved(null);
     closing.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -33,7 +35,8 @@ export function CloseDayDialog({ open, status, onClose }: { open: boolean; statu
   const counted = Number(text) || 0;
   const expected = status.expected_now ?? 0;
   const diff = Number((counted - expected).toFixed(2));
-  const mismatch = has && !isZero(diff);
+  const blind = !!status.blind;
+  const mismatch = has && !blind && !isZero(diff);
   const suggested = has ? Number(Math.max(0, counted - status.keep).toFixed(2)) : 0;
   const send = sentHome === null ? suggested : Number(sentHome) || 0;
   const missing = has ? Math.max(0, status.keep - counted) : 0;
@@ -43,11 +46,19 @@ export function CloseDayDialog({ open, status, onClose }: { open: boolean; statu
     closing.mutate(
       { counted, sent_home: send, reason: reason.trim() || undefined },
       {
-        onSuccess: () => {
+        onSuccess: (res) => {
           showSuccess(t("locker.close.saved", { amount: money(send) }));
-          onClose();
+          if (blind) setSaved(res.count);
+          else onClose();
         },
       },
+    );
+
+  if (saved)
+    return (
+      <CountDialog open={open} onClose={onClose} title={t("locker.close.title")}>
+        <AfterCount count={saved} onDone={onClose} />
+      </CountDialog>
     );
 
   return (
@@ -56,13 +67,13 @@ export function CloseDayDialog({ open, status, onClose }: { open: boolean; statu
       onClose={onClose}
       title={t("locker.close.title")}
       expected={
-        <Tooltip describeChild title={t("locker.drawerShouldHave")}>
+        blind ? null : <Tooltip describeChild title={t("locker.drawerShouldHave")}>
           <Typography component="span" color="text.secondary" sx={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>Rs. {money(expected)}</Typography>
         </Tooltip>
       }
     >
       <MoneyPad value={text} onChange={(v) => { setText(v); setSentHome(null); }} label={t("locker.close.countedLabel")} autoFocus compact />
-      {has && <CountResult difference={diff} />}
+      {has && !blind && <CountResult difference={diff} />}
       {mismatch && (
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, "& > .MuiInputBase-root": { flex: 1 } }}>
           <NoteField value={reason} onChange={setReason} label={t("locker.close.reasonLabel")} required />
@@ -96,9 +107,7 @@ export function CloseDayDialog({ open, status, onClose }: { open: boolean; statu
         </Box>
       )}
       {closing.isError && <Typography role="alert" color="error" sx={{ fontWeight: 700 }}>{(closing.error as any)?.message || t("locker.errors.saveFailed")}</Typography>}
-      <Button variant="contained" disableElevation onClick={save} disabled={!canSave} sx={{ height: 60, borderRadius: "12px", fontWeight: 800, fontSize: "1.15rem" }}>
-        {t("locker.close.save")}
-      </Button>
+      <SaveCount ask={blind} amount={counted} word={t("locker.close.save")} disabled={!canSave} onSave={save} />
     </CountDialog>
   );
 }

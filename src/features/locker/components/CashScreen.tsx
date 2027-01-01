@@ -51,7 +51,7 @@ export function CashScreen({ status, editing, canManage, drawerRef }: { status: 
   const tile = tiles.find((x) => x.tile_id === picked) ?? null;
   const value = Number(amount) || 0;
   const expected = status.expected_now ?? 0;
-  const warning = !out || !value ? null : value > expected ? t("locker.cash.only", { amount: money(Math.max(0, expected)) }) : expected - value < status.held_total ? t("locker.cash.advances") : null;
+  const warning = !out || !value || status.blind ? null : value > expected ? t("locker.cash.only", { amount: money(Math.max(0, expected)) }) : expected - value < status.held_total ? t("locker.cash.advances") : null;
 
   const clear = useCallback(() => {
     setPicked(null);

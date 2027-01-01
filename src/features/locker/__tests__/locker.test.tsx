@@ -5,6 +5,7 @@ import type { LockerStatus } from "../api/locker.api";
 const closingMutate = vi.fn();
 const openingMutate = vi.fn();
 const startMutate = vi.fn();
+const explainMutate = vi.fn();
 let statusState: any = { data: undefined };
 let previewState: any = { data: undefined, isLoading: false };
 const idle = { isPending: false, isError: false, error: null, reset: vi.fn() };
@@ -13,6 +14,7 @@ vi.mock("../hooks/useLocker", () => ({
   useLockerStatus: () => statusState,
   useRecordClosing: () => ({ ...idle, mutate: closingMutate }),
   useRecordOpening: () => ({ ...idle, mutate: openingMutate }),
+  useExplainCount: () => ({ ...idle, isSuccess: false, mutate: explainMutate }),
   useStartLocker: () => ({ ...idle, mutate: startMutate }),
   useStartPreview: () => previewState,
   useSetFloat: () => ({ ...idle, mutate: vi.fn() }),
@@ -96,6 +98,37 @@ describe("close the day", () => {
     typeAmount(/Cash you counted/i, "9000");
     expect(screen.getByText(/Add Rs. 500 from home/)).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: /Send home/i })).toBeNull();
+  });
+});
+
+describe("a cashier's count", () => {
+  const blind = () => status({ blind: true, expected_now: null, send_home: null, drawer_change: null });
+
+  it("gives no hint before saving, reads the amount back, then asks why it is short", () => {
+    closingMutate.mockImplementation((_v: any, o: any) => o.onSuccess({ count: { count_id: 4, difference: -100, counted_amount: 12200 } }));
+    const onClose = vi.fn();
+    render(<CloseDayDialog open status={blind()} onClose={onClose} />);
+    typeAmount(/Cash you counted/i, "12200");
+    expect(screen.queryByText(/short|over|Matches/)).toBeNull();
+    fireEvent.click(lastButton(/Close the day/i));
+    expect(closingMutate).not.toHaveBeenCalled();
+    expect(screen.getByText(/You counted Rs. 12,200/)).toBeTruthy();
+    fireEvent.click(lastButton(/Yes, save/i));
+    expect(closingMutate.mock.calls[0][0]).toEqual({ counted: 12200, sent_home: 2700, reason: undefined });
+
+    expect(screen.getByText(/Rs. 100 short/)).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("textbox", { name: /Why/i }), { target: { value: "wrong change" } });
+    fireEvent.click(lastButton(/^Save$/i));
+    expect(explainMutate.mock.calls[0][0]).toEqual({ count_id: 4, reason: "wrong change" });
+  });
+
+  it("asks again when the amount is changed after the question", () => {
+    render(<CloseDayDialog open status={blind()} onClose={() => {}} />);
+    typeAmount(/Cash you counted/i, "12200");
+    fireEvent.click(lastButton(/Close the day/i));
+    typeAmount(/Cash you counted/i, "12300");
+    expect(screen.queryByText(/You counted/)).toBeNull();
   });
 });
 

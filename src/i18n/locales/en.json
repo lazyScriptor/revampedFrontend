@@ -4600,6 +4600,12 @@
         "people": {
             "none": "Nothing yet",
             "clear": "0"
+        },
+        "blind": {
+            "sure": "You counted Rs. {{amount}}. Is it right?",
+            "again": "Count again",
+            "yes": "Yes, save",
+            "why": "Why? Write the reason"
         }
     },
     "phoneAssistant": {

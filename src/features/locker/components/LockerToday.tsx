@@ -39,7 +39,7 @@ export function LockerToday({ status }: { status: LockerStatus }) {
           amount={status.keep}
           hint={<Typography variant="caption" color="text.secondary" sx={{ ...nums, display: { xs: "none", sm: "block" } }}>{t("locker.keepBreakdown", { float: money(status.float), advances: money(status.held_total), count: status.held.length })}</Typography>}
         />
-        <PictureAmount picture={<PictureFace picture="home" />} label={t(sendHome < 0 ? "locker.topUpLabel" : "locker.sendHome")} amount={Math.abs(sendHome)} tone={sendHome < 0 ? "warning.dark" : "success.dark"} />
+        {!status.blind && <PictureAmount picture={<PictureFace picture="home" />} label={t(sendHome < 0 ? "locker.topUpLabel" : "locker.sendHome")} amount={Math.abs(sendHome)} tone={sendHome < 0 ? "warning.dark" : "success.dark"} />}
       </Box>
 
       {status.todays_counts.length > 0 && (
@@ -63,7 +63,7 @@ export function LockerToday({ status }: { status: LockerStatus }) {
       )}
 
       <Box sx={card}>
-        <CardTitle title={t("locker.entriesTitle")} amount={`${status.drawer_change < 0 ? "−" : "+"}${money(Math.abs(status.drawer_change))}`} />
+        <CardTitle title={t("locker.entriesTitle")} amount={status.drawer_change === null ? "" : `${status.drawer_change < 0 ? "−" : "+"}${money(Math.abs(status.drawer_change))}`} />
         {status.movements.length === 0 ? (
           <Typography color="text.secondary" sx={{ p: 2 }}>{t("locker.noEntries")}</Typography>
         ) : (

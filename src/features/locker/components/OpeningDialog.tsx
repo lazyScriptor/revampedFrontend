@@ -11,7 +11,7 @@ import { buildWaLink, openWhatsApp } from "@/features/whatsapp/lib/whatsapp";
 import { useRecordOpening } from "../hooks/useLocker";
 import type { LockerCount, LockerStatus } from "../api/locker.api";
 import { isZero, money, toNum } from "../lib/locker";
-import { CountDialog, CountResult, NoteField } from "./CountParts";
+import { AfterCount, CountDialog, CountResult, NoteField, SaveCount } from "./CountParts";
 import { MoneyPad } from "./MoneyPad";
 
 interface Props {
@@ -94,9 +94,7 @@ export function OpeningDialog({ open, status, onClose, onLater }: Props) {
           {amount !== "" && expected !== null && <CountResult difference={diff} />}
           {amount !== "" && expected !== null && !isZero(diff) && <NoteField value={note} onChange={setNote} label={t("locker.opening.noteLabel")} />}
           {opening.isError && <Typography role="alert" color="error" sx={{ fontWeight: 700 }}>{(opening.error as any)?.message || t("locker.errors.saveFailed")}</Typography>}
-          <Button variant="contained" disableElevation onClick={save} disabled={amount === "" || opening.isPending} sx={{ height: 60, borderRadius: "12px", fontWeight: 800, fontSize: "1.15rem" }}>
-            {t("common.save")}
-          </Button>
+          <SaveCount ask={!!status.blind} amount={Number(amount)} word={t("common.save")} disabled={amount === "" || opening.isPending} onSave={save} />
           {onLater && (
             <Button color="inherit" startIcon={<ScheduleIcon />} onClick={onLater} sx={{ height: 48, borderRadius: "12px", fontWeight: 700 }}>
               {t("locker.opening.later")}
@@ -109,6 +107,7 @@ export function OpeningDialog({ open, status, onClose, onLater }: Props) {
             <CheckCircleOutlinedIcon />
             <Typography sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{t("locker.opening.saved", { amount: money(saved.count.counted_amount) })}</Typography>
           </Box>
+          {status.blind && <AfterCount count={saved.count} />}
           {blockedLink && (
             <Link href={blockedLink} target="_blank" rel="noopener noreferrer">
               {t("locker.opening.openWhatsAppLink")}

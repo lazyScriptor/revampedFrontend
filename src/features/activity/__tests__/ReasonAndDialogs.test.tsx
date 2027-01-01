@@ -7,6 +7,7 @@ import { theme } from "@/app/theme";
 import { I18nextProvider } from "react-i18next";
 import { ToastProvider } from "@/components/ui/AppToast";
 import i18n from "@/i18n";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { ReasonChips, isReasonValid } from "@/components/ui/ReasonChips";
 import { PosCheckoutPanel } from "@/features/invoices/components/PosCheckoutPanel";
 import { ManageFinancialPanel } from "@/features/invoices/components/ManageFinancialPanel";
@@ -119,6 +120,7 @@ describe("Slice 1 Reasons, Dates, Reviews, and Settings", () => {
   });
 
   it("blocks Manage fees save without a reason and blocks future payment dates", () => {
+    useAuthStore.setState({ user: { permissions: [], roles: ["admin"] } as any });
     wrap(
       <ManageFinancialPanel
         invoice={{
