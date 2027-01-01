@@ -98,6 +98,10 @@ export function ConfirmGiveDialog({ open, onClose, onGive, submitting, billDateI
           {fees.advance > 0 && <SumRow label={t("invoices.newBill.paidNow")} value={money(fees.advance)} />}
           <SumRow testId="confirm-balance" label={t("invoices.newBill.leftToPay")} value={money(balance)} colour={balance > 0 ? RED : GREEN} />
         </Box>
+        {/* Money first is the shop's choice, never a must: say it, and let them go on. */}
+        {total > 0 && !(fees.advance > 0) && (
+          <Alert severity="warning" data-testid="nothing-paid">{t("invoices.newBill.nothingPaid")}</Alert>
+        )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, flexWrap: "wrap", gap: 1, "& > :not(style) ~ :not(style)": { ml: 0 } }}>
         <Button color="inherit" onClick={onClose} disabled={submitting} sx={{ minHeight: 44, mr: "auto" }}>

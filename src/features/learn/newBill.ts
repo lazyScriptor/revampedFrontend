@@ -321,6 +321,11 @@ export const newBillGuide: Guide = {
             { mark: 5, text: ["[[invoices.newBill.givePrint]]: බිල හදලා එවෙලේම මුද්‍රණය කරනවා.", "[[invoices.newBill.givePrint]]: makes the bill and prints it right away."] },
           ],
         },
+        {
+          kind: "picture",
+          shot: "nb-nopay",
+          steps: [{ mark: 1, text: ["සල්ලි ගත්තේ නැත්නම් මේ කහ පාට කොටුව එනවා. අමතක වුණා නම් ආපස්සට ගිහින් ගාන ගහන්න. පස්සේ දෙනවා නම් එහෙම්මම දෙන්න පුළුවන්.", "This yellow box shows when you took no money. If you forgot, go back and type it. If they pay later, you can still give."] }],
+        },
         { kind: "tip", tone: "stop", text: ["මෙතනින් ඔබපු ගමන් බිල හැදෙනවා. ඒ නිසා ඔබන්න කලින් ආයෙත් එක පාරක් බලන්න.", "The bill is made as soon as you press. So look once more before you press."] },
       ],
     },

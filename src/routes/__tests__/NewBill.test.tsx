@@ -120,6 +120,29 @@ describe("new bill: what is sent", () => {
   });
 });
 
+describe("new bill: no money taken", () => {
+  it("only warns, and the bill still goes through", async () => {
+    renderRoute();
+    act(() => store().setSelectedCustomer(nimal));
+    addDrill();
+    fireEvent.click(give());
+    const d = within(await screen.findByRole("dialog"));
+    expect(d.getByTestId("nothing-paid")).toHaveTextContent("No money taken yet");
+    fireEvent.click(d.getByRole("button", { name: "Give" }));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+  });
+
+  it("says nothing once money is taken", async () => {
+    renderRoute();
+    act(() => store().setSelectedCustomer(nimal));
+    addDrill();
+    fireEvent.change(screen.getByRole("textbox", { name: "Paid now" }), { target: { value: "500" } });
+    fireEvent.click(give());
+    await screen.findByRole("dialog");
+    expect(screen.queryByTestId("nothing-paid")).toBeNull();
+  });
+});
+
 describe("new bill: hardware", () => {
   it("adds it to the total and sends the names and amounts", async () => {
     renderRoute();

@@ -34,15 +34,16 @@ export function Shot({ name, lang, alt, steps = [], active = null, onPick, bare 
   const gutter = boxes.length ? 34 : 0;
   // Small boxes at the right edge get theirs on the other side.
   const onRight = (b: Mark) => b[0] > 55 && b[2] < 36;
-  const rightGutter = boxes.some(({ box }) => onRight(box) && box[0] + box[2] > 88) ? 34 : 0;
+  // Two boxes starting at the same corner: the second number goes to the right too.
+  const toRight = (b: Mark, i: number) => onRight(b) || boxes.slice(0, i).some((o) => Math.abs(o.box[0] - b[0]) < 7 && Math.abs(o.box[1] - b[1]) < 6);
+  const rightGutter = boxes.some(({ box }, i) => toRight(box, i) && box[0] + box[2] > 88) ? 34 : 0;
   return (
     <Box sx={{ width: "100%", maxWidth: Math.round(width) + gutter + rightGutter, mx: bare ? 0 : "auto" }}>
       <Box sx={{ borderRadius: "20px", overflow: "hidden", lineHeight: 0, pl: `${gutter}px`, pr: `${rightGutter}px`, bgcolor: gutter ? "surface.muted" : undefined, ...(!bare && { border: "2px solid", borderColor: "divider" }) }}>
         <Box sx={{ position: "relative" }}>
         <img src={`/learn/${lang}/${name}.webp`} alt={alt} width={info.w} height={info.h} loading="lazy" style={{ width: "100%", height: "auto", display: "block", borderRadius: gutter ? 14 : 0 }} />
         {boxes.map(({ n, box }, i) => {
-          // Two boxes starting at the same corner: the second number goes to the right.
-          const taken = boxes.slice(0, i).some((o) => Math.abs(o.box[0] - box[0]) < 7 && Math.abs(o.box[1] - box[1]) < 6);
+          const taken = toRight(box, i);
           const on = active === n;
           return (
             <Box key={n} sx={{ position: "absolute", left: `${box[0]}%`, top: `${box[1]}%`, width: `${box[2]}%`, height: `${box[3]}%`, borderRadius: "10px", pointerEvents: "none", border: on ? "4px solid #F5A800" : `2.5px dashed ${INK}`, boxShadow: on ? "0 0 0 2000px rgba(15,23,42,.62)" : "0 0 0 1.5px rgba(255,255,255,.85)", zIndex: on ? 2 : 1, transition: "box-shadow .2s" }}>
@@ -50,7 +51,7 @@ export function Shot({ name, lang, alt, steps = [], active = null, onPick, bare 
                 aria-hidden
                 tabIndex={-1}
                 onClick={() => onPick?.(n)}
-                sx={{ ...badge, pointerEvents: "auto", position: "absolute", ...(taken || onRight(box) ? { right: -31 } : { left: -31 }), top: -3, bgcolor: on ? "#F5A800" : INK, color: on ? INK : "#fff", border: "2px solid #fff", lineHeight: 1 }}
+                sx={{ ...badge, pointerEvents: "auto", position: "absolute", ...(taken ? { right: -31 } : { left: -31 }), top: -3, bgcolor: on ? "#F5A800" : INK, color: on ? INK : "#fff", border: "2px solid #fff", lineHeight: 1 }}
               >
                 {n}
               </ButtonBase>

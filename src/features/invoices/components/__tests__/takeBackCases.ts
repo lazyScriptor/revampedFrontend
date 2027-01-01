@@ -8,6 +8,7 @@ export const takeBackBill = (retained = true) => ({
   sub_total: "9000",
   total_amount: "9500",
   billed_total_amount: "8000",
+  id_card_status: retained ? 1 : 0,
   Customer: { customer_id: 4, first_name: "Nimal", last_name: "Perera", is_id_retained_currently: retained },
   Payments: [{ payment_amount: "500" }],
   InvoiceLines: [
@@ -50,7 +51,6 @@ export interface Choice {
   pay?: string;
   payAll?: boolean;
   method?: "Card" | "Transfer" | "Cheque";
-  keepId?: boolean;
   noId?: boolean;
   waive?: boolean;
   date?: string;
@@ -60,7 +60,7 @@ export const CHOICES: Choice[] = [
   { name: "everything back, nothing paid" },
   { name: "part back with broken ones", lines: [{ good: 2, broken: 1 }, { good: 0, broken: 0 }] },
   { name: "all broken", lines: [{ good: 0, broken: 4 }, { good: 0, broken: 2 }] },
-  { name: "typed amount by bank, ID stays", pay: "1250.50", method: "Transfer", keepId: true },
+  { name: "typed amount by bank, ID stays", pay: "1250.50", method: "Transfer" },
   { name: "whole balance in cash", payAll: true },
   { name: "money only", lines: [{ good: 0, broken: 0 }, { good: 0, broken: 0 }], pay: "500", method: "Card" },
   { name: "late fee waived", waive: true, payAll: true, method: "Cheque" },

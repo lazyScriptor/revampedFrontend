@@ -43,13 +43,48 @@ describe("ReturnSettlementDialog (handover)", () => {
     expect(screen.getByText(/Angle Grinder/i)).toBeInTheDocument();
   });
 
-  it("submits everything as returned-in-good-condition by default, with the vault release flag", () => {
+  it("submits everything as returned-in-good-condition by default, and never claims an ID was given back", () => {
     renderDialog();
     fireEvent.click(takeBack());
     const d = submitted();
     expect(mockMutate.mock.calls[0][0].id).toBe(88);
-    expect(d.release_id_card).toBe(true);
+    expect(d.release_id_card).toBe(false);
     expect(d.lines_returned[0]).toMatchObject({ line_id: 1, good_qty: 4, defective_qty: 0 });
+  });
+
+  // A new bill marks the ID on the bill only; the customer's own flag stays off.
+  const withId = (paid: string) => ({
+    ...mockInvoice, id_card_status: 1, held_document_type: "nic",
+    Customer: { customer_id: 1, first_name: "Nimal", is_id_retained_currently: false },
+    Payments: [{ payment_amount: paid }],
+  });
+
+  it("shows the ID kept with the bill, and keeps it unless the cashier says it went back", () => {
+    renderDialog(withId("2000") as any);
+    expect(screen.getByTestId("take-back-id")).toHaveTextContent("ID card is still with us");
+    fireEvent.click(takeBack());
+    expect(submitted().release_id_card).toBe(false);
+  });
+
+  it("marks the ID as given back once the cashier turns it on", () => {
+    renderDialog(withId("2000") as any);
+    fireEvent.click(screen.getByRole("switch", { name: "Release ID" }));
+    expect(screen.getByTestId("take-back-id")).toHaveTextContent("ID card given back");
+    fireEvent.click(takeBack());
+    expect(submitted().release_id_card).toBe(true);
+  });
+
+  it("keeps the ID while money is still owed: no switch, and a reason", () => {
+    renderDialog(withId("500") as any);
+    expect(screen.queryByRole("switch", { name: "Release ID" })).toBeNull();
+    expect(screen.getByTestId("take-back-id")).toHaveTextContent("Give it back when everything is paid");
+    fireEvent.click(takeBack());
+    expect(submitted().release_id_card).toBe(false);
+  });
+
+  it("no ID kept: nothing about it is shown", () => {
+    renderDialog({ ...withId("2000"), id_card_status: 0 } as any);
+    expect(screen.queryByTestId("take-back-id")).toBeNull();
   });
 
   it("the damaged quantity can be TYPED (cleared and retyped), not just stepped", async () => {

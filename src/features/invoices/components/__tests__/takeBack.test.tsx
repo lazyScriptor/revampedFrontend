@@ -27,7 +27,6 @@ const choose = (c: Choice) => {
   if (c.pay) type(screen.getByRole("textbox", { name: /Collect now/i }), c.pay);
   if (c.payAll) fireEvent.click(screen.getByRole("button", { name: "All" }));
   if (c.method) fireEvent.click(screen.getByRole("button", { name: c.method === "Transfer" ? "Bank" : c.method }));
-  if (c.keepId) fireEvent.click(screen.getByRole("switch"));
 };
 
 beforeAll(() => {
@@ -41,12 +40,14 @@ beforeEach(() => {
 });
 
 describe("take back window", () => {
-  // The bodies were recorded from the previous window before it was redrawn.
+  // The bodies were recorded from the previous window before it was redrawn. One thing changed on purpose:
+  // the old window always said the ID went back; now only the cashier's own press says so.
   it.each(CHOICES)("sends exactly what it sent before: $name", (c) => {
     open(!c.noId);
     choose(c);
     confirm();
-    expect(JSON.parse(JSON.stringify(mutate.mock.calls[0][0]))).toEqual((bodies as Record<string, unknown>)[c.name]);
+    const before = (bodies as Record<string, any>)[c.name];
+    expect(JSON.parse(JSON.stringify(mutate.mock.calls[0][0]))).toEqual({ ...before, data: { ...before.data, release_id_card: false } });
   });
 
   it("good and broken together never pass what is outside", () => {

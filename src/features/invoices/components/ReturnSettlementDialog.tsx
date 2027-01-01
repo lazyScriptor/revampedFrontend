@@ -54,7 +54,8 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const returnMutation = useProcessReturn();
 
-  const [releaseId, setReleaseId] = useState(true);
+  // Only the cashier says the ID went back: it starts as "we still have it".
+  const [releaseId, setReleaseId] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [payment, setPayment] = useState<number | "">("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("Cash");
@@ -97,7 +98,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
     );
     setPayment("");
     setPaymentMethod("Cash");
-    setReleaseId(true);
+    setReleaseId(false);
     setHandoverDate(todayLocalStr());
     setDateReason(null);
     setDateOpen(false);
@@ -124,6 +125,10 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
   );
   const balanceAfter = Math.max(0, invoiceTotals(invoice).billed + totalLateFees + totalExtraDays + stayingOutCharge - paid);
   const paymentNum = Number(payment) || 0;
+  // The ID kept with this bill. The server hands it back only once everything is paid.
+  const heldDoc = resolveHeldDocument(invoice);
+  const paidAfter = balanceAfter - paymentNum < 0.005;
+  const givingIdBack = heldDoc.held && paidAfter && releaseId;
   const todayStr = todayLocalStr();
   const isBackdated = Boolean(handoverDate && handoverDate < todayStr);
   const isFutureDate = Boolean(handoverDate && handoverDate > todayStr);
@@ -151,7 +156,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
       invoice_id: invoice.invoice_id,
       final_payment_amount: paymentNum,
       payment_method: paymentMethod,
-      release_id_card: releaseId,
+      release_id_card: givingIdBack,
       actual_return_date: handoverDate,
       ...(isBackdated && dateReason ? { date_reason: dateReason } : {}),
       lines_returned: lines.map((l) => ({ ...l, actual_return_date: handoverDate, actual_return_at: handoverMoment(handoverDate).toISOString() })),
@@ -173,7 +178,6 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
   const faceName = formatCustomerDisplayName(invoice.Customer) || String(invoice.invoice_id);
   const rawLines: any[] = invoice.InvoiceLines || invoice.invoice_lines || invoice.lines || [];
   const equipmentOf = (lineId: number) => rawLines.find((l) => l.line_id === lineId)?.Equipment;
-  const idType = resolveHeldDocument(invoice).type;
   const dateShown = handoverDate !== todayStr;
   const sumRow = (icon: IconName, amount: string, words: string, colour: string, testId?: string) => (
     <Box data-testid={testId} role="group" aria-label={words} title={words} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, color: colour, fontWeight: 800, fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
@@ -272,11 +276,18 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
           </Box>
 
           {/* the ID kept at the shop */}
-          {invoice.Customer?.is_id_retained_currently && (
-            <Box sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px 12px", borderRadius: "14px", border: "2px solid", borderColor: releaseId ? "var(--gg-good, #047857)" : "divider" }}>
-              <Icon name={idType ? DOC_ICONS[idType] : "nic"} size={32} />
-              <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 15 }}>{releaseId ? t("orders.releaseId") : t("invoices.ReturnSettlementDialog.keepInVault")}</Typography>
-              <Switch checked={releaseId} onChange={(e) => setReleaseId(e.target.checked)} color="success" slotProps={{ input: { role: "switch", "aria-label": t("orders.releaseId") } }} />
+          {heldDoc.held && (
+            <Box data-testid="take-back-id" sx={{ display: "flex", alignItems: "center", gap: "10px", p: "10px 12px", borderRadius: "14px", border: "2px solid", borderColor: givingIdBack ? "var(--gg-good, #047857)" : "var(--gg-warn, #B45309)" }}>
+              <Icon name={heldDoc.type ? DOC_ICONS[heldDoc.type] : "nic"} size={32} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 800, fontSize: 15 }}>{t(givingIdBack ? "invoices.handover.idGiven" : "invoices.handover.idHere")}</Typography>
+                <Typography sx={{ fontSize: 13, color: "text.secondary" }}>
+                  {t(!paidAfter ? "invoices.handover.idAfterPaid" : givingIdBack ? "invoices.handover.idGivenHint" : "invoices.handover.idHereHint")}
+                </Typography>
+              </Box>
+              {paidAfter && (
+                <Switch checked={releaseId} onChange={(e) => setReleaseId(e.target.checked)} color="success" slotProps={{ input: { role: "switch", "aria-label": t("orders.releaseId") } }} />
+              )}
             </Box>
           )}
         </Box>
