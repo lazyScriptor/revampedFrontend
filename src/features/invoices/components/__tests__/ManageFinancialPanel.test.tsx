@@ -150,4 +150,31 @@ describe("ManageFinancialPanel", () => {
     renderPanel(invoice({ Payments: [{ payment_id: 1, payment_amount: "10000", method: "Cash" }, { payment_id: 2, payment_amount: "5000", method: "Cash", is_voided: true }] }));
     expect(balance()).toHaveAttribute("data-state", "settled");
   });
+
+  describe("a printed bill on a plan with the print lock", () => {
+    const setUser = (over: Record<string, unknown> = {}, lock: boolean | null = true) =>
+      useAuthStore.setState({ user: { permissions: [], roles: ["admin"], plan: { tier: "Basic", features: lock === null ? {} : { "invoices.print_lock": lock } }, ...over } as any });
+    const offers = () => {
+      const cancel = !!screen.queryByRole("button", { name: /^cancel this payment/i });
+      fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+      return { del: !!screen.queryByText("Delete invoice"), cancel, note: !!screen.queryByTestId("print-locked") };
+    };
+    const open = (print_count: number) => renderPanel(invoice({ status: "Active", print_count }));
+
+    it("can't be deleted and its payments can't be cancelled, and it says so", () => {
+      setUser();
+      open(1);
+      expect(offers()).toEqual({ del: false, cancel: false, note: true });
+    });
+    it.each([
+      ["not printed yet", 0, {}, true],
+      ["rule off", 1, {}, false],
+      ["rule unknown", 1, {}, null],
+      ["GearGrid support", 1, { support: true }, true],
+    ])("stays open: %s", (_name, prints, user, lock) => {
+      setUser(user, lock as boolean | null);
+      open(prints as number);
+      expect(offers()).toEqual({ del: true, cancel: true, note: false });
+    });
+  });
 });

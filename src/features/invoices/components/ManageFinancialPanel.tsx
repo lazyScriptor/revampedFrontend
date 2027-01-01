@@ -105,6 +105,8 @@ export function ManageFinancialPanel({
   const { t } = useTranslation();
   const canEdit = useAuthStore((st) => st.hasPermission)("invoice:edit");
   const canPlan = usePlanChecker();
+  // A rule the plan must switch on, so an unknown plan never locks. GearGrid support can still fix a mistake.
+  const locksPrinted = useAuthStore((st) => st.user?.plan?.features?.["invoices.print_lock"] === true && !st.user?.support);
   const paymentMutation = useAddPayment();
   const vaultMutation = useToggleVault();
   const feesMutation = useUpdateFees();
@@ -205,6 +207,7 @@ export function ManageFinancialPanel({
   const idHeld = docInfo.held;
   const customerName = formatCustomerDisplayName(invoice.Customer);
   const printCount = Number(invoice.print_count || invoice.PrintLogs?.length || 0);
+  const printLocked = locksPrinted && printCount > 0;
   const activityEvents = invoiceActivity?.events || invoice.activity_events || [];
   const newActivity = uncheckedCount(activityEvents);
 
@@ -564,7 +567,7 @@ export function ManageFinancialPanel({
         <Payments
           invoice={invoice}
           onCancel={
-            !isCompleted && canEdit && canPlan("invoices.undo_payment")
+            !isCompleted && canEdit && !printLocked && canPlan("invoices.undo_payment")
               ? (row) => {
                   setVoidReason(null);
                   setVoidTarget({ id: row.paymentId as number, amount: row.amount, method: row.method });
@@ -573,6 +576,12 @@ export function ManageFinancialPanel({
           }
           onUndo={!isCompleted && canEdit && canPlan("invoices.undo_payment") ? setUndoTarget : undefined}
         />
+        {printLocked && canEdit && (
+          <Typography data-testid="print-locked" sx={{ fontSize: 13, fontWeight: 700, color: "text.secondary", display: "flex", alignItems: "center", gap: "6px" }}>
+            <Icon name="print" size={18} />
+            {t("invoices.pay.printLocked")}
+          </Typography>
+        )}
 
         {/* print, send, history, more */}
         <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap" }}>
@@ -636,7 +645,7 @@ export function ManageFinancialPanel({
                 {printCount > 0 && <Box component="span" sx={{ ml: 3, color: "text.secondary", fontWeight: 700, ...num }}>{printCount}×</Box>}
               </MenuItem>
             </Can>}
-            {canPlan("invoices.delete") && <Can perform={["invoice:delete", "invoice:delete:any"]}>
+            {!printLocked && canPlan("invoices.delete") && <Can perform={["invoice:delete", "invoice:delete:any"]}>
               <MenuItem onClick={fromMenu(setDeleteOpen)} sx={{ ...MENU_ITEM, color: "error.main" }}>
                 <ListItemIcon>
                   <DeleteOutlinedIcon fontSize="small" color="error" />
