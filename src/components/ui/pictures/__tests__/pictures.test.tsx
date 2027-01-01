@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider } from "@mui/material/styles";
@@ -73,6 +74,36 @@ describe("stepper, header, big button", () => {
     expect(screen.getByRole("button", { name: "Quantity −" })).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByRole("button", { name: "Quantity +" }));
     expect(onChange).toHaveBeenCalledWith(2);
+  });
+
+  it("takes a typed number, and says so when it is too many", () => {
+    const onChange = vi.fn();
+    const Live = () => {
+      const [n, setN] = useState(5);
+      return <Stepper label="Days" value={n} min={1} max={40} unit="days" onChange={(v) => { setN(v); onChange(v); }} />;
+    };
+    wrap(<Live />);
+    const box = screen.getByRole("textbox", { name: "Days" }) as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "30" } });
+    expect(onChange).toHaveBeenLastCalledWith(30);
+    fireEvent.change(box, { target: { value: "300" } });
+    expect(onChange).toHaveBeenLastCalledWith(40);
+    expect(screen.getByRole("alert").textContent).toBe("Most 40");
+    fireEvent.blur(box);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(box.value).toBe("40");
+  });
+
+  it("emptying it, or a typed 0, changes nothing; − can still go to 0", () => {
+    const onChange = vi.fn();
+    wrap(<Stepper label="Quantity" value={1} typedMin={1} max={9} onChange={onChange} />);
+    const box = screen.getByRole("textbox", { name: "Quantity" }) as HTMLInputElement;
+    for (const value of ["", "0", "x"]) fireEvent.change(box, { target: { value } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(box);
+    expect(box.value).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "Quantity −" }));
+    expect(onChange).toHaveBeenCalledWith(0);
   });
 
   it("ticks a done column and shows a count only when there is one", () => {

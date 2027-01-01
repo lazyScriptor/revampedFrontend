@@ -15,6 +15,7 @@ import {
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import RemoveOutlinedIcon from "@mui/icons-material/RemoveOutlined";
 import QrCodeScannerIcon from "@mui/icons-material/QrCodeScanner";
+import { CountBox } from "@/components/ui/CountBox";
 import { useTranslation } from "react-i18next";
 import { useApproval } from "../approval/useApproval";
 import { useRetailCatalog, useRetailPermissions } from "../catalog/useRetailCatalog";
@@ -147,9 +148,7 @@ export function UnlistedItemDialog({ open, onClose, initialName = "", scannedBar
             <IconButton size="small" aria-label={t("retail.pos.decreaseQty")} onClick={() => setQty((q) => Math.max(1, q - 1))}>
               <RemoveOutlinedIcon fontSize="small" />
             </IconButton>
-            <Typography sx={{ px: 1.25, fontWeight: 800, fontVariantNumeric: "tabular-nums", minWidth: 28, textAlign: "center" }}>
-              {qty}
-            </Typography>
+            <CountBox value={qty} min={1} max={9999} onChange={setQty} label={t("common.qty")} sx={{ width: 52 }} />
             <IconButton size="small" aria-label={t("retail.pos.increaseQty")} onClick={() => setQty((q) => q + 1)}>
               <AddOutlinedIcon fontSize="small" />
             </IconButton>

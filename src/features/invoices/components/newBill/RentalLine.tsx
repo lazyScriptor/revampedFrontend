@@ -58,6 +58,7 @@ export function RentalLine({ item, onUpdate, onUpdateMany, onRemove, onTogglePri
           <Stepper
             label={t("common.qty")}
             value={item.borrow_quantity}
+            typedMin={1}
             max={item.is_bulk_item ? item.available_qty : 1}
             onChange={(qty) => (qty < 1 ? onRemove() : onUpdate("borrow_quantity", qty))}
           />
@@ -67,6 +68,7 @@ export function RentalLine({ item, onUpdate, onUpdateMany, onRemove, onTogglePri
               unit={t(totalDays === 1 ? "invoices.newBill.day" : "invoices.newBill.days")}
               value={totalDays}
               min={1}
+              max={999}
               onChange={(days) => onUpdate("expected_return_date", addDaysLocal(item.borrow_date, days))}
             />
           ) : (

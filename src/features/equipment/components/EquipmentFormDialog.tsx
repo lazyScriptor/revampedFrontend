@@ -323,7 +323,7 @@ function MachineForm({ machine, like, onClose, onGo }: FormProps) {
         <MoneyInput label={t("machineForm.price")} value={v.price} onChange={(price) => { setFree(false); change({ price }); }} />
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 14px" }}>
           <Box sx={{ fontSize: 16, fontWeight: 700 }}>{t("machineForm.priceFor")}</Box>
-          <Stepper label={t("machineForm.priceFor")} value={v.days} min={1} max={365} unit={t("machineForm.dayUnit", { count: v.days })} onChange={(n) => change({ days: n })} />
+          <Stepper label={t("machineForm.priceFor")} value={v.days} min={1} max={999} unit={t("machineForm.dayUnit", { count: v.days })} onChange={(n) => change({ days: n })} />
         </Box>
         {v.days > 1 || otherRate ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>

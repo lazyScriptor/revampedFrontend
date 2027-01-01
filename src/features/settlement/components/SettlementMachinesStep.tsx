@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Box, Button, ButtonBase, InputBase, Popover, Switch, TextField, Typography, alpha, useTheme } from "@mui/material";
 import CheckIcon from "@mui/icons-material/Check";
+import { CountBox } from "@/components/ui/CountBox";
 import { useTranslation } from "react-i18next";
 import { ReasonChips } from "@/components/ui/ReasonChips";
 import type { ReasonValue } from "@/features/activity/types";
@@ -191,21 +192,16 @@ function MachineCard({ machine: m, draft, onChange }: { machine: MachineRow; dra
     .map((id) => ({ id, take: perLine.filter((l) => l.invoice_id === id).reduce((s, l) => s + l.take, 0) }))
     .filter((b) => b.take > 0);
 
-  const moveUnit = (lineId: number, delta: 1 | -1) => {
+  /** This bill gives `take`; the others make up the difference, so the total stays. */
+  const takeFrom = (lineId: number, take: number) => {
     const current: Record<number, number> = Object.fromEntries(perLine.map((l) => [l.line_id, l.take]));
-    const line = perLine.find((l) => l.line_id === lineId)!;
-    if (delta === 1) {
-      if (current[lineId] >= line.out) return;
-      const donor = [...perLine].reverse().find((l) => l.line_id !== lineId && current[l.line_id] > 0);
-      if (!donor) return;
-      current[donor.line_id] -= 1;
-      current[lineId] += 1;
-    } else {
-      if (current[lineId] <= 0) return;
-      const taker = perLine.find((l) => l.line_id !== lineId && current[l.line_id] < l.out);
-      if (!taker) return;
-      current[taker.line_id] += 1;
-      current[lineId] -= 1;
+    let more = take - current[lineId];
+    for (const other of more > 0 ? [...perLine].reverse() : perLine) {
+      if (other.line_id === lineId || more === 0) continue;
+      const moved = more > 0 ? Math.min(more, current[other.line_id]) : -Math.min(-more, other.out - current[other.line_id]);
+      current[other.line_id] -= moved;
+      current[lineId] += moved;
+      more -= moved;
     }
     onChange({ qty: back, damaged, placement: current });
   };
@@ -346,7 +342,7 @@ function MachineCard({ machine: m, draft, onChange }: { machine: MachineRow; dra
                   {t("settlement.machines.outOnBill", { count: l.out })}
                 </Box>
               </Typography>
-              <MiniStepper value={l.take} min={0} max={l.out} onChange={(v) => moveUnit(l.line_id, v > l.take ? 1 : -1)} label={billNo(l.invoice_id)} />
+              <MiniStepper value={l.take} min={0} max={l.out} onChange={(v) => takeFrom(l.line_id, v)} label={billNo(l.invoice_id)} />
             </Box>
           ))}
           {draft?.placement && (
@@ -381,9 +377,7 @@ export function MiniStepper({ value, min, max, onChange, label }: { value: numbe
       <StepBtn label={t("settlement.machines.lessAria", { what: label })} disabled={value <= min} onClick={() => onChange(value - 1)}>
         −
       </StepBtn>
-      <Box component="output" sx={{ display: "grid", placeItems: "center", fontWeight: 700, fontSize: 17, ...NUM }}>
-        {value}
-      </Box>
+      <CountBox value={value} min={min} max={max} onChange={onChange} label={label} />
       <StepBtn label={t("settlement.machines.moreAria", { what: label })} disabled={value >= max} onClick={() => onChange(value + 1)}>
         +
       </StepBtn>

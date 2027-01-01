@@ -129,7 +129,8 @@
         "deactivate": "Deactivate",
         "done": "Done",
         "skip": "Skip",
-        "errorOccurred": "Something went wrong. Please try again."
+        "errorOccurred": "Something went wrong. Please try again.",
+        "mostIs": "Most {{most}}"
     },
     "nav": {
         "break": "Break",
