@@ -1,3 +1,4 @@
+import { configure } from "@testing-library/react";
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 import i18n from '@/i18n';
@@ -20,3 +21,6 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 });
+
+// The default one second is too short on a busy computer: windows that open slowly failed tests at random.
+configure({ asyncUtilTimeout: 5000 });
