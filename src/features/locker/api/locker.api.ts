@@ -30,7 +30,7 @@ export interface LockerCount {
 
 export interface Movement {
   id: string;
-  type: "advance" | "payment" | "refund" | "expense";
+  type: "advance" | "payment" | "refund" | "expense" | "cash_out" | "cash_in";
   at: string;
   amount: number;
   method: string;
@@ -42,6 +42,39 @@ export interface Movement {
   category?: string;
   description?: string;
   by?: string;
+  /** Set when a big button was used. */
+  move_id?: number;
+  tile_id?: number;
+  note?: string | null;
+  cancelled?: boolean;
+  can_cancel?: boolean;
+}
+
+export type Direction = "OUT" | "IN";
+export type TileKind = "person" | "place" | "expense" | "other";
+
+export interface LockerTile {
+  tile_id: number;
+  system_key: string | null;
+  kind: TileKind;
+  name: string | null;
+  icon: string | null;
+  photo: string | null;
+  sort_order: number;
+  is_hidden: boolean;
+  /** People only, and only sent to those who manage the locker. Negative = the shop owes them. */
+  balance?: number;
+}
+
+export interface TileMove {
+  move_id: number;
+  tile_id: number;
+  direction: Direction;
+  amount: number | string;
+  note: string | null;
+  createdAt: string;
+  cancelled_at: string | null;
+  RecordedBy?: PersonRef | null;
 }
 
 export interface HeldAdvance {
@@ -90,7 +123,12 @@ export const recordOpening = async (p: { amount: number; reason?: string }) =>
   data<{ count: LockerCount; owner_whatsapp: string | null }>(await api.post("/locker/opening", p));
 export const recordClosing = async (p: { counted: number; sent_home?: number; reason?: string }) =>
   data<{ count: LockerCount }>(await api.post("/locker/closing", p));
-export const recordExpense = async (p: { amount: number; category: string; description?: string }) => data(await api.post("/locker/expenses", p));
+export const fetchTiles = async () => data<LockerTile[]>(await api.get("/locker/tiles"));
+export const saveTile = async ({ tile_id, ...p }: { tile_id?: number; kind?: TileKind; name?: string; photo?: string | null; is_hidden?: boolean }) =>
+  data<LockerTile>(tile_id ? await api.patch(`/locker/tiles/${tile_id}`, p) : await api.post("/locker/tiles", p));
+export const fetchTileMoves = async (tileId: number) => data<TileMove[]>(await api.get(`/locker/tiles/${tileId}/moves`));
+export const recordMove = async (p: { tile_id: number; direction: Direction; amount: number; note?: string }) => data<TileMove>(await api.post("/locker/moves", p));
+export const cancelMove = async (moveId: number) => data<TileMove>(await api.post(`/locker/moves/${moveId}/cancel`));
 export const changePaymentMethod = async (p: { payment_id: number; method: string }) =>
   data(await api.patch(`/locker/payments/${p.payment_id}/method`, { method: p.method }));
 export const fetchStartPreview = async () => data<StartPreview>(await api.get("/locker/start"));
