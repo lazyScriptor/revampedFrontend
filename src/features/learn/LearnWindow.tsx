@@ -1,5 +1,5 @@
 // The guide itself: a road with every step first, then one lesson a page.
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Box, ButtonBase, Dialog, IconButton, LinearProgress, useMediaQuery, useTheme } from "@mui/material";
 import { useLocation } from "@tanstack/react-router";
 
@@ -144,8 +144,6 @@ export default function LearnWindow() {
   const index = pages.indexOf(page);
   const lesson = guide?.lessons.find((l) => l.id === page) ?? null;
 
-  const firstNumbered = lesson?.blocks.findIndex((b) => b.kind === "picture" && b.steps?.some((s) => s.mark)) ?? -1;
-
   const body = useRef<HTMLDivElement>(null);
   // In braces: newer browsers return a promise from scrollTo, and an effect must return nothing.
   useEffect(() => {
@@ -236,6 +234,7 @@ export default function LearnWindow() {
           ) : !lesson ? (
             <Box sx={{ display: "grid", gap: { xs: "14px", md: "18px" }, maxWidth: 1040, mx: "auto" }}>
               <HelperSays pose="happy">{say(guide.say, lang)}</HelperSays>
+              {guide.story && <Draw draw={guide.story} lang={lang} />}
               <RoadMap key={guide.id} stations={guide.stations} lang={lang} now={nowIndex < 0 ? null : nowIndex} onOpen={open} tall={phone} />
             </Box>
           ) : (
@@ -245,16 +244,7 @@ export default function LearnWindow() {
                 {say(lesson.title, lang)}
               </Box>
               <HelperSays pose={lesson.pose}>{say(lesson.say, lang)}</HelperSays>
-              {lesson.blocks.map((b, i) => (
-                <Fragment key={i}>
-                  {i === firstNumbered && (
-                    <Box sx={{ mb: "-10px", display: "flex", alignItems: "center", gap: "8px", color: "text.secondary", fontSize: 15, fontWeight: 700 }}>
-                      <Icon name="find" size={19} />{say(UI.tap, lang)}
-                    </Box>
-                  )}
-                  <BlockView block={b} lang={lang} lesson={lesson} index={index} />
-                </Fragment>
-              ))}
+              {lesson.blocks.map((b, i) => <BlockView key={i} block={b} lang={lang} lesson={lesson} index={index} />)}
             </Box>
           )}
         </Box>

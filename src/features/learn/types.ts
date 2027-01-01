@@ -15,7 +15,7 @@ export interface Step {
   feature?: FeatureKeys;
 }
 
-export type Drawing = "days" | "sum" | "lights" | "grey" | "story" | "boxes";
+export type Drawing = "days" | "sum" | "lights" | "grey" | "story" | "boxes" | "manyBills";
 
 export type Block =
   | { kind: "picture"; shot: string; steps?: Step[]; feature?: FeatureKeys }
@@ -55,6 +55,8 @@ export interface Guide {
   title: Txt;
   /** The first page: every step as a road. */
   say: Txt;
+  /** A little story before the road: why this is needed. */
+  story?: Drawing;
   stations: Station[];
   lessons: Lesson[];
   feature?: FeatureKeys;

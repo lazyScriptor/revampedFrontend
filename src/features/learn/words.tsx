@@ -17,7 +17,6 @@ export const UI = {
   close: ["වහන්න", "Close"],
   lessons: ["පාඩම්", "Lessons"],
   language: ["භාෂාව", "Language"],
-  tap: ["අංකයක් ඔබන්න. පින්තූරේ ඒ තැන දිලිසෙනවා.", "Press a number. That part of the picture lights up."],
   tryIt: ["ඔයාට පුළුවන්ද?", "Can you answer?"],
   right: ["හරි! නියමයි!", "Right! Well done!"],
   wrong: ["ආයෙත් බලමු.", "Try again."],

@@ -260,6 +260,7 @@ export const settleGuide: Guide = {
     "එක කෙනෙකුට බිල් ගොඩක් තියෙනවද? ඔක්කොම එක පාර බේරමු. පියවර 5යි!",
     "Does one person have many bills? Let's settle them all at once. Just 5 steps!",
   ],
+  story: "manyBills",
   stations: [
     { icon: "who", colour: "#B45309", lesson: "customer", title: ["පාරිභෝගිකයා", "Customer"], text: ["කෙනා හොයන්න", "Find the person"] },
     { icon: "list", colour: "#7C3AED", lesson: "bills", title: ["බිල්පත්", "Bills"], text: ["බේරන බිල් බලන්න", "See the bills"] },

@@ -209,4 +209,15 @@ describe("the window", () => {
     for (const id of ["cash", "daily"]) expect(screen.queryByTestId(`pick-${id}`)).toBeNull();
     expect(screen.getByTestId("pick-start")).toBeInTheDocument();
   });
+
+  it("tells why settling is needed before its road, and only there", () => {
+    here = { pathname: "/invoices", search: { mode: "settle" } };
+    const { unmount } = render(<LearnWindow />);
+    expect(screen.getByTestId("why-story")).toHaveTextContent("සුනිල්ගේ කතාව");
+    expect(screen.getByTestId("why-story")).toHaveTextContent("15,000");
+    unmount();
+    here = { pathname: "/invoices", search: { mode: "manage" } };
+    render(<LearnWindow />);
+    expect(screen.queryByTestId("why-story")).toBeNull();
+  });
 });
