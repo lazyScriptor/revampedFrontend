@@ -5,7 +5,7 @@
       "src/features/customers/risk"
     ],
     "pictures": "nb",
-    "seen": "bcb69723663cdc53"
+    "seen": "8959dfa3922a378b"
   },
   "bills": {
     "code": [
@@ -35,11 +35,12 @@
   "calls": {
     "code": [
       "src/features/customers/risk/CallTodayPage.tsx",
+      "src/features/customers/risk/PayInParts.tsx",
       "src/features/collections/components/CallCardPopover.tsx",
       "src/features/collections/components/RowCallControls.tsx"
     ],
-    "pictures": "ca",
-    "seen": "d828b749ef1d29c3"
+    "pictures": "ca pp",
+    "seen": "093d732e58bfea0c"
   },
   "messages": {
     "code": [
@@ -124,6 +125,6 @@
       "src/features/activity/pages"
     ],
     "pictures": "ru",
-    "seen": "661bcb33c2106d90"
+    "seen": "5cee9a34f958d87e"
   }
 }

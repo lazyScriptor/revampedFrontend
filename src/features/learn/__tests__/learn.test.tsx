@@ -167,26 +167,19 @@ describe("the window", () => {
     expect(useLearn.getState().lang).toBe("en");
   });
 
-  it("walks every page of every guide to the end", () => {
-    for (const g of GUIDES) {
-      const at = { pathname: g.screens[0].path, search: g.screens[0].search ?? {} };
-      const count = g.lessons.length;
-      // Another guide may come first on this screen; pick this one from the list.
-      useLearn.setState({ at: {} });
-      here = at;
-      useLearn.setState({ open: true });
-      const { unmount } = render(<LearnWindow />);
-      if (!screen.queryByTestId(`guide-${g.id}`)) fireEvent.click(screen.getByTestId("guide-all"));
-      fireEvent.click(screen.getByTestId(screen.queryByTestId(`guide-${g.id}`) ? `guide-${g.id}` : `pick-${g.id}`));
-      expect(screen.getByTestId("why-story")).toBeInTheDocument();
-      for (let i = 0; i < count; i++) {
-        fireEvent.click(screen.getByTestId("learn-next"));
-        expect(screen.getByRole("heading", { level: 3 })).toBeInTheDocument();
-      }
+  it.each(GUIDES.map((g) => [g.id, g] as const))("walks every page of %s to the end", (_id, g) => {
+    here = { pathname: g.screens[0].path, search: g.screens[0].search ?? {} };
+    render(<LearnWindow />);
+    // Another guide may come first on this screen; then pick this one from the list.
+    if (!screen.queryByTestId(`guide-${g.id}`)) fireEvent.click(screen.getByTestId("guide-all"));
+    fireEvent.click(screen.getByTestId(screen.queryByTestId(`guide-${g.id}`) ? `guide-${g.id}` : `pick-${g.id}`));
+    expect(screen.getByTestId("why-story")).toBeInTheDocument();
+    for (let i = 0; i < g.lessons.length; i++) {
       fireEvent.click(screen.getByTestId("learn-next"));
-      expect(useLearn.getState().open).toBe(false);
-      unmount();
+      expect(screen.getByRole("heading", { level: 3 })).toBeInTheDocument();
     }
+    fireEvent.click(screen.getByTestId("learn-next"));
+    expect(useLearn.getState().open).toBe(false);
   }, 30000);
 
   it("leaves out what the shop's plan doesn't have", () => {
@@ -260,5 +253,17 @@ describe("the window", () => {
     render(<LearnWindow />);
     expect(screen.getByTestId("why-story")).toHaveTextContent("සුනිල්ගේ කතාව");
     expect(screen.getByTestId("why-story")).toHaveTextContent("15,000");
+  });
+
+  it("shows paying in parts only to people who may agree it", () => {
+    here = { pathname: "/call-today", search: {} };
+    plan({}, ["customer:view"]);
+    const { unmount } = render(<LearnWindow />);
+    expect(screen.queryByTestId("stop-parts")).toBeNull();
+    unmount();
+    plan({}, ["customer:view", "calls:view"]);
+    render(<LearnWindow />);
+    fireEvent.click(screen.getByTestId("stop-parts"));
+    expect(screen.getByTestId("lesson-story")).toHaveTextContent("20,000");
   });
 });

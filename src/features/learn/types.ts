@@ -19,6 +19,8 @@ export type Drawing = "days" | "sum" | "lights" | "grey" | "story" | "boxes";
 export type Block =
   | { kind: "picture"; shot: string; steps?: Step[]; feature?: FeatureKeys }
   | { kind: "draw"; draw: Drawing; feature?: FeatureKeys }
+  /** A little story inside a lesson; any number of pictures, in any mood. */
+  | { kind: "story"; story: Story; feature?: FeatureKeys }
   | { kind: "tip"; tone: "good" | "stop"; text: Txt; feature?: FeatureKeys }
   | { kind: "pair"; yes: Txt[]; no: Txt[]; feature?: FeatureKeys }
   | { kind: "help"; items: { ask: Txt; answer: Txt; feature?: FeatureKeys }[]; feature?: FeatureKeys }

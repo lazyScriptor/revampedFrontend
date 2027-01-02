@@ -43,10 +43,10 @@ function Piece({ art, mood, lang }: { art: Art; mood: Mood; lang: Lang }) {
   );
 }
 
-export function StoryStrip({ story, lang }: { story: Story; lang: Lang }) {
+export function StoryStrip({ story, lang, inLesson = false }: { story: Story; lang: Lang; inLesson?: boolean }) {
   return (
-    <Box data-testid="why-story">
-      <Box component="h3" sx={{ m: "0 0 10px", fontSize: { xs: 19, sm: 22 }, fontWeight: 900, lineHeight: 1.4 }}>{say(story.title, lang)}</Box>
+    <Box data-testid={inLesson ? "lesson-story" : "why-story"}>
+      <Box component={inLesson ? "h4" : "h3"} sx={{ m: "0 0 10px", fontSize: { xs: 19, sm: 22 }, fontWeight: 900, lineHeight: 1.4 }}>{say(story.title, lang)}</Box>
       <Box component="ol" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(4, 1fr)" }, gap: { xs: "8px", sm: "12px" } }}>
         {story.frames.map((f, i) => (
           <Box component="li" key={i} sx={{ borderRadius: "18px", overflow: "hidden", border: "2px solid", borderColor: "divider", display: "flex", flexDirection: "column", minWidth: 0 }}>

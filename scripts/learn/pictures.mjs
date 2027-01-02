@@ -5,10 +5,35 @@ const good = ["සුනිල් සිල්වා", "Sunil Silva"];
 const search = { css: "main input[type=text], main input:not([type])" };
 /** Types in the list's search box and waits until the list has followed. */
 const look = (words) => async ({ type, wait }) => { await type(search, words); await wait(1400); };
+/** Types a day into a date box the way the page notices. */
+const setDay = (css, day) => (page) => page.$eval(css, (e, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); }, day);
 const row = (text) => ({ text, part: true, up: ".MuiDataGrid-row" });
 const inRow = (css, n = 0) => ({ css: `.MuiDataGrid-row [data-field=actions] ${css}`, nth: n });
 
+/** The colour card of a customer picked for a new bill. */
+const card = (words) => ({
+  at: "/invoices?mode=dispatch", size: [1360, 900],
+  before: async ({ type, page, wait, lang }) => {
+    await type({ css: "main input" }, words);
+    await wait(1200);
+    await page.evaluate((w) => { const all = [...document.querySelectorAll("main button, [role=option], main [role=button]")].filter((e) => e.getClientRects().length && e.innerText.includes(w)); all[0]?.click(); }, words[lang === "si" ? 0 : 1]);
+    await wait(1800);
+  },
+  area: { css: "[data-testid=risk-card]" },
+  marks: [],
+});
+
+/** One group of Call today, with the line about the plan marked. */
+const plan = (group, state) => ({
+  at: "/call-today", size: [640, 2600],
+  area: { css: `[data-testid=call-group-${group}]` }, pad: 4,
+  marks: [{ css: `[data-testid=call-group-${group}] [data-testid=plan-line][data-state=${state}]` }],
+});
+
 export const PICTURES = {
+  // ── New bill ── the card that says if this person may get a bill
+  "risk-yellow": card(["ලලිත්", "Lalith"]),
+  "risk-red": card(["රුවන්", "Ruwan"]),
   // ── Customers ──
   "cu-list": {
     at: "/customers", size: [1560, 620], width: 800,
@@ -47,11 +72,43 @@ export const PICTURES = {
       await press({ text: ["දිනයක ගෙවනවා", "Will pay on a date"], in: "dialog" });
       await type({ css: ".MuiPopover-paper input[type=number], .MuiPopover-paper input[inputmode]" }, "10000");
       const day = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
-      await page.$eval(".MuiPopover-paper input[type=date]", (e, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); }, day);
+      await setDay(".MuiPopover-paper input[type=date]", day)(page);
     },
     area: { css: ".MuiPopover-paper" },
     marks: [{ all: ["answered", "unreachable"].map((k) => ({ key: `collections.callCard.${k}`, in: "dialog" })) }, { text: ["දිනයක ගෙවනවා", "Will pay on a date"], in: "dialog" }, { all: [{ css: ".MuiPopover-paper input[type=number], .MuiPopover-paper input[inputmode]", up: ".MuiFormControl-root" }, { css: ".MuiPopover-paper input[type=date]", up: ".MuiFormControl-root" }] }, { key: "common.save", in: "dialog" }],
   },
+  // Paying in parts. The shop needs a customer who owes 20,000 with every machine back. `pp-kept`, `pp-today`
+  // and `pp-missed` also need their plan of 5,000 a week to be kept, due today, or two days late.
+  "pp-button": {
+    at: "/call-today", size: [640, 1800],
+    before: async ({ show }) => show({ text: good }),
+    area: { text: good, up: "[data-testid=call-row]" },
+    marks: [{ css: `[data-testid=pay-in-parts]`, nth: 1 }],
+  },
+  "pp-agree": {
+    at: "/call-today", size: [1240, 1100],
+    before: async ({ page, press, type, wait, get }) => {
+      await get({ text: good });
+      await page.evaluate((names) => [...document.querySelectorAll("[data-testid=call-row]")].find((r) => names.some((n) => r.innerText.includes(n))).querySelector("[data-testid=pay-in-parts]").click(), good);
+      await wait(700);
+      await type({ css: "[role=dialog] input" }, "5000");
+      await press({ key: "plan.every.week", in: "dialog" });
+      // The story in the lesson is about Fridays.
+      const friday = new Date(Date.now() + 5.5 * 3600e3); do friday.setUTCDate(friday.getUTCDate() + 1); while (friday.getUTCDay() !== 5);
+      await setDay("[data-testid=plan-first]", friday.toISOString().slice(0, 10))(page);
+    },
+    area: { css: "[role=dialog]" },
+    marks: [
+      { css: "[role=dialog] input" },
+      { all: ["week", "month"].map((k) => ({ css: `[data-testid=every-${k}]` })) },
+      { css: "[data-testid=plan-first]", up: ".MuiFormControl-root" },
+      { css: "[data-testid=plan-words]" },
+      { css: "[data-testid=plan-save]" },
+    ],
+  },
+  "pp-kept": plan("paying", "ok"),
+  "pp-today": plan("today", "today"),
+  "pp-missed": plan("missed", "missed"),
   // ── Messages ──
   "ms-today": {
     at: "/messages?tab=today", size: [1180, 760],

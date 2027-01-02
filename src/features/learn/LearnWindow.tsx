@@ -65,6 +65,8 @@ function BlockView({ block, lang, lesson, index }: { block: Block; lang: Lang; l
       return <PictureLesson shot={block.shot} steps={block.steps} lang={lang} alt={say(lesson.title, lang)} />;
     case "draw":
       return <Draw draw={block.draw} lang={lang} />;
+    case "story":
+      return <StoryStrip story={block.story} lang={lang} inLesson />;
     case "tip": {
       const stop = block.tone === "stop";
       return (

@@ -23,6 +23,7 @@ export const callsGuide: Guide = {
     { icon: "list", colour: "#B45309", lesson: "who", title: ["ලැයිස්තුව බලන්න", "See the list"], text: ["වැඩිම පරක්කු අය උඩින්", "The latest ones on top"] },
     { icon: "tel", colour: "#7C3AED", lesson: "talk", title: ["කතා කරන්න", "Call"], text: ["හොඳින් කතා කරන්න", "Speak nicely"] },
     { icon: "letters", colour: "#BE185D", lesson: "write", title: ["ලියන්න", "Write it down"], text: ["කිව්ව දේ එවෙලේම", "What they said, at once"] },
+    { icon: "repeat", colour: "#047857", lesson: "parts", title: ["කොටස් වශයෙන්", "In parts"], text: ["ටිකෙන් ටික", "A little at a time"], can: "calls:view" },
   ],
   lessons: [
     {
@@ -88,6 +89,73 @@ export const callsGuide: Guide = {
         },
         { kind: "tip", tone: "good", text: ["කිව්ව දවසට දුන්නේ නැත්නම්, එයාගේ නම යටින් රතු පාටින් ඒක පේනවා.", "If they don't pay on that day, it shows in red under their name."] },
         { kind: "quiz", ask: ["එයා ෆෝන් එක ගත්තේ නෑ. මොකද කරන්නේ?", "They didn't answer. What do you do?"], right: ["ඒකත් සටහන් කරනවා", "Write that down too"], wrong: ["මොකුත් කරන්නේ නෑ", "Do nothing"], why: ["කීප පාරක් ගත්තේ නැත්නම් අයිතිකාරයාට ඒක පේනවා.", "If they don't answer many times, the owner can see it."] },
+      ],
+    },
+    {
+      id: "parts",
+      icon: "repeat",
+      can: "calls:view",
+      title: ["කොටස් වශයෙන් ගෙවනවා", "Paying in parts"],
+      pose: "happy",
+      say: ["20,000ක් එකපාර දෙන්න අමාරුයි. 5,000 ගානේ දෙන්න පුළුවන්! දවසක් හදාගමු.", "It is hard to pay 20,000 at once. 5,000 at a time is easy! Let's agree a day."],
+      blocks: [
+        {
+          kind: "story",
+          story: {
+            title: ["සුනිල්ගේ සිකුරාදාවල්", "Sunil's Fridays"],
+            frames: [
+              { mood: "start", art: [{ face: ["සුනිල්", "Sunil"] }, { money: 20000 }], text: ["සුනිල් රු. 20,000ක් දෙන්න ඕන. “සිකුරාදා ගානේ 5,000ක් දෙන්නම්!” ඒක සිස්ටම් එකට දැම්මා.", "Sunil owes Rs. 20,000. “I'll give 5,000 every Friday!” The cashier put that in the system."] },
+              { mood: "good", art: [{ icon: "cal" }, { money: 5000 }], text: ["සිකුරාදා ආවා, 5,000ක් දුන්නා. සුනිල් රතු වෙන්නේ නෑ. කෝල් කරන්නත් ඕන නෑ.", "Friday came and Sunil paid 5,000. Sunil doesn't turn red, and nobody has to call."] },
+              { mood: "bad", art: [{ icon: "tel" }, { icon: "broke" }], text: ["එක සිකුරාදාවක් සල්ලි ආවේ නෑ. පහුවදා උදේම රතු පාටයි, ලැයිස්තුවේ උඩින්ම! කෝල් එකක් දුන්නා.", "One Friday no money came. The next morning Sunil was red and first in the list! The cashier called."] },
+              { mood: "good", art: [{ icon: "repeat" }, { icon: "ok" }], text: ["එදාම 5,000 දුන්නා. ආයෙත් හරි! අන්තිම ගාණත් දුන්නම ඒක තනියම ඉවර වුණා.", "Sunil paid the 5,000 that day. All right again! After the last payment it ended by itself."] },
+            ],
+          },
+        },
+        {
+          kind: "picture",
+          shot: "pp-button",
+          steps: [
+            { mark: 1, text: ["එයාගේ නම ළඟ [[plan.title]] ඔබන්න.", "Beside their name, press [[plan.title]]."] },
+          ],
+        },
+        {
+          kind: "picture",
+          shot: "pp-agree",
+          steps: [
+            { mark: 1, text: ["සැරේකට කීයක් දෙනවද? ගාණ ගහන්න, නැත්නම් නෝට්ටු ඔබන්න.", "How much each time? Type it, or press the notes."] },
+            { mark: 2, text: ["කීදාට සැරයක්ද කියලා තෝරන්න.", "Choose how often."] },
+            { mark: 3, text: ["මුලින්ම ගෙවන දවස දාන්න. ඊට පස්සේ දවස් තනියම හැදෙනවා.", "Put the first payment day. The days after that follow by themselves."] },
+            { mark: 4, text: ["මේක කස්ටමර්ට කියවලා දෙන්න.", "Read this out to the customer."] },
+            { mark: 5, text: ["දෙන්නම කැමති නම් [[plan.agree]] ඔබන්න.", "If you both agree, press [[plan.agree]]."] },
+          ],
+        },
+        { kind: "tip", tone: "good", text: ["ඇත්තටම දෙන්න පුළුවන් ගාණක් ගන්න. 10,000ක් පොරොන්දු වෙලා නොදෙනවට වඩා 3,000ක් දෙන එක හොඳයි.", "Agree on what they can really pay. 3,000 that comes is better than a promise of 10,000 that doesn't."] },
+        { kind: "tip", tone: "good", feature: "customers.risk", text: ["අලුත් බිලක් දාද්දී කහ හරි රතු හරි කාඩ් එකක් ආවොත්, ඒකෙත් මේ බොත්තම තියෙනවා.", "When you make a new bill and a yellow or red card shows, this button is on it too."] },
+      ],
+    },
+    {
+      id: "partdays",
+      icon: "cal",
+      can: "calls:view",
+      title: ["ගෙවන දවස බලමු", "Watch the payment day"],
+      pose: "point",
+      say: ["හරි ලකුණු දාන්න ඕන නෑ. සල්ලි ගත්තම සිස්ටම් එක තනියම ගණන් කරනවා.", "You don't tick anything. When you take the money, the system counts it by itself."],
+      blocks: [
+        { kind: "picture", shot: "pp-kept", steps: [{ mark: 1, text: ["[[callToday.stepPaying]]: කොළ පාට, පහළින්ම. කතා කරගත්ත විදිහට ගෙවනවා. කෝල් කරන්න එපා.", "[[callToday.stepPaying]]: green, at the bottom. They pay as agreed. Don't call."] }] },
+        { kind: "picture", shot: "pp-today", steps: [{ mark: 1, text: ["[[callToday.stepToday]]: අද ගෙවන්න ඕන ගාණ මෙතන. හොඳින් මතක් කරන්න.", "[[callToday.stepToday]]: what they pay today is here. Remind them kindly."] }] },
+        { kind: "picture", shot: "pp-missed", steps: [{ mark: 1, text: ["[[callToday.stepMissed]]: රතු පාට, උඩින්ම. දැන් දෙන්න ඕන ගාණ මෙතන. මුලින්ම එයාට කෝල් කරන්න.", "[[callToday.stepMissed]]: red, at the top. What they must pay now is here. Call them first."] }] },
+        { kind: "tip", tone: "good", text: ["සල්ලි ගන්නේ හැමදාම වගේ බිලෙන් හරි [[invoices.newBill.settle]] එකෙන් හරි. පරක්කු ගාණ දුන්න ගමන් ආයෙත් හරි.", "Take the money as always, on the bill or in [[invoices.newBill.settle]]. As soon as they pay what was missed, it is right again."] },
+        { kind: "tip", tone: "stop", feature: "customers.risk", text: ["කොටස් වශයෙන් ගෙවන කෙනා තාම කහ පාටයි. අලුත් බිලක් දෙන්න කලින් පරණ සල්ලි ඉල්ලන්න.", "Someone paying in parts is still yellow. Ask for the old money before you give a new bill."] },
+        {
+          kind: "help",
+          items: [
+            { ask: ["එයාට ගාණ වැඩිද?", "Is it too much for them?"], answer: ["[[plan.change]] ඔබලා අලුත් ගාණක් කතා කරගන්න.", "Press [[plan.change]] and agree a new amount."] },
+            { ask: ["නවත්තන්න ඕනද?", "Want to end it?"], answer: ["එතනම [[plan.stop]] ඔබන්න.", "Press [[plan.stop]] in the same window."] },
+            { ask: ["මැෂින් එක තාම පිටද?", "Is a machine still out?"], answer: ["ගේන්න ඕන දවස පහු වෙලා නම්, කොටස් වශයෙන් ගෙව්වත් එයා ලැයිස්තුවේ ඉන්නවා. මැෂින් එක ගැන කෝල් කරන්න.", "If its return day has passed, they stay in the list even when they pay in parts. Call about the machine."] },
+            { ask: ["අලුත් බිලක් ගත්තොත්?", "What if they get a new bill?"], answer: ["මේකට අයිති එදා තිබුණ බිල් විතරයි. අලුත් බිල වෙනම බලන්න.", "This covers only the bills from the day you agreed. Look at the new bill on its own."] },
+          ],
+        },
+        { kind: "quiz", ask: ["සුනිල් 5,000ක් දෙන්න ඕන දවස පැන්නුවා. අද 1,000ක් දුන්නා. දැන් හරිද?", "Sunil missed a 5,000 day. Today Sunil gives 1,000. Is it right now?"], right: ["නෑ, තව 4,000ක් ඕන", "No, 4,000 more is needed"], wrong: ["ඔව්, මොනවා හරි දුන්නනේ", "Yes, they gave something"], why: ["තව කීයක් ඕනද කියලා රතු කොටුවෙම ලියලා තියෙනවා.", "The red line itself says how much is still needed."] },
       ],
     },
   ],

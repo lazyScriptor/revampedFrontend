@@ -26,7 +26,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new" });
 const page = await browser.newPage();
-page.setDefaultTimeout(15000);
+page.setDefaultTimeout(45000);
 await page.setViewport({ width: 1180, height: 800, deviceScaleFactor: 2 });
 await page.goto(`${LEARN_URL}/login`, { waitUntil: "networkidle2" });
 await page.evaluate((l) => {
@@ -42,7 +42,7 @@ await page.waitForFunction(() => !location.pathname.startsWith("/login"));
 await wait(1200);
 
 const get = async (t) => {
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 40; i++) {
     const h = await page.evaluateHandle(inPage, target(t));
     if (h.asElement()) return h.asElement();
     await wait(300);
@@ -66,6 +66,8 @@ for (const [name, p] of todo) {
     await page.setViewport({ width, height, deviceScaleFactor: 2 });
     await page.goto(LEARN_URL + p.at, { waitUntil: "domcontentloaded" });
     await wait(2200);
+    // On a narrow screen the side menu may open over the page.
+    if (width < 900 && (await page.$(".MuiDrawer-root .MuiBackdrop-root"))) { await page.keyboard.press("Escape"); await wait(700); }
     await p.before?.(tools);
     // Small helpers of the app that are not part of the lesson.
     await page.addStyleTag({ content: ".tsqd-parent-container{display:none!important} *{caret-color:transparent!important}" });
