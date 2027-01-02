@@ -66,8 +66,11 @@ describe("super admin", () => {
     rerender(<SupportBar />);
     expect(screen.getByTestId("support-bar")).toBeTruthy();
   });
-  it("the shops' login page does not mention the console", () => {
-    expect(readFileSync("src/routes/login.tsx", "utf8")).not.toMatch(/super-admin/i);
+  it("the shops' login page only links to the console, and fills in nobody's password", () => {
+    const page = readFileSync("src/routes/login.tsx", "utf8");
+    expect(page.match(/super-admin[^"]*/gi)).toEqual(["super-admin/login"]);
+    expect(page).toMatch(/password: ""/);
+    expect(page).not.toMatch(/setValue|@1234/);
   });
   it("every option has a name and a line of help in both languages", () => {
     for (const words of [en, si] as any[]) {

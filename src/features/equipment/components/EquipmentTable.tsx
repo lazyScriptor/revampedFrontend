@@ -29,6 +29,17 @@ import { resolveAssetUrl } from "@/lib/assetUrl";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { formatDisplayDate } from "@/lib/dates";
 import { useTranslation } from "react-i18next";
+import { Gee } from "@/features/gee/Gee";
+
+function NoMachines() {
+  const { t } = useTranslation();
+  return (
+    <Box sx={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "20px" }}>
+      <Gee pose="missing" size={76} play={6} />
+      <Typography sx={{ fontWeight: 700 }}>{t("equipment.cards.empty")}</Typography>
+    </Box>
+  );
+}
 
 interface EquipmentTableProps {
   data: any[];
@@ -441,7 +452,7 @@ export function EquipmentTable({
           paginationModel={paginationModel}
           onPaginationModelChange={onPaginationModelChange}
           pageSizeOptions={safePageSizeOptions}
-          slots={{ toolbar: GridToolbar }}
+          slots={{ toolbar: GridToolbar, noRowsOverlay: NoMachines }}
           slotProps={{ toolbar: { showQuickFilter: true } }}
           checkboxSelection
           rowSelectionModel={gridRowSelectionModel}

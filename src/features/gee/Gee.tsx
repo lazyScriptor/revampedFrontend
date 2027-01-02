@@ -12,8 +12,8 @@ export type Pose = keyof typeof VIEWS;
 // He is a still picture (public/gee, made by scripts/gee-stills.mjs, 3 kB). `play` moves him for that
 // many seconds; then he stands still, so a screen left open costs the shop's computer nothing.
 
-const BODY = { x: -160, y: -165, w: 320, h: 350 };
-const place = ([x, y, w, h]: number[]): CSSProperties => ({
+export const BODY = { x: -160, y: -165, w: 320, h: 350 };
+export const place = ([x, y, w, h]: number[]): CSSProperties => ({
   position: "absolute",
   left: `${((x - BODY.x) / BODY.w) * 100}%`,
   top: `${((y - BODY.y) / BODY.h) * 100}%`,
@@ -21,9 +21,9 @@ const place = ([x, y, w, h]: number[]): CSSProperties => ({
   height: `${(h / BODY.h) * 100}%`,
   maxWidth: "none",
 });
-const STAGE = place([-215, -205, 430, 430]);
+export const STAGE = place([-215, -205, 430, 430]);
 
-const loadGee = () => import("./mascot.js");
+export const loadGee = () => import("./mascot.js");
 
 /** Fetch him while nothing else is going on, so he is ready for the first bill. */
 export function warmGee() {

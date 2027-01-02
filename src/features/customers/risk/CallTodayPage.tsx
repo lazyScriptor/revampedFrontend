@@ -75,7 +75,6 @@ export default function CallTodayPage() {
         <Box sx={{ display: "flex", alignItems: "center", gap: "12px", minHeight: 40 }}>
           <Icon name="tel" size={30} />
           <Typography component="h1" sx={{ fontSize: 24, fontWeight: 800, flex: 1 }}>{t("nav.callToday")}</Typography>
-          {rows.length > 0 && <Gee pose="late" size={46} style={{ marginRight: 8 }} />}
           {rows.length > 0 && <Typography sx={{ fontWeight: 700, color: "text.secondary", ...NUM }}>{t("callToday.total", { count: rows.length })}</Typography>}
         </Box>
         {isLoading && <SkeletonListRows rows={5} />}
@@ -91,11 +90,12 @@ export default function CallTodayPage() {
             <Typography sx={{ fontSize: 19, fontWeight: 800, mt: 1 }}>{t("callToday.none")}</Typography>
           </Box>
         )}
-        {groups.map((g) => (
+        {groups.map((g, i) => (
           <Box key={g.key} component="section" data-testid={`call-group-${g.key}`} sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: "16px", overflow: "hidden" }}>
-            <Box sx={{ p: "12px 16px", ...g.tone, ...NUM }}>
+            <Box sx={{ p: "12px 16px", position: "relative", ...g.tone, ...NUM }}>
+              {i === 0 && g.key !== "paying" && <Gee pose="late" size={62} play={8} style={{ position: "absolute", right: 30, top: 3 }} />}
               <Typography component="h2" sx={{ fontSize: 18, fontWeight: 800 }}>{t(`callToday.step${g.text}`, { days: g.days })} · {g.rows.length}</Typography>
-              <Typography sx={{ fontSize: 15, fontWeight: 600 }}>{t(`callToday.step${g.text}Do`)}</Typography>
+              <Typography sx={{ fontSize: 15, fontWeight: 600, pr: i === 0 ? "96px" : 0 }}>{t(`callToday.step${g.text}Do`)}</Typography>
             </Box>
             <Box sx={{ px: "16px", "& > :first-of-type": { borderTop: 0 } }}>
               {g.rows.map((r) => <Person key={r.customer_id} row={r} onBill={setBill} />)}

@@ -8,6 +8,8 @@ export class Gee {
   blinkUntil: number
   /** At rest, keep the piece home instead of sending it out. */
   stay?: boolean
+  /** Eyes shut for as long as this is true. */
+  shut?: boolean
   pointer: { x: number; y: number } | null
   set(mode: GeeMode): this
   poke(angle?: number): void

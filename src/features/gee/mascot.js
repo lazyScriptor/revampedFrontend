@@ -202,7 +202,7 @@ export class Gee {
 
     const { t } = this
     if (t > this.nextBlink) { if (this.face === 'open') this.blink(); this.nextBlink = t + (Math.random() < 0.18 ? 0.28 : 2.6 + Math.random() * 3.2) }
-    this.lid.to = t < this.blinkUntil ? 0 : this.wide ?? 1; this.wide = undefined
+    this.lid.to = this.shut || t < this.blinkUntil ? 0 : this.wide ?? 1; this.wide = undefined
     for (let i = 0, h = dt / 3; i < 3; i++) for (const s of this.springs) s.step(h)
     for (const w of this.waves) w.t += dt
     this.waves = this.waves.filter((w) => w.t < 2.2)

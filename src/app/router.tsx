@@ -583,13 +583,12 @@ const routeTree = rootRoute.addChildren([
 
 // --- 4. Global 404 Component ---
 const NotFoundComponent = () => { const { t } = useTranslation(); return (
-  <div className="flex flex-col items-center justify-center min-h-screen bg-slate-900 text-slate-300">
-    <Gee pose="missing" size={150} play={12} style={{ marginBottom: 16 }} />
-    <h1 className="text-6xl font-bold text-white mb-4">404</h1>
-    <p className="text-xl mb-8">{t("app.router.oopsWeCouldnTFind")}</p>
+  <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: 24, textAlign: "center", background: "#dcece5", color: "#17383a" }}>
+    <Gee pose="missing" size={170} play={12} />
+    <h1 style={{ margin: 0, fontSize: 34, fontWeight: 800, letterSpacing: "-0.03em" }}>{t("app.router.oopsWeCouldnTFind")}</h1>
     <button
       onClick={() => window.history.back()}
-      className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors"
+      style={{ marginTop: 12, minHeight: 56, padding: "0 32px", border: 0, borderRadius: 99, background: "#f5a623", color: "#17383a", boxShadow: "0 5px 0 #c98212", fontSize: 18, fontWeight: 800, cursor: "pointer" }}
     >
       {t("app.router.goBack")}
     </button>

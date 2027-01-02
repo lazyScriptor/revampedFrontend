@@ -1,0 +1,77 @@
+/* Only the login screen uses this: the letters of geargrid.live and the tool wall. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/bricolage-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+
+.door { --ink: #17383a; --soft: #3f5b58; --wall: #dcece5; --floor: #c3dcd1; --amber: #f5a623; color: var(--ink); font-family: "Bricolage Grotesque", "Noto Sans Sinhala", system-ui, sans-serif; }
+.door[data-time="morning"] { --wall: #fdeccb; --floor: #f3d9a4; }
+.door[data-time="evening"] { --wall: #dfdcf3; --floor: #c8c3e6; }
+
+.door { position: relative; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; background: var(--wall) radial-gradient(circle, rgba(23, 56, 58, 0.13) 2.2px, transparent 2.7px) center top / 30px 30px; }
+.door-floor { position: absolute; inset: auto 0 0; height: 15dvh; background: var(--floor); }
+.door > :not(.door-floor) { position: relative; }
+
+.door-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px clamp(20px, 4vw, 56px); }
+.door-name { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -0.03em; }
+.door-lang { display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: #fff; }
+.door-lang button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 99px; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.door-lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+.door-room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-items: center; gap: clamp(24px, 5vw, 88px); width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px); }
+.door-foot { display: flex; justify-content: flex-end; min-height: 44px; padding: 4px clamp(20px, 4vw, 56px) 8px; }
+.door-foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+.door-foot a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.door-left { align-self: stretch; display: flex; flex-direction: column; min-width: 0; }
+.door-hello { margin: 0; font-weight: 800; font-size: clamp(44px, min(6.4vw, 12dvh), 92px); line-height: 0.98; letter-spacing: -0.045em; }
+.door-do { margin: 12px 0 0; font-weight: 700; font-size: clamp(22px, min(2.5vw, 4.6dvh), 34px); letter-spacing: -0.025em; color: #7d4a00; }
+.door[data-time="evening"] .door-do { color: #4b3f8f; }
+.door-scene { flex: 1; position: relative; display: flex; align-items: flex-end; min-height: 200px; margin-top: 12px; }
+.door-gee { flex: none; width: min(40dvh, 48%); }
+.door-tools { flex: 1; align-self: flex-end; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4dvh 14%; padding: 0 2% 17dvh 9%; }
+.door-tools > * { width: min(100%, 13dvh); }
+.door-tools > :nth-child(3n + 2) { margin-top: 2.5dvh; }
+
+.door-card { position: relative; background: #fff; border-radius: 32px; padding: 40px 36px 36px; box-shadow: 0 24px 48px -24px rgba(23, 56, 58, 0.35); }
+.door-card::before { content: ""; position: absolute; top: 16px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ink); }
+.door-card h1 { margin: 0 0 20px; font-size: 34px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
+.door-card label { display: block; margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+.door-box { position: relative; margin-bottom: 16px; }
+.door-box input { width: 100%; height: 58px; padding: 0 18px; border: 2px solid transparent; border-radius: 16px; background: #eef5f2; color: var(--ink); font: inherit; font-size: 18px; font-weight: 600; outline: 0; }
+.door-box input::placeholder { color: #5f7773; font-weight: 500; }
+.door-box input:focus { border-color: var(--ink); background: #fff; }
+.door-box input[aria-invalid="true"] { border-color: #c2412d; }
+.door-box input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 99px #eef5f2 inset; }
+.door-box input[data-eye] { padding-right: 62px; }
+.door-eye { position: absolute; right: 5px; bottom: 5px; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 12px; background: none; color: var(--soft); cursor: pointer; }
+.door-wrong { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: #a8321f; }
+.door-alert { margin: 0 0 16px; padding: 14px 16px; border-radius: 16px; background: #ffe3dc; color: #7c2414; font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.door-go { width: 100%; min-height: 62px; margin-top: 6px; border: 0; border-radius: 99px; background: var(--amber); color: var(--ink); box-shadow: 0 5px 0 #c98212; font: inherit; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+.door-go:hover { background: #ffb53a; }
+.door-go:active { transform: translateY(4px); box-shadow: 0 1px 0 #c98212; }
+.door-go:disabled { cursor: default; background: #ffd58f; }
+.door-forgot { display: block; min-height: 44px; margin: 14px auto -12px; padding: 0 12px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.door :is(button, input, a):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.door-box input:focus-visible { outline: 0; }
+
+/* Phones: he stands on the card. */
+@media (max-width: 899px) {
+  .door-room { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; max-width: 520px; padding-top: 4px; }
+  .door-left { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .door-left > :first-child { padding-bottom: 22px; }
+  .door-hello { font-size: clamp(36px, 11.5vw, 56px); }
+  .door-do { font-size: 20px; margin-top: 8px; }
+  .door-scene { flex: none; min-height: 0; margin: 0 4px -13px 0; z-index: 1; }
+  .door-gee { width: clamp(104px, 32vw, 150px); }
+  .door-tools { display: none; }
+  .door-card { border-radius: 26px; padding: 26px 20px 24px; }
+  .door-card::before { display: none; }
+  .door-card h1 { font-size: 28px; margin-bottom: 14px; }
+  .door-foot { justify-content: center; padding-top: 16px; }
+  .door-floor { height: 22dvh; }
+  .door-name { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .door-go { transition: none; } }
