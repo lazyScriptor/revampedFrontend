@@ -1,13 +1,25 @@
-import type { Guide } from "./types";
+import type { Guide } from "../types";
 
 export const newBillGuide: Guide = {
   id: "new",
+  tab: "invoices.newBill.newBill",
+  group: "bills",
+  screens: [{ path: "/invoices" }],
   icon: "plus",
   title: ["අලුත් බිලක් දාන හැටි", "How to make a new bill"],
   say: [
     "ආයුබෝවන්! අපි එකට බිලක් දාමු. පාර දිගේ අංක 1 ඉඳන් යමු. පොඩ්ඩක්වත් අමාරු නෑ!",
     "Hello! Let's make a bill together. Follow the road from number 1. It is easy!",
   ],
+  story: {
+    title: ["ඇයි මේක ඕන? කමල්ගේ කතාව", "Why do we need this? Kamal's story"],
+    frames: [
+      { mood: "start", art: [{ face: ["කමල්", "Kamal"] }, { machine: "Concrete Mixer" }], text: ["කමල් මික්සර් එකක් ගත්තා. කැෂියර් ඒක පොතේ කොළයක විතරක් ලිව්වා.", "Kamal took a mixer. The cashier only wrote it on a page in a book."] },
+      { mood: "think", art: [{ icon: "cal" }, { icon: "find" }], text: ["සති දෙකක් ගියා. මික්සර් එක ආවේ නෑ. ඒ කොළය හොයාගන්නත් නෑ!", "Two weeks went by. The mixer did not come back, and the page could not be found!"] },
+      { mood: "bad", art: [{ icon: "phone" }, { icon: "x" }], text: ["ගත්තේ කවුද? දුරකථන අංකය මොකක්ද? කවුරුත් දන්නේ නෑ. මැෂින් එක නැති වුණා.", "Who took it? What is the phone number? Nobody knows. The machine is gone."] },
+      { mood: "good", art: [{ face: ["කමල්", "Kamal"] }, { icon: "ok" }], text: ["බිලක් දැම්මා නම්? නම, දුරකථනය, දවස, සල්ලි ඔක්කොම තියෙනවා. තත්පර කීපෙන් හොයාගන්න පුළුවන්!", "And with a bill? The name, phone, day and money are all there. You find it in seconds!"] },
+    ],
+  },
   stations: [
     { icon: "who", colour: "#B45309", lesson: "find", title: ["කාටද?", "Who?"], text: ["බඩු ගන්න කෙනා හොයන්න", "Find the customer"] },
     { icon: "what", colour: "#7C3AED", lesson: "pick", title: ["මොනවද?", "What?"], text: ["මැෂින් එකේ පින්තූරය ඔබන්න", "Press the machine's picture"] },

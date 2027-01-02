@@ -13,17 +13,14 @@ import { Draw } from "./Drawings";
 import { HelperPicture, HelperSays } from "./Helper";
 import { PictureLesson } from "./Picture";
 import { RoadMap } from "./RoadMap";
-import { GROUPS, GUIDES, stopOfBill } from "./guides";
+import { GROUPS, GUIDES, guideFor, stopOfBill } from "./guides";
 import { say, UI, Words } from "./words";
-import { guideFor, START_STOPS, useLearn } from "./useLearn";
-import type { Block, Guide, GuideId, Lang, Lesson, Txt } from "./types";
+import { useLearn } from "./useLearn";
+import { StoryStrip } from "./StoryStrip";
+import type { Block, Guide, Lang, Lesson } from "./types";
 
 const ROAD = "road";
-const GUIDE_TABS: Record<GuideId, string | Txt> = { new: "invoices.newBill.newBill", bills: "invoices.newBill.bills", settle: "invoices.newBill.settle", start: ["පටන් ගමු", "Start"], cash: "nav.cashLocker", daily: ["දවසේ චෙක් එක", "Daily check"] };
-const tabWord = (id: GuideId, lang: Lang) => {
-  const word = GUIDE_TABS[id];
-  return typeof word === "string" ? i18n.getFixedT(lang)(word) : say(word, lang);
-};
+const tabWord = (tab: Guide["tab"], lang: Lang) => (typeof tab === "string" ? i18n.getFixedT(lang)(tab) : say(tab, lang));
 const num = { fontVariantNumeric: "tabular-nums" } as const;
 const ring = { "&.Mui-focusVisible": { outline: "3px solid", outlineColor: "text.primary", outlineOffset: "2px" } } as const;
 
@@ -128,16 +125,16 @@ export default function LearnWindow() {
   const allowed = usePlanChecker();
   const { setOpen, setLang, visit, seen, at } = useLearn();
   const lang: Lang = useLearn((s) => s.lang) ?? "si";
-  const { path, mode } = useLocation({ select: (l) => ({ path: l.pathname, mode: (l.search as { mode?: string }).mode }) });
+  const { path, search } = useLocation({ select: (l) => ({ path: l.pathname, search: l.search as Record<string, unknown> }) });
   const guides = useGuides();
-  const screen = guideFor(path, mode);
-  const [chosen, setChosen] = useState<GuideId | "all" | null>(null);
+  const screen = guideFor(guides, path, search);
+  const [chosen, setChosen] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   // Going to another screen brings that screen's guide.
-  useEffect(() => setChosen(null), [screen]);
-  const guide = guides.find((g) => g.id === (chosen ?? screen)) ?? null;
+  useEffect(() => setChosen(null), [screen?.id]);
+  const guide = guides.find((g) => g.id === (chosen ?? screen?.id)) ?? null;
 
-  const tabs = guides.filter((g) => guide && GROUPS.find((ids) => ids.includes(guide.id))?.includes(g.id));
+  const tabs = guides.filter((g) => g.group === guide?.group);
 
   const pages = useMemo(() => (guide ? [ROAD, ...guide.lessons.map((l) => l.id)] : []), [guide]);
   const page = guide && at[guide.id] && pages.includes(at[guide.id]!) ? at[guide.id]! : ROAD;
@@ -152,7 +149,8 @@ export default function LearnWindow() {
 
   const customer = usePosCartStore((s) => s.selectedCustomer);
   const lines = usePosCartStore((s) => s.lines);
-  const stop = screen === "new" && guide?.id === "new" ? stopOfBill({ selectedCustomer: customer, lines: lines as any }, allowed("invoices.return_day")) : screen === "start" && guide?.id === "start" ? START_STOPS[path.replace(/\/$/, "")] : null;
+  // The half-made bill knows how far it is; other screens are one fixed stop.
+  const stop = guide && guide.id === screen?.id ? (guide.id === "new" ? stopOfBill({ selectedCustomer: customer, lines: lines as any }, allowed("invoices.return_day")) : screen.stop) : null;
   const nowIndex = guide && stop ? guide.stations.findIndex((s) => s.lesson === stop) : -1;
 
   const close = () => setOpen(false);
@@ -195,14 +193,14 @@ export default function LearnWindow() {
         </Box>
         <Box id="learn-title" component="h2" sx={{ m: 0, flex: 1, minWidth: 0, fontSize: { xs: 18, md: 21 }, fontWeight: 900, lineHeight: 1.35 }}>{say(guide ? guide.title : UI.guides, lang)}</Box>
         {guide && <Box role="group" aria-label={say(UI.lessons, lang)} sx={{ order: { xs: 3, md: 0 }, width: { xs: "100%", md: "auto" }, display: "flex", gap: "4px", p: "4px", borderRadius: "14px", bgcolor: "surface.muted" }}>
-          <ButtonBase focusRipple aria-label={say(UI.guides, lang)} data-testid="guide-all" onClick={() => { setChosen("all"); setListOpen(false); }} sx={{ minHeight: 40, px: "12px", gap: "6px", borderRadius: "10px", fontSize: 15, fontWeight: 800, color: "text.primary", ...ring }}>
+          <ButtonBase focusRipple aria-label={say(UI.guides, lang)} data-testid="guide-all" onClick={() => { setChosen("all"); setListOpen(false); }} sx={{ flexShrink: 0, minHeight: 40, px: { xs: "8px", sm: "12px" }, gap: "6px", borderRadius: "10px", fontSize: 15, fontWeight: 800, color: "text.primary", ...ring }}>
             <Icon name="list" size={20} />{!phone && say(UI.all, lang)}
           </ButtonBase>
           {tabs.map((g) => {
             const on = g.id === guide.id;
             return (
-              <ButtonBase key={g.id} focusRipple aria-pressed={on} data-testid={`guide-${g.id}`} onClick={() => { setChosen(g.id); setListOpen(false); }} sx={{ flex: { xs: 1, md: "none" }, minHeight: 40, px: "12px", borderRadius: "10px", fontSize: { xs: 14, md: 15 }, fontWeight: 800, lineHeight: 1.25, color: on ? "background.paper" : "text.primary", bgcolor: on ? "text.primary" : "transparent", ...ring }}>
-                {tabWord(g.id, lang)}
+              <ButtonBase key={g.id} focusRipple aria-pressed={on} data-testid={`guide-${g.id}`} onClick={() => { setChosen(g.id); setListOpen(false); }} sx={{ flex: { xs: 1, md: "none" }, minWidth: 0, minHeight: 40, px: { xs: "5px", sm: "12px" }, borderRadius: "10px", fontSize: { xs: tabs.length > 3 ? 12.5 : 14, md: 15 }, fontWeight: 800, lineHeight: 1.25, color: on ? "background.paper" : "text.primary", bgcolor: on ? "text.primary" : "transparent", ...ring }}>
+                {tabWord(g.tab, lang)}
               </ButtonBase>
             );
           })}
@@ -223,10 +221,21 @@ export default function LearnWindow() {
         {!narrow && guide && <Box sx={{ width: 262, flexShrink: 0, overflowY: "auto", p: "12px", borderRight: "1px solid", borderColor: "divider" }}>{list}</Box>}
         <Box ref={body} tabIndex={-1} data-testid="learn-page" sx={{ flex: 1, minWidth: 0, overflowY: "auto", p: { xs: "14px 12px 22px", md: "22px 28px 30px" }, outline: "none" }}>
           {!guide ? (
-            <Box sx={{ display: "grid", gap: "18px", maxWidth: 760, mx: "auto" }}>
+            <Box sx={{ display: "grid", gap: "18px", maxWidth: 860, mx: "auto" }}>
               <HelperSays pose="happy">{say(chosen === "all" || screen ? UI.pick : UI.noGuide, lang)}</HelperSays>
-              {guides.map((g) => (
-                <BigAction key={g.id} data-testid={`pick-${g.id}`} icons={[<Icon key="i" name={g.icon} size={28} />]} label={say(g.title, lang)} tone="soft" onClick={() => setChosen(g.id)} />
+              {GROUPS.map((group) => ({ ...group, guides: guides.filter((g) => g.group === group.id) })).filter((group) => group.guides.length > 0).map((group) => (
+                <Box key={group.id} component="section" aria-label={say(group.title, lang)}>
+                  <Box component="h3" sx={{ m: "0 0 8px", fontSize: 17, fontWeight: 900, color: "text.secondary" }}>{say(group.title, lang)}</Box>
+                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: "10px" }}>
+                    {group.guides.map((g) => (
+                      <ButtonBase key={g.id} focusRipple data-testid={`pick-${g.id}`} onClick={() => setChosen(g.id)} sx={{ justifyContent: "flex-start", textAlign: "left", gap: "12px", minHeight: 64, p: "10px 14px", borderRadius: "16px", border: "1px solid", borderColor: "divider", bgcolor: "surface.muted", fontSize: 17, fontWeight: 800, lineHeight: 1.35, color: "text.primary", "&:hover": { bgcolor: "action.hover" }, ...ring }}>
+                        <Box sx={{ width: 42, height: 42, flexShrink: 0, borderRadius: "12px", bgcolor: "primary.main", color: "primary.contrastText", display: "grid", placeItems: "center" }}><Icon name={g.icon} size={24} /></Box>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>{say(g.title, lang)}</Box>
+                        {g.lessons.length > 0 && g.lessons.every((l) => seen.includes(`${g.id}/${l.id}`)) && <Box role="img" aria-label={say(UI.read, lang)} sx={{ color: TONE.good, lineHeight: 0 }}><Icon name="ok" size={22} /></Box>}
+                      </ButtonBase>
+                    ))}
+                  </Box>
+                </Box>
               ))}
             </Box>
           ) : listOpen ? (
@@ -234,7 +243,7 @@ export default function LearnWindow() {
           ) : !lesson ? (
             <Box sx={{ display: "grid", gap: { xs: "14px", md: "18px" }, maxWidth: 1040, mx: "auto" }}>
               <HelperSays pose="happy">{say(guide.say, lang)}</HelperSays>
-              {guide.story && <Draw draw={guide.story} lang={lang} />}
+              <StoryStrip story={guide.story} lang={lang} />
               <RoadMap key={guide.id} stations={guide.stations} lang={lang} now={nowIndex < 0 ? null : nowIndex} onOpen={open} tall={phone} />
             </Box>
           ) : (

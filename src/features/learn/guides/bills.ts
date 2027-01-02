@@ -1,13 +1,25 @@
-import type { Guide } from "./types";
+import type { Guide } from "../types";
 
 export const billsGuide: Guide = {
   id: "bills",
+  tab: "invoices.newBill.bills",
+  group: "bills",
+  screens: [{ path: "/invoices", search: { mode: "manage" } }],
   icon: "list",
   title: ["බිල්පත් බලන හැටි", "How to use Bills"],
   say: [
     "බඩු ආපහු ගෙනාවද? සල්ලි දෙන්න ආවද? එහෙනම් මේ පාරේ යමු!",
     "Did they bring the machines back? Did they come to pay? Then take this road!",
   ],
+  story: {
+    title: ["ඇයි මේක ඕන? අජිත්ගේ කතාව", "Why do we need this? Ajith's story"],
+    frames: [
+      { mood: "start", art: [{ face: ["අජිත්", "Ajith"] }, { machine: "Breaker" }], text: ["අජිත් බ්‍රේකර් එක ආපහු ගෙනල්ලා දීලා ගියා. කැෂියර් “හරි” කිව්වා. බිලේ මොකුත් එබුවේ නෑ.", "Ajith brought the breaker back and left. The cashier said “OK” but pressed nothing on the bill."] },
+      { mood: "think", art: [{ machine: "Breaker", count: 0 }, { icon: "who" }], text: ["හවස තව කෙනෙක් බ්‍රේකර් එකක් ඉල්ලුවා. සිස්ටම් එක කියනවා: “කඩේ නෑ!”", "In the evening someone else asked for a breaker. The system said: “None in the shop!”"] },
+      { mood: "bad", art: [{ icon: "clock" }, { money: 2500 }], text: ["අජිත්ගේ බිලටත් දවසින් දවස ගාන එකතු වුණා. එයාට හොඳටම තරහ ගියා.", "Ajith's bill also grew day after day. Ajith got very angry."] },
+      { mood: "good", art: [{ machine: "Breaker", count: 1 }, { icon: "ok" }], text: ["ආපු ගමන් ආපසු ගන්න එබුවා නම්? මැෂින් එක ආයෙත් දෙන්න පුළුවන්. ගානත් නවතිනවා!", "And if you press Take back as it arrives? The machine can go out again, and the charge stops!"] },
+    ],
+  },
   stations: [
     { icon: "find", colour: "#B45309", lesson: "find", title: ["බිල හොයන්න", "Find the bill"], text: ["නම හරි බිල් අංකය හරි ගහන්න", "Type the name or bill number"] },
     { icon: "list", colour: "#7C3AED", lesson: "boxes", title: ["කොටු තුන බලන්න", "See three boxes"], text: ["සල්ලි, මැෂින්, හැඳුනුම්පත", "Money, machines, ID card"] },
@@ -246,117 +258,6 @@ export const billsGuide: Guide = {
             { ask: ["මට බොත්තමක් පේන්නේ නෑ", "I can't see a button"], answer: ["ඔයාට ඒකට අවසර නැතුව ඇති. අයිතිකාරයාගෙන් අහන්න.", "You may not be allowed to use it. Ask the owner."] },
           ],
         },
-      ],
-    },
-  ],
-};
-
-export const settleGuide: Guide = {
-  id: "settle",
-  icon: "hand",
-  feature: "invoices.settle",
-  title: ["ගණන් බේරන හැටි", "How to settle"],
-  say: [
-    "එක කෙනෙකුට බිල් ගොඩක් තියෙනවද? ඔක්කොම එක පාර බේරමු. පියවර 5යි!",
-    "Does one person have many bills? Let's settle them all at once. Just 5 steps!",
-  ],
-  story: "manyBills",
-  stations: [
-    { icon: "who", colour: "#B45309", lesson: "customer", title: ["පාරිභෝගිකයා", "Customer"], text: ["කෙනා හොයන්න", "Find the person"] },
-    { icon: "list", colour: "#7C3AED", lesson: "bills", title: ["බිල්පත්", "Bills"], text: ["බේරන බිල් බලන්න", "See the bills"] },
-    { icon: "what", colour: "#C2410C", lesson: "machines", title: ["ආපසු යන්ත්‍ර", "Machines back"], text: ["ආපු මැෂින් දාන්න", "Mark what came back"] },
-    { icon: "cash", colour: "#047857", lesson: "money", title: ["ගෙවීම", "Payment"], text: ["ගත්ත සල්ලි ගහන්න", "Type the money"] },
-    { icon: "ok", colour: "#334155", lesson: "save", title: ["බලලා සුරකින්න", "Check and save"], text: ["හරිද බලලා ඉවර කරන්න", "Look, then finish"] },
-  ],
-  lessons: [
-    {
-      id: "customer",
-      icon: "who",
-      title: ["1. කෙනා හොයමු", "1. Find the person"],
-      pose: "point",
-      say: ["උඩ අංක 1 ඉඳන් 5 ට තියෙනවා. කොහෙද ඉන්නේ කියලා ඒකෙන් පේනවා.", "The numbers 1 to 5 at the top show where you are."],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "st-find",
-          steps: [
-            { mark: 2, text: ["නම හරි දුරකථන අංකය හරි ගහන්න.", "Type the name or the phone number."] },
-            { mark: 3, text: ["එයාව ඔබන්න.", "Press the person."] },
-          ],
-        },
-        { kind: "picture", shot: "st-customer", steps: [{ mark: 1, text: ["මෙතන මුළු හිඟයයි, එළියේ තියෙන මැෂින් ගණනයි, පරණම බිලයි පේනවා.", "Here you see all they owe, how many machines are out, and the oldest bill."] }] },
-      ],
-    },
-    {
-      id: "bills",
-      icon: "list",
-      title: ["2. බිල් බලමු", "2. See the bills"],
-      pose: "think",
-      say: ["එක බිලක් එක කොළයක් වගේ පේනවා.", "Each bill looks like a piece of paper."],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "st-bills",
-          steps: [
-            { mark: 1, text: ["එක බිලක්වත් තේරුවේ නැත්නම් නොගෙවූ බිල් ඔක්කොම ගන්නවා. ටිකක් විතරක් ඕන නම් ඒ බිල් ඔබන්න.", "If you choose none, all unpaid bills are used. To do only some, press those bills."] },
-            { mark: 2, text: ["[[settlement.bills.toMachines]] ඔබන්න.", "Press [[settlement.bills.toMachines]]."] },
-          ],
-        },
-      ],
-    },
-    {
-      id: "machines",
-      icon: "what",
-      title: ["3. ආපු මැෂින්", "3. Machines that came back"],
-      pose: "stop",
-      say: ["මැෂින් ඇස් දෙකෙන්ම දැකලා විතරක් ඔබන්න!", "Press only after you have seen the machines with your own eyes!"],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "st-machines",
-          steps: [
-            { mark: 1, text: ["ඔක්කොම ගෙනාවා නම් [[settlement.machines.allBack]] ඔබන්න.", "If everything came, press [[settlement.machines.allBack]]."] },
-            { mark: 2, text: ["ටිකක් විතරක් නම් + ඔබලා ආපු ගණන දාන්න.", "If only some came, press + to put the number."] },
-            { mark: 3, text: ["[[settlement.machines.toPayment]] ඔබන්න. මොකුත් ගෙනාවේ නැත්නම් එහෙම්මම යන්න.", "Press [[settlement.machines.toPayment]]. If nothing came back, just go on."] },
-          ],
-        },
-      ],
-    },
-    {
-      id: "money",
-      icon: "cash",
-      title: ["4. සල්ලි", "4. Money"],
-      pose: "happy",
-      say: ["ගත්ත ගාන එක පාරක් ගහන්න. බිල්වලට බෙදන්නේ ඇප් එකයි!", "Type the money once. The app shares it between the bills!"],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "st-pay",
-          steps: [
-            { mark: 1, text: ["අද ගත්ත මුළු ගාන ගහන්න.", "Type all the money you took today."] },
-            { mark: 2, text: ["ඔක්කොම ගෙව්වා නම් මේක ඔබන්න. ගාන තනියම වැටෙනවා.", "If they paid it all, press this. It fills the amount for you."] },
-            { mark: 3, text: ["සල්ලි ද, කාඩ් ද, බැංකුව ද, චෙක් ද?", "Cash, card, bank or cheque?"] },
-            { mark: 4, text: ["[[settlement.payment.check]] ඔබන්න.", "Press [[settlement.payment.check]]."] },
-          ],
-        },
-      ],
-    },
-    {
-      id: "save",
-      icon: "ok",
-      title: ["5. බලලා සුරකිමු", "5. Check and save"],
-      pose: "stop",
-      say: ["මේක අන්තිම එක. තාම මොකුත් සේව් වෙලා නෑ. හොඳට බලන්න.", "This is the last step. Nothing is saved yet. Look carefully."],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "st-save",
-          steps: [
-            { mark: 1, text: ["කලින් හිඟයයි දැන් හිඟයයි. ගත්ත සල්ලියි. ආපු මැෂිනුයි.", "What they owed before and now, the money taken, and the machines back."] },
-            { mark: 2, text: ["හරි නම් [[settlement.review.save]] ඔබන්න. ඔක්කොම බිල් එක පාර හැදෙනවා.", "If it is right, press [[settlement.review.save]]. All the bills are fixed at once."] },
-          ],
-        },
-        { kind: "quiz", ask: ["ගාන වැරදියි කියලා දැක්කා. තාම සුරැකුවේ නෑ. මොකද කරන්නේ?", "You see the amount is wrong. You didn't save yet. What do you do?"], right: ["උඩ අංක 4 ඔබලා හදනවා", "Press number 4 at the top and fix it"], wrong: ["සුරකලා පස්සේ හදනවා", "Save and fix it later"], why: ["සුරකින්න කලින් හදන එක හරිම ලේසියි.", "It is much easier to fix before you save."] },
       ],
     },
   ],

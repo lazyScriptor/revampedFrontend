@@ -5,7 +5,6 @@ export type Lang = "si" | "en";
 /** Sinhala first, then English. `[[some.key]]` is swapped for the app's own button word in that language. */
 export type Txt = readonly [si: string, en: string];
 export type Pose = "happy" | "point" | "think" | "stop";
-export type GuideId = "new" | "bills" | "settle" | "start" | "cash" | "daily";
 
 export interface Step {
   text: Txt;
@@ -15,7 +14,7 @@ export interface Step {
   feature?: FeatureKeys;
 }
 
-export type Drawing = "days" | "sum" | "lights" | "grey" | "story" | "boxes" | "manyBills";
+export type Drawing = "days" | "sum" | "lights" | "grey" | "story" | "boxes";
 
 export type Block =
   | { kind: "picture"; shot: string; steps?: Step[]; feature?: FeatureKeys }
@@ -49,14 +48,49 @@ export interface Station {
   can?: string;
 }
 
+/** What a story picture is made of. */
+export type Art =
+  | { face: Txt }
+  | { icon: IconName }
+  /** Bills with their amounts; `lost` is the one that was missed. */
+  | { papers: number[]; lost?: number }
+  | { money: number }
+  /** A machine by its English name, which picks the picture. */
+  | { machine: string; count?: number };
+
+/** "start" and "think" lead up to what goes wrong ("bad"); "good" is the same day done right. */
+export type Mood = "start" | "think" | "bad" | "good";
+
+export interface Story {
+  title: Txt;
+  frames: { mood: Mood; art: Art[]; text: Txt }[];
+}
+
+/** A screen of the app this guide opens on. */
+export interface Screen {
+  path: string;
+  /** Only when the address also has these. */
+  search?: Record<string, string>;
+  /** The stop on the road that is about this screen. */
+  stop?: string;
+}
+
+export type GroupId = "bills" | "people" | "machines" | "money" | "setup";
+
+/** One guide is one file in `guides/`. Everything the window needs to know about it is in here. */
 export interface Guide {
-  id: GuideId;
+  id: string;
+  /** Its short name at the top: a word of the app, or its own. */
+  tab: string | Txt;
+  /** Guides of one group sit side by side. */
+  group: GroupId;
+  screens: Screen[];
+  /** Why this is needed, before the road that shows how. */
+  story: Story;
   icon: IconName;
   title: Txt;
   /** The first page: every step as a road. */
   say: Txt;
-  /** A little story before the road: why this is needed. */
-  story?: Drawing;
   stations: Station[];
   lessons: Lesson[];
   feature?: FeatureKeys;

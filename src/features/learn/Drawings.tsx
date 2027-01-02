@@ -173,41 +173,7 @@ function Story({ lang }: { lang: Lang }) {
   );
 }
 
-/** Why settling is needed: one person, three bills, and one that gets missed. */
-function ManyBills({ lang }: { lang: Lang }) {
-  const bills = [5000, 6000, 4000];
-  const missed = bills[2];
-  const total = bills.reduce((a, b) => a + b, 0);
-  const paper = (n: number, lost = false) => (
-    <Box key={n} sx={{ flex: "0 1 62px", py: "6px", borderRadius: "8px", textAlign: "center", bgcolor: lost ? "transparent" : "#fff", border: "2px", borderStyle: lost ? "dashed" : "solid", borderColor: lost ? "#B91C1C" : "#0F172A", color: lost ? "#B91C1C" : "#0F172A" }}>
-      <Box sx={{ display: "grid", placeItems: "center" }}><Icon name={lost ? "x" : "list"} size={22} /></Box>
-      <Box sx={{ fontSize: { xs: 12, sm: 14 }, fontWeight: 900, ...num }}>{rs(n)}</Box>
-    </Box>
-  );
-  const sum = (n: number, bg: string) => <Box sx={{ px: "12px", py: "2px", borderRadius: "10px", bgcolor: bg, color: "#fff", fontSize: 18, fontWeight: 900, ...num }}>{say(["රු.", "Rs."], lang)} {rs(n)}</Box>;
-  const row = { display: "flex", justifyContent: "center", alignItems: "center", gap: "6px", width: "100%" } as const;
-  const frames: { bg: string; art: ReactNode; text: Txt }[] = [
-    { bg: "#FFE9B8", art: <><LetterFace name={lang === "si" ? "සුනිල්" : "Sunil"} seed={31} size={46} /><Box sx={row}>{bills.map((n) => paper(n))}</Box></>, text: ["සුනිල් බිල් 3කට මැෂින් ගත්තා. අද ඔක්කොම ගෙනල්ලා අහනවා: “කීයක් දෙන්නද?”", "Sunil took machines on 3 bills. Today they all came back. “How much do I pay?”"] },
-    { bg: "#FDE2CC", art: <><Box sx={row}>{paper(bills[0])}{paper(bills[1])}{paper(missed, true)}</Box>{sum(total - missed, "#0F172A")}</>, text: ["කැෂියර් බිල් එකින් එක ඇරලා එකතු කළා. එක බිලක් මඟ ඇරුණා!", "The cashier opened the bills one by one and added them. One bill was missed!"] },
-    { bg: "#FBD5D5", art: <><Box sx={{ color: "#B91C1C", lineHeight: 0 }}><Icon name="broke" size={46} /></Box>{sum(missed, "#B91C1C")}</>, text: ["සුනිල් ගෙවලා ගියා. කඩේට රු. 4,000ක් අඩුයි. දැන් ඉල්ලන්නත් ලැජ්ජයි.", "Sunil paid and left. The shop is short by Rs. 4,000. Now it is hard to ask."] },
-    { bg: "#CFEFDA", art: <><Box sx={row}>{bills.map((n) => paper(n))}</Box>{sum(total, "#047857")}</>, text: ["ගණන් බේරන්න එබුවා නම්? බිල් 3ම එකට, හරි ගාණ එක පාර. එකක්වත් මඟ ඇරෙන්නේ නෑ!", "And with Settle? All 3 bills together, the right total, paid once. Nothing is missed!"] },
-  ];
-  return (
-    <Box data-testid="why-story">
-      <Box component="h3" sx={{ m: "0 0 10px", fontSize: { xs: 19, sm: 22 }, fontWeight: 900, lineHeight: 1.4 }}>{say(["ඇයි මේක ඕන? සුනිල්ගේ කතාව", "Why do we need this? Sunil's story"], lang)}</Box>
-      <Box component="ol" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(4, 1fr)" }, gap: { xs: "8px", sm: "12px" } }}>
-        {frames.map((f, i) => (
-          <Box component="li" key={f.text[1]} sx={{ borderRadius: "18px", overflow: "hidden", border: "2px solid", borderColor: "divider", display: "flex", flexDirection: "column", minWidth: 0 }}>
-            <Box aria-hidden sx={{ bgcolor: f.bg, color: "#0F172A", p: "12px 8px", minHeight: 132, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "10px" }}>{f.art}</Box>
-            <Box sx={{ p: { xs: "8px 10px", sm: "10px 12px" }, fontSize: { xs: 14.5, sm: 16 }, fontWeight: 700, lineHeight: 1.5, color: "text.primary" }}>{i + 1}. {say(f.text, lang)}</Box>
-          </Box>
-        ))}
-      </Box>
-    </Box>
-  );
-}
-
-const ALL: Record<Drawing, (p: { lang: Lang }) => ReactNode> = { days: Days, sum: Sum, lights: Lights, grey: Grey, boxes: Boxes, story: Story, manyBills: ManyBills };
+const ALL: Record<Drawing, (p: { lang: Lang }) => ReactNode> = { days: Days, sum: Sum, lights: Lights, grey: Grey, boxes: Boxes, story: Story };
 
 export function Draw({ draw, lang }: { draw: Drawing; lang: Lang }) {
   const One = ALL[draw];

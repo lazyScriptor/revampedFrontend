@@ -1,12 +1,23 @@
-// Running the shop: setting it up, counting the cash, and the owner's look at the day.
-import type { Guide } from "./types";
+import type { Guide } from "../types";
 
 export const startGuide: Guide = {
   id: "start",
+  tab: ["පටන් ගමු", "Start"],
+  group: "setup",
+  screens: [{ path: "/admin/users", stop: "staff" }, { path: "/settings/bill", stop: "bill" }],
   icon: "home",
   can: "config:manage",
   title: ["කඩේ පටන් ගමු", "Start your shop"],
   say: ["පළමු බිලට කලින් මේ පාරේ යමු. එක පාරක් කළාම ඇති.", "Take this road before your first bill. You only do it once."],
+  story: {
+    title: ["ඇයි මේක ඕන? ඩ්‍රිල් දෙකේ කතාව", "Why do we need this? The story of two drills"],
+    frames: [
+      { mood: "start", art: [{ machine: "Drill", count: 2 }], text: ["අලුත් කඩේක එකම පාට ඩ්‍රිල් දෙකක් තිබුණා. එකක් අලුත්, එකක් පරණයි.", "A new shop had two drills that looked the same. One was new and one was old."] },
+      { mood: "think", art: [{ face: ["රුවන්", "Ruwan"] }, { machine: "Drill", count: 1 }], text: ["රුවන් අලුත් එක අරන් ගියා. අංකයක් ලියලා තිබුණේ නෑ.", "Ruwan took the new one. No number was written on it."] },
+      { mood: "bad", art: [{ icon: "broke" }, { money: 15000 }], text: ["ආපහු ආවේ වෙන පරණ ඩ්‍රිල් එකක්! ඔප්පු කරන්න විදිහක් නෑ. රු. 15,000ක් පාඩුයි.", "A different old drill came back! There was no way to prove it. Rs. 15,000 was lost."] },
+      { mood: "good", art: [{ icon: "barcode" }, { icon: "ok" }], text: ["පටන් ගන්නකොටම අංක දැම්මා නම්? බිලේ අංකයයි මැෂින් එකේ අංකයයි බැලුවම ඉවරයි!", "And with numbers from the start? Just compare the number on the bill and on the machine!"] },
+    ],
+  },
   stations: [
     { icon: "barcode", colour: "#B45309", lesson: "machine", title: ["මැෂින් දාන්න", "Add machines"], text: ["නම, ගාණ, කුලිය", "Name, how many, rent"] },
     { icon: "who", colour: "#7C3AED", lesson: "customer", title: ["කස්ටමර් දාන්න", "Add a customer"], text: ["හැඳුනුම්පත, නම, දුරකථනය", "ID card, name, phone"] },
@@ -152,14 +163,15 @@ export const startGuide: Guide = {
       blocks: [
         {
           kind: "picture",
-          shot: "ss-role",
+          shot: "te-give",
           steps: [
             { mark: 1, text: ["ලිස්ට් එකේ එයාගේ පේළියේ [[admin.users.manageRoles]] ඔබන්න. ඊට පස්සේ භූමිකාව ඉස්සරහ කොටුව ඔබන්න.", "In the list, press [[admin.users.manageRoles]] in their row. Then tick the box in front of the role."] },
             { mark: 2, text: ["[[admin.AssignRolesModal.saveRoles]] ඔබන්න.", "Press [[admin.AssignRolesModal.saveRoles]]."] },
           ],
         },
         { kind: "tip", tone: "stop", text: ["Admin කෙනෙකුට ඔක්කොම පුළුවන්: සල්ලි, මිල ගණන්, අනිත් අයගේ login. ඔයා විශ්වාස කරන කෙනෙක්ට විතරක් දෙන්න.", "An Admin can do everything: money, prices and other people's logins. Give it only to someone you trust."] },
-        { kind: "tip", tone: "good", text: ["බිල් විතරක් දාන කෙනෙක්ද? ඒකට භූමිකාවක් නැත්නම් උඩ [[ask.title]] ඔබලා අපෙන් ඉල්ලන්න.", "Will they only make bills? If there is no role for that, press [[ask.title]] at the top and ask us for one."] },
+        { kind: "tip", tone: "good", feature: "admin.roles", text: ["බිල් විතරක් දාන කෙනෙක්ද? [[nav.permissions]] පිටුවේ [[permissionsPage.newRole.button]] ඔබලා, ලෑස්ති කරපු කැෂියර් එකෙන් පටන් ගන්න.", "Will they only make bills? On the [[nav.permissions]] page press [[permissionsPage.newRole.button]] and start from the ready one for a cashier."] },
+        { kind: "tip", tone: "good", feature: "ask_geargrid", text: ["ගැළපෙන භූමිකාවක් නැත්නම් උඩ [[ask.title]] ඔබලා අපෙන් ඉල්ලන්න.", "If no role fits, press [[ask.title]] at the top and ask us for one."] },
         {
           kind: "picture",
           shot: "ss-first",
@@ -238,237 +250,6 @@ export const startGuide: Guide = {
             ["දෙන්නෙක් එක login එකක් පාවිච්චි කරන්න එපා.", "Don't let two people share one login."],
           ],
         },
-      ],
-    },
-  ],
-};
-
-export const cashGuide: Guide = {
-  id: "cash",
-  icon: "drawerIn",
-  feature: "cash_locker",
-  can: "locker:count",
-  title: ["ලොකරයේ සල්ලි ගණන් කරමු", "Count the locker cash"],
-  say: ["උදේ ගණන් කරන්න, දවල් ලියන්න, රෑට ආයෙත් ගණන් කරන්න. එච්චරයි!", "Count in the morning, write it down in the day, count again at night. That's all!"],
-  stations: [
-    { icon: "drawerIn", colour: "#B45309", lesson: "open", title: ["උදේ ගණන", "Morning count"], text: ["ලොකරය අරිනකොට", "When you open the locker"] },
-    { icon: "drawerOut", colour: "#BE185D", lesson: "out", title: ["දවල් ගන්න සල්ලි", "Cash you take out"], text: ["තේ, ඩීසල්, ලොරි", "Tea, diesel, lorry"] },
-    { icon: "cash", colour: "#7C3AED", lesson: "count", title: ["රෑ ගණන", "Night count"], text: ["රෑ 12ට කලින්", "Before 12 midnight"] },
-    { icon: "ok", colour: "#047857", lesson: "after", title: ["ගැළපෙනවද?", "Does it match?"], text: ["අඩු නම් හේතුව ලියන්න", "If short, write why"] },
-    { icon: "clock", colour: "#334155", lesson: "late", title: ["රෑ වෙලා ආපු සල්ලි", "Money that comes late"], text: ["හෙට දාන්න", "Enter it tomorrow"] },
-  ],
-  lessons: [
-    {
-      id: "open",
-      icon: "drawerIn",
-      title: ["උදේ: ලොකරය අරිමු", "Morning: open the locker"],
-      pose: "happy",
-      say: ["සුබ උදෑසනක්! බිල් දාන්න කලින් ලොකරයේ සල්ලි ගණන් කරමු.", "Good morning! Let's count the locker before the first bill."],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "lk-open",
-          steps: [
-            { mark: 1, text: ["ලොකරයේ තියෙන සල්ලි ඔක්කොම ගණන් කරලා ගාණ ගහන්න.", "Count all the cash in the locker and type the total."] },
-            { mark: 2, text: ["[[common.save]] ඔබන්න.", "Press [[common.save]]."] },
-          ],
-        },
-        { kind: "picture", shot: "lk-sure", steps: [{ mark: 1, text: ["ගාණ හරි නම් [[locker.blind.yes]] ඔබන්න. සැක නම් [[locker.blind.again]] ඔබන්න.", "If the amount is right, press [[locker.blind.yes]]. Not sure? Press [[locker.blind.again]]."] }] },
-        { kind: "picture", shot: "lk-send", steps: [{ mark: 1, text: ["[[locker.opening.sendToOwner]] ඔබන්න. WhatsApp එක ඇරුණම එතනින් යවන්න.", "Press [[locker.opening.sendToOwner]]. When WhatsApp opens, send it from there."] }] },
-        { kind: "tip", tone: "stop", text: ["උදේ ගණන් කළේ නැත්නම් රෑට [[locker.closeDay]] බොත්තම එන්නේ නෑ. එතන [[locker.openDay]] තියෙනවා. මුලින් ඒක කරන්න.", "If nobody counted in the morning, you won't see [[locker.closeDay]] at night. You see [[locker.openDay]]. Do that first."] },
-      ],
-    },
-    {
-      id: "out",
-      icon: "drawerOut",
-      title: ["දවල්: ලොකරයෙන් සල්ලි ගනිමු", "Daytime: take cash out"],
-      pose: "point",
-      say: ["තේ එකකට ගත්තත් ලියන්න. නැත්නම් රෑට සල්ලි අඩු වෙනවා!", "Even for a cup of tea, write it down. If not, the cash is short at night!"],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "lk-out",
-          steps: [
-            { mark: 1, text: ["[[nav.cashLocker]] ඔබන්න.", "Press [[nav.cashLocker]]."] },
-            { mark: 2, text: ["රතු [[locker.cash.out]] එක තෝරන්න.", "Choose the red [[locker.cash.out]]."] },
-            { mark: 3, text: ["මොකටද කියලා ඔබන්න. උදා: [[locker.tile.tea]].", "Press what it is for, such as [[locker.tile.tea]]."] },
-            { mark: 4, text: ["ගාණ ගහන්න.", "Type the amount."] },
-            { mark: 5, text: ["යට රතු බොත්තම ඔබන්න.", "Press the red button at the bottom."] },
-          ],
-        },
-        { kind: "tip", tone: "good", text: ["වැරදුණාද? එවෙලේම [[locker.cash.undo]] ඔබන්න. නැත්නම් විනාඩි 10ක් ඇතුළත ඒ පේළියේ X ඔබන්න.", "Made a mistake? Press [[locker.cash.undo]] straight away, or press the X on that line within 10 minutes."] },
-      ],
-    },
-    {
-      id: "count",
-      icon: "cash",
-      title: ["රෑ: සල්ලි ගණන් කරමු", "Night: count the cash"],
-      pose: "point",
-      say: ["හැමදාම කඩේ වහන්න කලින්, රෑ 12ට කලින් ඉවර කරන්න.", "Do this every night before you close the shop, and before 12 midnight."],
-      blocks: [
-        {
-          kind: "pair",
-          yes: [
-            ["අද බිලුයි ගෙවීමුයි ඔක්කොම මුලින් දාන්න.", "First put in all of today's bills and payments."],
-            ["ලොකරයෙන් ගත්ත සල්ලිත් දාන්න.", "Put in the cash you took out too."],
-          ],
-          no: [["ඔයාගේම සල්ලි ලොකරයේ තියන්න එපා.", "Don't keep your own money in the locker."]],
-        },
-        {
-          kind: "picture",
-          shot: "lk-close",
-          steps: [
-            { mark: 1, text: ["වමේ [[nav.cashLocker]] ඔබන්න.", "On the left, press [[nav.cashLocker]]."] },
-            { mark: 2, text: ["උඩ [[locker.closeDay]] ඔබන්න.", "At the top, press [[locker.closeDay]]."] },
-          ],
-        },
-        {
-          kind: "picture",
-          shot: "lk-count",
-          steps: [
-            { mark: 1, text: ["නෝට්ටුයි කාසියි ඔක්කොම ගණන් කරලා මුළු ගාණ ගහන්න.", "Count all the notes and coins. Type the total."] },
-            { mark: 2, text: ["[[locker.close.stays]] = ලොකරයේ තියන ගාණ. [[locker.close.goesHome]] = ගෙදර යවන ගාණ.", "[[locker.close.stays]] is the money that stays in the locker. [[locker.close.goesHome]] is the money that goes home."] },
-            { mark: 3, text: ["[[locker.close.save]] ඔබන්න. ගාණ හරි නම් [[locker.blind.yes]] ඔබන්න.", "Press [[locker.close.save]]. If the amount is right, press [[locker.blind.yes]]."] },
-          ],
-        },
-        { kind: "tip", tone: "good", text: ["පාට බොත්තම් නෝට්ටු වගේ. 5,000 දෙපාරක් ඔබුවම 10,000යි.", "The colour buttons are like notes. Press 5,000 twice and you get 10,000."] },
-      ],
-    },
-    {
-      id: "after",
-      icon: "ok",
-      title: ["ගැළපෙනවද?", "Does it match?"],
-      pose: "think",
-      say: ["සල්ලි අඩු වුණාට බය වෙන්න එපා. ඇත්ත හේතුව ලියන්න.", "If the cash is short, don't be scared. Write the true reason."],
-      blocks: [
-        { kind: "picture", shot: "lk-match", steps: [
-          { text: ["ගැළපෙනවා නම් [[common.close]] ඔබන්න.", "If it matches, press [[common.close]]."] },
-          { text: ["[[locker.close.goesHome]] කියපු ගාණ අරන් වෙනම තියන්න. ඉතුරු ටික ලොකරයේම තියන්න.", "Take out the [[locker.close.goesHome]] amount and keep it apart. Leave the rest in the locker."] },
-        ] },
-        {
-          kind: "picture",
-          shot: "lk-short",
-          steps: [
-            { mark: 1, text: ["කීයක් අඩුද, වැඩිද කියලා මෙතන පේනවා.", "Here you see how much is missing or extra."] },
-            { mark: 2, text: ["ඇත්ත හේතුව ලියන්න. දන්නේ නැත්නම් “දන්නේ නෑ” කියලා ලියන්න.", "Write the true reason. If you don't know, write “I don't know”."] },
-            { mark: 3, text: ["[[common.save]] ඔබන්න. ඊට පස්සේ ගෙදර යවන ගාණ අරන් වෙනම තියන්න.", "Press [[common.save]]. Then take out the money that goes home and keep it apart."] },
-          ],
-        },
-        {
-          kind: "pair",
-          yes: [
-            ["වැරදි ගාණක් ගැහුවද? එවෙලේම අයිතිකාරයාට කියන්න. සේව් කරපු ගණනක් වෙනස් කරන්න බෑ.", "Typed the wrong amount? Tell the owner straight away. You can't change a saved count."],
-          ],
-          no: [
-            ["හේතුව ලියන්න කලින් X ඔබන්න එපා. පස්සේ ලියන්න බෑ.", "Don't press X before you write the reason. You can't write it later."],
-            ["ගාණ හරියන්න කියලා ඔයාගේ සල්ලි දාන්න එපා.", "Don't add your own money to make it match."],
-            ["රෑට ගෙදර යවන සල්ලිවලට [[locker.tile.home]] බොත්තම ආයෙත් ඔබන්න එපා. දෙපාරක් අඩු වෙනවා.", "Don't press the [[locker.tile.home]] button again for tonight's money. It is taken off twice."],
-          ],
-        },
-        { kind: "quiz", ask: ["රු. 300ක් අඩුයි. මොකද කරන්නේ?", "The cash is Rs. 300 short. What do you do?"], right: ["ඇත්ත හේතුව ලියනවා", "Write the true reason"], wrong: ["මගේ සල්ලි 300ක් දානවා", "Add 300 of my own"], why: ["අයිතිකාරයාට ගණනයි හේතුවයි දෙකම පේනවා.", "The owner sees both the count and the reason."] },
-      ],
-    },
-    {
-      id: "late",
-      icon: "clock",
-      title: ["රෑ වෙලා සල්ලි ආවොත්", "If a customer pays late"],
-      pose: "stop",
-      say: ["දවස වැහුවට පස්සේ සල්ලි ආවද? හෙට දාන්න පුළුවන්. හැබැයි පිළිවෙළට කරන්න.", "Did money come after you closed the day? You can enter it tomorrow. Just do it in this order."],
-      blocks: [
-        {
-          kind: "help",
-          items: [
-            { ask: ["1. අද රෑ", "1. Tonight"], answer: ["ඒ සල්ලි ලොකරයට දාන්න එපා. කස්ටමර්ගේ නමයි බිල් අංකයයි ලියලා වෙනම තියන්න.", "Don't put it in the locker. Keep it apart with the customer's name and bill number."] },
-            { ask: ["2. හෙට උදේ", "2. Tomorrow morning"], answer: ["මුලින්ම [[locker.openDay]] ගණන කරන්න.", "Do the [[locker.openDay]] count first."] },
-            { ask: ["3. ඊට පස්සේ", "3. After that"], answer: ["ගෙවීම බිලට දාන්න. දවස අද කියලම තියන්න.", "Enter the payment on the bill. Leave the date as today."] },
-            { ask: ["4. අන්තිමට", "4. Last"], answer: ["දැන් සල්ලි ලොකරයට දාන්න.", "Now put the money in the locker."] },
-          ],
-        },
-        { kind: "quiz", ask: ["ඊයේ රෑ ආපු සල්ලි බිලට දාද්දී දවස මොකක්ද?", "You enter last night's money on the bill. Which date?"], right: ["අද", "Today"], wrong: ["ඊයේ", "Yesterday"], why: ["ඊයේ දැම්මොත් අද ලොකරයේ ගාණට ඒක එකතු වෙන්නේ නෑ.", "With yesterday's date, today's locker total leaves it out."] },
-      ],
-    },
-  ],
-};
-
-export const dailyGuide: Guide = {
-  id: "daily",
-  icon: "crown",
-  feature: "activity",
-  can: "activity:check",
-  title: ["අයිතිකාරයාගේ දවසේ චෙක් එක", "The owner's daily check"],
-  say: ["හැමදාම රෑට, සල්ලි ගණන් කළාට පස්සේ මේ හතර බලන්න.", "Look at these four every night, after the cash is counted."],
-  stations: [
-    { icon: "cash", colour: "#B45309", lesson: "cash", feature: "cash_locker", can: "locker:manage", title: ["සල්ලි හරිද?", "Is the cash right?"], text: ["අඩු වැඩි, හේතුව", "Short, over, and why"] },
-    { icon: "cut", colour: "#7C3AED", lesson: "discounts", title: ["වට්ටම් හරිද?", "Are discounts right?"], text: ["කවුද දුන්නේ, ඇයි", "Who gave them, and why"] },
-    { icon: "clock", colour: "#BE185D", lesson: "late", title: ["පරක්කු මැෂින්", "Late machines"], text: ["කෝල් එකක් දෙන්න", "Give them a call"] },
-    { icon: "wallet", colour: "#047857", lesson: "owed", title: ["සල්ලි දෙන්න ඉන්න අය", "Who owes you"], text: ["මතක් කරන්න", "Remind them"] },
-  ],
-  lessons: [
-    {
-      id: "cash",
-      icon: "cash",
-      feature: "cash_locker",
-      can: "locker:manage",
-      title: ["සල්ලි හරිද?", "Is the cash right?"],
-      pose: "think",
-      say: ["කහ පාට නම් සල්ලි ගැළපිලා නෑ. හේතුව බලමු.", "Yellow means the cash did not match. Let's see why."],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "dc-cash",
-          steps: [
-            { mark: 1, text: ["[[nav.cashLocker]] ගිහින් මේ ඔරලෝසුව ඔබන්න.", "Go to [[nav.cashLocker]] and press this clock."] },
-            { mark: 2, text: ["හේතුව කියවලා කැෂියර්ගෙන් අහන්න. හරි නම් [[locker.history.accept]] ඔබන්න.", "Read the reason and ask the cashier. If you are happy, press [[locker.history.accept]]."] },
-          ],
-        },
-        { kind: "tip", tone: "stop", text: ["අද රෑ ගණන මෙතන නැත්නම්, කවුරුත් ගණන් කරලා නෑ.", "If tonight's count is not here, nobody counted."] },
-      ],
-    },
-    {
-      id: "discounts",
-      icon: "cut",
-      title: ["වට්ටම් හරිද?", "Are the discounts right?"],
-      pose: "point",
-      say: ["හැම වට්ටමක්ම මෙතන තියෙනවා: කවුද දුන්නේ, ඇයි.", "Every discount is here: who gave it and why."],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "dc-tiles",
-          steps: [
-            { mark: 1, text: ["[[nav.activity]] ගිහින් [[time.today]] ඔබන්න. උදේට බලනවා නම් [[time.yesterday]].", "Go to [[nav.activity]] and press [[time.today]]. Checking in the morning? Press [[time.yesterday]]."] },
-            { mark: 2, text: ["[[activity.types.discount]] කොටුව ඔබන්න. වට්ටම් ටික යටින් එනවා.", "Press the [[activity.types.discount]] box. The discounts show below."] },
-          ],
-        },
-        { kind: "picture", shot: "dc-list", steps: [{ mark: 1, text: ["හරි නම් මේ රවුම ඔබන්න. ඒක කොළ පාට වෙනවා. වැරදි නම් කැෂියර්ගෙන් අහන්න.", "If it is fine, press this circle. It turns green. If not, ask the cashier."] }] },
-        { kind: "tip", tone: "good", text: ["ඊට පස්සේ [[activity.types.discount]] කොටුව ආයෙත් ඔබලා අයින් කරලා, පහළ [[activity.filters.highOnly]] ඔබන්න. මකපු බිල්, අවලංගු කරපු ගෙවීම් වගේ බලන්නම ඕන දේවල් එනවා.", "Then press the [[activity.types.discount]] box again to clear it, and press [[activity.filters.highOnly]] further down. It shows what you must look at, such as deleted bills and cancelled payments."] },
-        { kind: "tip", tone: "stop", text: ["පොඩි වට්ටම් [[activity.filters.highOnly]] එකේ එන්නේ නෑ. ඒ නිසා [[activity.types.discount]] කොටුවත් බලන්න.", "Small discounts don't show under [[activity.filters.highOnly]]. So look in the [[activity.types.discount]] box too."] },
-      ],
-    },
-    {
-      id: "late",
-      icon: "clock",
-      title: ["පරක්කු මැෂින්", "Late machines"],
-      pose: "point",
-      say: ["පරක්කු වෙන්න වෙන්න හොයාගන්න අමාරුයි. අදම කතා කරන්න.", "The later it gets, the harder it is to find. Call today."],
-      blocks: [
-        { kind: "picture", shot: "dc-late", steps: [{ mark: 1, text: ["[[nav.dashboard]] එකේ [[dashboard.simple.comingBack]] කොටුව බලන්න. පරක්කු අයට මේ ෆෝන් එක ඔබලා කතා කරන්න.", "On the [[nav.dashboard]], look at [[dashboard.simple.comingBack]]. For anyone late, press this phone to call."] }] },
-      ],
-    },
-    {
-      id: "owed",
-      icon: "wallet",
-      title: ["සල්ලි දෙන්න ඉන්න අය", "Who owes you money"],
-      pose: "happy",
-      say: ["හොඳින් මතක් කරන්න. ගොඩක් අයට අමතක වෙලා විතරයි!", "Remind them nicely. Most people just forgot!"],
-      blocks: [
-        {
-          kind: "picture",
-          shot: "dc-owed",
-          steps: [
-            { mark: 1, text: ["[[nav.dashboard]] එකේ [[dashboard.simple.owed]] කොටුව බලන්න. මෙතනින් WhatsApp එකෙන් මතක් කරන්න, නැත්නම් කතා කරන්න.", "On the [[nav.dashboard]], look at [[dashboard.simple.owed]]. Remind them on WhatsApp here, or call them."] },
-          ],
-        },
-        { kind: "tip", tone: "good", text: ["කතා කරන්න කලින්, රෑ වෙලා ආපු සල්ලි වෙනම තියලා තියෙනවද බලන්න. එයා ගෙවලා ඇති!", "Before you call, check the money that came late and is kept apart. They may have paid already!"] },
       ],
     },
   ],

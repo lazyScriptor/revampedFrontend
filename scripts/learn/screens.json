@@ -1,0 +1,129 @@
+{
+  "new": {
+    "code": [
+      "src/features/invoices/components/newBill",
+      "src/features/customers/risk"
+    ],
+    "pictures": "nb",
+    "seen": "bcb69723663cdc53"
+  },
+  "bills": {
+    "code": [
+      "src/features/invoices/components/billWindow",
+      "src/features/invoices/components/ManageFinancialPanel.tsx",
+      "src/features/invoices/components/ReturnSettlementDialog.tsx"
+    ],
+    "pictures": "bl",
+    "seen": "7d63e0c5e67a8fc9"
+  },
+  "settle": {
+    "code": [
+      "src/features/settlement/components"
+    ],
+    "pictures": "st",
+    "seen": "25eefe8d0c039edf"
+  },
+  "customers": {
+    "code": [
+      "src/routes/Customers.tsx",
+      "src/features/customers/components/CustomerTable.tsx",
+      "src/features/customers/components/CustomerFormDialog.tsx"
+    ],
+    "pictures": "cu",
+    "seen": "b28edafa81794ad1"
+  },
+  "calls": {
+    "code": [
+      "src/features/customers/risk/CallTodayPage.tsx",
+      "src/features/collections/components/CallCardPopover.tsx",
+      "src/features/collections/components/RowCallControls.tsx"
+    ],
+    "pictures": "ca",
+    "seen": "d828b749ef1d29c3"
+  },
+  "messages": {
+    "code": [
+      "src/routes/Messages.tsx",
+      "src/features/whatsapp/components"
+    ],
+    "pictures": "ms",
+    "seen": "8ebf03832b66ce8b"
+  },
+  "machines": {
+    "code": [
+      "src/routes/Equipment.tsx",
+      "src/features/equipment/components/EquipmentTable.tsx",
+      "src/features/equipment/components/EquipmentFormDialog.tsx",
+      "src/features/equipment/form"
+    ],
+    "pictures": "ma",
+    "seen": "a90ddf5758a0eb26"
+  },
+  "repairs": {
+    "code": [
+      "src/routes/Maintenance.tsx"
+    ],
+    "pictures": "re",
+    "seen": "d4f0dc361e567bdc"
+  },
+  "cash": {
+    "code": [
+      "src/features/locker/components"
+    ],
+    "pictures": "lk",
+    "seen": "80d2a6a478f73d13"
+  },
+  "expenses": {
+    "code": [
+      "src/features/accounting/components/ExpensesTab.tsx",
+      "src/features/accounting/components/KpiCards.tsx"
+    ],
+    "pictures": "ex",
+    "seen": "91c5c539ad27e7a1"
+  },
+  "daily": {
+    "code": [
+      "src/features/activity/pages",
+      "src/features/activity/components",
+      "src/features/dashboard/widgets/OpenMoneyWidget.tsx"
+    ],
+    "pictures": "dc",
+    "seen": "120be23d3511def9"
+  },
+  "home": {
+    "code": [
+      "src/features/dashboard/DashboardEngine.tsx",
+      "src/features/dashboard/MasterFilterBar.tsx",
+      "src/features/dashboard/EditModePanel.tsx",
+      "src/features/dashboard/components"
+    ],
+    "pictures": "ho",
+    "seen": "e6b37e576e004460"
+  },
+  "start": {
+    "code": [
+      "src/features/equipment/components/EquipmentFormDialog.tsx",
+      "src/features/customers/components/CustomerFormDialog.tsx",
+      "src/features/admin/components",
+      "src/features/invoices/billPrint"
+    ],
+    "pictures": "ss",
+    "seen": "b1def43ac7ca17b5"
+  },
+  "team": {
+    "code": [
+      "src/features/permissions/PermissionsPage.tsx",
+      "src/features/permissions/components"
+    ],
+    "pictures": "te",
+    "seen": "258fb6df532d1ca5"
+  },
+  "rules": {
+    "code": [
+      "src/features/customers/risk",
+      "src/features/activity/pages"
+    ],
+    "pictures": "ru",
+    "seen": "661bcb33c2106d90"
+  }
+}

@@ -7,9 +7,10 @@ import type { Lang, Station } from "./types";
 
 type Point = [x: number, y: number];
 
-/** Stops on two rows that turn back at the right; on a phone they zigzag down. */
+/** Stops on two rows that turn back at the right (three or fewer: one row); on a phone they zigzag down. */
 export const placeStops = (count: number, tall: boolean): { points: Point[]; width: number; height: number } => {
   if (tall) return { width: 340, height: count * 128 + 30, points: Array.from({ length: count }, (_, i) => [i % 2 ? 262 : 78, 66 + i * 128] as Point) };
+  if (count <= 3) return { width: 1000, height: 290, points: Array.from({ length: count }, (_, i) => [count === 1 ? 500 : 160 + (i * 680) / (count - 1), i % 2 ? 118 : 92] as Point) };
   const top = Math.ceil(count / 2);
   const low = count - top;
   const x = (i: number, n: number) => 110 + (i * 780) / Math.max(1, n - 1);
