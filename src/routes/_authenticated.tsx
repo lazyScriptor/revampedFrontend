@@ -7,6 +7,8 @@ import GridOnIcon from "@mui/icons-material/GridOn";
 import { createRoute, Outlet, redirect, Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { Route as rootRoute } from "./__root";
 import { preloadSecondaryPages } from "@/app/lazyPages";
+import { warmGee } from "@/features/gee/Gee";
+import { useGeeOn } from "@/features/gee/useGee";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useUiStore } from "@/stores/useUiStore";
 import { useTranslation } from "react-i18next";
@@ -237,6 +239,12 @@ function AuthenticatedLayout() {
   React.useEffect(() => {
     preloadSecondaryPages();
   }, []);
+  const geeOn = useGeeOn();
+  React.useEffect(() => {
+    if (!geeOn) return;
+    const later = setTimeout(warmGee, 4000);
+    return () => clearTimeout(later);
+  }, [geeOn]);
 
   const config = (user as any)?.configData ?? null;
   const businessName: string =

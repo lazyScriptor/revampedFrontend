@@ -18,6 +18,8 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { TierBadge } from "@/features/customers/components/TierBadge";
+import { Gee } from "@/features/gee/Gee";
+import { useGeeOn } from "@/features/gee/useGee";
 import { useTranslation } from "react-i18next";
 import { useCanPerform } from "@/components/auth/Can";
 import { usePlanChecker } from "@/features/plan/usePlan";
@@ -229,6 +231,8 @@ export function IncomingCallToast() {
     brief?.phones?.[0] ?? contact?.phone_e164 ?? call?.phone_e164,
   );
   const isBlacklisted = brief?.status === "Blacklisted";
+  // Not for a blocked customer: that warning must stand alone.
+  const geeRings = useGeeOn() && !isBlacklisted && !hasEnded;
 
   return (
     <>
@@ -277,7 +281,8 @@ export function IncomingCallToast() {
           <Box sx={{ p: 2 }}>
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mb: 1.25 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
-                <Box
+                {geeRings && <Gee pose="calling" size={40} play={8} style={{ margin: "0 6px" }} />}
+                {!geeRings && <Box
                   sx={{
                     width: 28,
                     height: 28,
@@ -293,7 +298,7 @@ export function IncomingCallToast() {
                   }}
                 >
                   <PhoneOutlinedIcon sx={{ fontSize: 16 }} />
-                </Box>
+                </Box>}
                 <Box sx={{ minWidth: 0 }}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap" }}>
                     <Typography variant="caption" sx={{ fontWeight: 700, color: primaryText }}>

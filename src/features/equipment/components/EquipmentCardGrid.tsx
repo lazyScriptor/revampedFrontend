@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Box, Checkbox, MenuItem, Pagination, TextField, Typography, useTheme } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import { Gee } from "@/features/gee/Gee";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
 
 import type { CardConfig } from "../lib/equipmentCardFields";
@@ -104,7 +105,7 @@ export function EquipmentCardGrid({
       >
         {data.length === 0 && !isLoading ? (
           <Box sx={{ minHeight: 260, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1.5, color: "text.secondary" }}>
-            <SearchOffIcon sx={{ fontSize: 48, opacity: 0.6 }} />
+            <Gee pose="missing" size={110} play={6} off={<SearchOffIcon sx={{ fontSize: 48, opacity: 0.6 }} />} />
             <Typography sx={{ fontWeight: 700 }}>{t("equipment.cards.empty")}</Typography>
           </Box>
         ) : (

@@ -2,6 +2,7 @@ import { useFeature } from "@/features/plan/usePlan";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import type { Pose } from "@/features/gee/Gee";
 import { isFutureWhen, isNowWhen, todayLocalStr, whenMoment } from "@/lib/dates";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useInvoiceDetails } from "@/features/invoices/hooks/useInvoiceHooks";
@@ -43,7 +44,7 @@ import { SettlementReceiptDialog, buildSettlementWhatsAppText, openWhatsApp } fr
 
 interface CustomerSettlementViewProps {
   initialCustomerId?: number;
-  showToast?: (message: string, severity?: "error" | "success" | "warning") => void;
+  showToast?: (message: string, severity?: "error" | "success" | "warning", gee?: Pose) => void;
 }
 
 const makeIdempotencyKey = () =>
@@ -399,7 +400,7 @@ export function CustomerSettlementView({ initialCustomerId, showToast }: Custome
         onSuccess: (res) => {
           setSaved(res);
           setMoved({});
-          showToast?.(t("settlement.review.savedToast"), "success");
+          showToast?.(t("settlement.review.savedToast"), "success", returnsInput.length > 0 ? "back" : "paid");
         },
         onError: (err: any) => {
           const fresh = conflictPreviewOf(err);

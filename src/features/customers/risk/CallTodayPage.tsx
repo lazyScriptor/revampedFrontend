@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Box, Button, ButtonBase, Typography } from "@mui/material";
 import dayjs from "dayjs";
 import { useTranslation } from "react-i18next";
+import { Gee } from "@/features/gee/Gee";
 import { Icon, LetterFace } from "@/components/ui/pictures";
 import { SkeletonListRows } from "@/components/ui/loading";
 import { TONES } from "@/features/invoices/components/billWindow/parts";
@@ -74,6 +75,7 @@ export default function CallTodayPage() {
         <Box sx={{ display: "flex", alignItems: "center", gap: "12px", minHeight: 40 }}>
           <Icon name="tel" size={30} />
           <Typography component="h1" sx={{ fontSize: 24, fontWeight: 800, flex: 1 }}>{t("nav.callToday")}</Typography>
+          {rows.length > 0 && <Gee pose="late" size={46} style={{ marginRight: 8 }} />}
           {rows.length > 0 && <Typography sx={{ fontWeight: 700, color: "text.secondary", ...NUM }}>{t("callToday.total", { count: rows.length })}</Typography>}
         </Box>
         {isLoading && <SkeletonListRows rows={5} />}
@@ -85,7 +87,7 @@ export default function CallTodayPage() {
         )}
         {data && rows.length === 0 && (
           <Box sx={{ textAlign: "center", py: 8, color: TONES.back.color }}>
-            <Icon name="ok" size={56} />
+            <Gee pose="asleep" size={120} play={12} style={{ margin: "0 auto" }} off={<Icon name="ok" size={56} />} />
             <Typography sx={{ fontSize: 19, fontWeight: 800, mt: 1 }}>{t("callToday.none")}</Typography>
           </Box>
         )}

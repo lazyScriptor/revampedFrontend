@@ -27,6 +27,7 @@ import { resolveAvatarUrl } from "@/features/profile/api/me.api";
 import { changeLanguage, SUPPORTED_LANGUAGES } from "@/i18n";
 import { api } from "@/lib/api";
 import { LookMenuItems } from "@/features/season/LookSwitch";
+import { GeeMenuItem } from "@/features/gee/GeeMenuItem";
 
 const LANG_LABELS: Record<string, { native: string; english: string }> = {
   en: { native: "English", english: "English" },
@@ -171,6 +172,7 @@ export function AppBarUserMenu() {
           />
         </MenuItem>
         <LookMenuItems onDone={() => setOpen(false)} />
+        <GeeMenuItem />
         {retail && (
           <MenuItem
             onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}

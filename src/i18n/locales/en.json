@@ -2729,6 +2729,7 @@
                 "activity": "Activity",
                 "settings_bill": "Bill design page",
                 "settings_festive": "Festival and night looks",
+                "settings_gee": "Gee the mascot",
                 "retail": "Sell tab and stock",
                 "ask_geargrid": "Ask GearGrid",
                 "locked_cash_locker": "Cash locker",
@@ -2805,6 +2806,7 @@
                 "activity": "Who did what in the shop, and the reasons list.",
                 "settings_bill": "The shop changes how its own bill looks and prints.",
                 "settings_festive": "Christmas and dark colours, and the Break games.",
+                "settings_gee": "He shows when a bill is given, paid or taken back, and while waiting.",
                 "retail": "Sell goods with stock counts and barcodes.",
                 "ask_geargrid": "Header button to ask GearGrid for help",
                 "locked_cash_locker": "Admin sees a locked example while the screen is off",
@@ -7269,5 +7271,8 @@
         "notSaved": "It did not save. Try again.",
         "notAllowed": "You are not allowed to do this. Ask the owner.",
         "gone": "This machine is not in the list any more."
+    },
+    "gee": {
+        "title": "Gee, our helper"
     }
 }

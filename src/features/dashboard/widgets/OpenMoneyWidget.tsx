@@ -91,7 +91,7 @@ const OpenMoneyWidget: React.FC = () => {
         ) : over ? (
           <Nothing words={t("dashboard.simple.noneOver", { over })} />
         ) : (
-          <Nothing icon={<Icon name="ok" size={36} />} words={t("dashboard.simple.nothingOwed")} />
+          <Nothing gee="paid" icon={<Icon name="ok" size={36} />} words={t("dashboard.simple.nothingOwed")} />
         ))
       ) : big ? (
         rows.map((r) => <React.Fragment key={r.invoice_id}>{row(r)}</React.Fragment>)

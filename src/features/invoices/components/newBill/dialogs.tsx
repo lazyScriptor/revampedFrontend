@@ -5,6 +5,8 @@ import { BigAction, Icon, LetterFace, MachinePicture } from "@/components/ui/pic
 import { formatDateTime } from "@/lib/dates";
 import { equipmentName } from "@/lib/equipmentName";
 import { BillSignatureButton } from "@/features/signatures/components/BillSignatureButton";
+import { Gee } from "@/features/gee/Gee";
+import { useGeeOn } from "@/features/gee/useGee";
 import { useBillPrint } from "../../billPrint/useBillPrint";
 import { calculateLineMath, type CartItem } from "../PosLedgerPanel";
 import { ItemTag } from "./Hardware";
@@ -120,6 +122,7 @@ export function ConfirmGiveDialog({ open, onClose, onGive, submitting, billDateI
 export function AfterGiveDialog({ open, onClose, invoice }: { open: boolean; onClose: () => void; invoice: any | null }) {
   const { t } = useTranslation();
   const printing = useBillPrint(invoice?.invoice_id);
+  const gee = useGeeOn();
   const sale = invoice?.bill_kind === "sale";
   const name = formatCustomerDisplayName(invoice?.Customer);
   const first = invoice?.InvoiceLines?.[0];
@@ -135,11 +138,14 @@ export function AfterGiveDialog({ open, onClose, invoice }: { open: boolean; onC
       <DialogContent sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
         <Box aria-hidden="true" sx={{ display: "flex", alignItems: "center", gap: "14px", p: "8px" }}>
           <MachinePicture name={firstName} seed={firstName} size={64} />
-          <Icon name="go" size={32} />
+          {/* Gee sends his piece over to the customer. */}
+          <Gee pose="out" size={80} play={6} style={{ marginRight: 8 }} off={<Icon name="go" size={32} />} />
           <LetterFace name={name} seed={invoice?.Customer?.customer_id} size={64} />
-          <Box sx={{ width: 52, height: 52, borderRadius: "50%", bgcolor: "#047857", color: "#fff", display: "grid", placeItems: "center" }}>
-            <Icon name="ok" size={32} />
-          </Box>
+          {!gee && (
+            <Box sx={{ width: 52, height: 52, borderRadius: "50%", bgcolor: "#047857", color: "#fff", display: "grid", placeItems: "center" }}>
+              <Icon name="ok" size={32} />
+            </Box>
+          )}
         </Box>
         <Box sx={{ textAlign: "center" }}>
           <Typography sx={{ fontWeight: 700 }}>{name}</Typography>

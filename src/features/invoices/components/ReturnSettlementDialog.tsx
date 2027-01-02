@@ -168,7 +168,7 @@ export function ReturnSettlementDialog({ open, onClose, invoice, showToast }: an
       { id: invoice.invoice_id, data: payload },
       {
         onSuccess: () => {
-          showToast(giveBack > 0 ? t("invoices.handover.doneGiveBack", { amount: money(giveBack) }) : t("invoices.ReturnSettlementDialog.handoverProcessedLedgerUpdated"), "success");
+          showToast(giveBack > 0 ? t("invoices.handover.doneGiveBack", { amount: money(giveBack) }) : t("invoices.ReturnSettlementDialog.handoverProcessedLedgerUpdated"), "success", "back");
           onClose();
         },
         onError: (err: any) =>

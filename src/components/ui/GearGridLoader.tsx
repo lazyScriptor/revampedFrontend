@@ -1,5 +1,6 @@
 import React from "react";
 import { Box, Typography, keyframes, SxProps, Theme } from "@mui/material";
+import { Gee } from "@/features/gee/Gee";
 
 // ─── Keyframe Animations ─────────────────────────────────────────────────────
 const rotateClockwise = keyframes`
@@ -253,6 +254,9 @@ export const GearGridLoader: React.FC<GearGridLoaderProps> = ({
     </Box>
   );
 
+  // The small ones sit inside buttons and stay a simple gear.
+  const picture = isMicro ? loaderSvg : <Gee pose="loading" size={pixelSize * 1.4} play={Infinity} style={{ margin: pixelSize * 0.25 }} off={loaderSvg} />;
+
   const content = (
     <Box
       sx={{
@@ -264,7 +268,7 @@ export const GearGridLoader: React.FC<GearGridLoaderProps> = ({
         ...sx,
       }}
     >
-      {loaderSvg}
+      {picture}
 
       {label && (
         <Box sx={{ textAlign: "center" }}>

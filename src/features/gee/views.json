@@ -1,0 +1,13 @@
+{
+  "rest": {"mode": "rest", "at": 4.1, "view": [-160, -165, 392, 350]},
+  "happy": {"mode": "back", "at": 3.1, "view": [-160, -165, 325, 350]},
+  "out": {"mode": "out", "at": 2.2, "view": [-160, -165, 384, 350]},
+  "back": {"mode": "back", "at": 1.0, "view": [-245, -165, 410, 350]},
+  "late": {"mode": "late", "at": 6.3, "view": [-206, -190, 424, 375]},
+  "paid": {"mode": "paid", "at": 1.95, "view": [-160, -165, 335, 350]},
+  "repair": {"mode": "repair", "at": 2.3, "view": [-160, -165, 335, 350]},
+  "missing": {"mode": "missing", "at": 1.5, "view": [-160, -165, 335, 350]},
+  "calling": {"mode": "calling", "at": 0.3, "view": [-215, -165, 430, 350]},
+  "asleep": {"mode": "asleep", "at": 5.4, "view": [-165, -195, 335, 380]},
+  "loading": {"mode": "loading", "at": 0.9, "view": [-215, -205, 430, 430]}
+}

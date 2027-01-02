@@ -1,6 +1,8 @@
 import { FeatureGate, usePlanChecker } from "@/features/plan/usePlan";
 import { useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { Box, ButtonBase, Snackbar, Alert, IconButton, Typography, useMediaQuery } from "@mui/material";
+import { Gee, type Pose } from "@/features/gee/Gee";
+import { useGeeOn } from "@/features/gee/useGee";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -149,7 +151,9 @@ export default function InvoicesRoute() {
     open: false,
     message: "",
     severity: "error" as "error" | "success" | "warning",
+    gee: undefined as Pose | undefined,
   });
+  const geeOn = useGeeOn();
   const [isClearCartOpen, setIsClearCartOpen] = useState(false);
   const [isConfirmDispatchOpen, setIsConfirmDispatchOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -213,8 +217,8 @@ export default function InvoicesRoute() {
   };
 
   // ── Helpers ───────────────────────────────────────────────────────────────────
-  const showToast = useCallback((message: string, severity: "error" | "success" | "warning" = "error") => {
-    setToast({ open: true, message, severity });
+  const showToast = useCallback((message: string, severity: "error" | "success" | "warning" = "error", gee?: Pose) => {
+    setToast({ open: true, message, severity, gee });
   }, []);
 
   // The lines of a bill as the receipt wants them, before the server's own copy comes back.
@@ -866,7 +870,8 @@ export default function InvoicesRoute() {
         <Alert
           severity={toast.severity}
           variant="filled"
-          sx={{ width: "100%", fontWeight: 700, boxShadow: 4, borderRadius: 2 }}
+          icon={toast.gee && geeOn ? <Gee key={toast.gee} pose={toast.gee} size={40} play={4} /> : undefined}
+          sx={{ width: "100%", fontWeight: 700, boxShadow: 4, borderRadius: 2, ...(toast.gee && { alignItems: "center" }) }}
         >
           {toast.message}
         </Alert>

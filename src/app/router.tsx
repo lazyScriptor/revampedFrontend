@@ -13,6 +13,7 @@ import { FeatureGate } from "@/features/plan/usePlan";
 import { LockedRoute } from "@/features/locked/LockedRoute";
 import { useSuperAdminStore } from "@/stores/useSuperAdminStore";
 import { PageSkeleton } from "@/components/ui/loading";
+import { Gee } from "@/features/gee/Gee";
 
 // Critical counter pages arrive with the first download so they open instantly. Every other page
 // loads in the background right after sign-in (see app/lazyPages.ts).
@@ -583,6 +584,7 @@ const routeTree = rootRoute.addChildren([
 // --- 4. Global 404 Component ---
 const NotFoundComponent = () => { const { t } = useTranslation(); return (
   <div className="flex flex-col items-center justify-center min-h-screen bg-slate-900 text-slate-300">
+    <Gee pose="missing" size={150} play={12} style={{ marginBottom: 16 }} />
     <h1 className="text-6xl font-bold text-white mb-4">404</h1>
     <p className="text-xl mb-8">{t("app.router.oopsWeCouldnTFind")}</p>
     <button

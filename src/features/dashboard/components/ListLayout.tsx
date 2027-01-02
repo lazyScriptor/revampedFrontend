@@ -1,3 +1,4 @@
+import { Gee, type Pose } from "@/features/gee/Gee";
 import type { ReactNode } from "react";
 import { Box, Typography } from "@mui/material";
 
@@ -13,10 +14,10 @@ export function ListLayout({ top, footer, big, children }: { top?: ReactNode; fo
 }
 
 /** A tick is passed only when there is truly nothing, not when a filter hides it. */
-export function Nothing({ icon, words }: { icon?: ReactNode; words: string }) {
+export function Nothing({ icon, gee, words }: { icon?: ReactNode; gee?: Pose; words: string }) {
   return (
     <Box sx={{ height: "100%", minHeight: 96, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "6px", textAlign: "center", color: "var(--gg-good, #047857)" }}>
-      {icon}
+      {gee ? <Gee pose={gee} size={64} off={icon} /> : icon}
       <Typography sx={{ fontWeight: 800, fontSize: 14, color: "text.primary" }}>{words}</Typography>
     </Box>
   );

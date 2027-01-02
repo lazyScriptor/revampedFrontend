@@ -26,6 +26,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import type { Pose } from "@/features/gee/Gee";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 
 import { Can } from "@/components/auth/Can";
@@ -78,7 +79,7 @@ type PayMode = "collect" | "refund";
 
 interface ManageFinancialPanelProps {
   invoice: any;
-  showToast: (message: string, severity?: "error" | "success" | "warning") => void;
+  showToast: (message: string, severity?: "error" | "success" | "warning", gee?: Pose) => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   onInvoiceDeleted?: () => void;
@@ -271,6 +272,7 @@ export function ManageFinancialPanel({
           showToast(
             mode === "refund" ? t("invoices.ManageInvoiceViews.refundIssued") : t("invoices.ManageInvoiceViews.paymentRecorded"),
             "success",
+            mode === "refund" ? undefined : "paid",
           );
           setAmount("");
           setPaymentDate(todayStr);
