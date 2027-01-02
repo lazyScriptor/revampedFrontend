@@ -23,6 +23,7 @@ vi.mock("@/features/profile/hooks/useMe", () => ({
 vi.mock("@/features/plan/usePlan", async () => {
   const React = await import("react");
   return {
+    useFeature: () => true,
     usePlanChecker: () => {
       React.useRef(null);
       return () => true;
