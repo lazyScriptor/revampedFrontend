@@ -94,7 +94,7 @@ export default function CallTodayPage() {
           <Box key={g.key} component="section" data-testid={`call-group-${g.key}`} sx={{ bgcolor: "background.paper", border: "1px solid", borderColor: "divider", borderRadius: "16px", overflow: "hidden" }}>
             <Box sx={{ p: "12px 16px", position: "relative", ...g.tone, ...NUM }}>
               {i === 0 && g.key !== "paying" && <Gee pose="late" size={62} play={8} style={{ position: "absolute", right: 30, top: 3 }} />}
-              <Typography component="h2" sx={{ fontSize: 18, fontWeight: 800 }}>{t(`callToday.step${g.text}`, { days: g.days })} · {g.rows.length}</Typography>
+              <Typography component="h2" sx={{ fontSize: 18, fontWeight: 800, pr: i === 0 ? "96px" : 0 }}>{t(`callToday.step${g.text}`, { days: g.days })} · {g.rows.length}</Typography>
               <Typography sx={{ fontSize: 15, fontWeight: 600, pr: i === 0 ? "96px" : 0 }}>{t(`callToday.step${g.text}Do`)}</Typography>
             </Box>
             <Box sx={{ px: "16px", "& > :first-of-type": { borderTop: 0 } }}>
