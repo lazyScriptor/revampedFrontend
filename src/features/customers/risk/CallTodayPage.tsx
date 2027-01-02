@@ -38,8 +38,10 @@ function Person({ row, onBill }: { row: CallTodayRow; onBill: (id: number) => vo
           </ButtonBase>
         ))}
       </Box>
-      <RowCallControls customerId={row.customer_id} customerName={row.name} phone={row.phone} invoiceIds={row.bills.map((b) => b.invoice_id)} lastCall={row.last_call} compact={false} />
-      <PayInPartsButton customerId={row.customer_id} name={row.name} owes={row.owes} bills={row.bills} plan={row.plan} />
+      <Box sx={{ display: "flex", flexDirection: "column", alignItems: { xs: "flex-start", md: "flex-end" }, gap: "8px" }}>
+        <RowCallControls customerId={row.customer_id} customerName={row.name} phone={row.phone} invoiceIds={row.bills.map((b) => b.invoice_id)} lastCall={row.last_call} compact={false} />
+        <PayInPartsButton customerId={row.customer_id} name={row.name} owes={row.owes} bills={row.bills} plan={row.plan} />
+      </Box>
     </Box>
   );
 }
