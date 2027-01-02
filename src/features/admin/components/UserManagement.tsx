@@ -216,21 +216,18 @@ export default function UserManagement() {
 
   const handleRemovePermanently = async (id: number, username: string) => {
     const confirmed = await confirm({
-      title: t("admin.UserManagement.removePermanently", { defaultValue: "Remove user permanently" }),
-      message: t("admin.UserManagement.removePermanentlyMessage", {
-        username,
-        defaultValue: `Permanently remove "${username}"? This frees the login and cannot be undone. Users with invoice history stay on record as inactive.`,
-      }),
-      confirmLabel: t("common.delete", { defaultValue: "Delete" }),
+      title: t("admin.UserManagement.removePermanently"),
+      message: t("admin.UserManagement.removePermanentlyMessage", { username }),
+      confirmLabel: t("common.delete"),
       severity: "error",
     });
     if (!confirmed) return;
     try {
       const res: any = await userApi.permanentlyDeleteUser(id);
-      showSuccess(res?.message || `${username} removed.`);
+      showSuccess(t(res?.data?.archived ? "admin.UserManagement.keptOnRecord" : "admin.UserManagement.removedPermanently", { username }));
       fetchUsers();
     } catch (error: any) {
-      showError(error.message || "Failed to remove user.");
+      showError(error.message || t("admin.UserManagement.removeFailed"));
     }
   };
 
@@ -516,7 +513,7 @@ export default function UserManagement() {
               </Tooltip>
             )}
             {!params.row.is_active && (
-              <Tooltip title={t("admin.UserManagement.removePermanently", { defaultValue: "Remove user permanently" })}>
+              <Tooltip title={t("admin.UserManagement.removePermanently")}>
                 <IconButton
                   size="small"
                   aria-label={`Remove ${params.row.username} permanently`}

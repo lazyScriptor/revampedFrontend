@@ -2455,6 +2455,11 @@
             "editUser": "Edit User"
         },
         "UserManagement": {
+            "removePermanently": "Remove this person for good",
+            "removePermanentlyMessage": "\"{{username}}\" can no longer sign in, and this can't be undone. Anyone with old bills stays on record as inactive.",
+            "removedPermanently": "{{username}} is removed.",
+            "keptOnRecord": "{{username}} can no longer sign in. The name stays on the old bills.",
+            "removeFailed": "Could not remove this person.",
             "deactivateUser": "Deactivate User",
             "bulkAssign": "Bulk assign ({{selectedRowIdsCount}})",
             "of": "{{filteredRowsCount}} of {{usersCount}}",

@@ -5,7 +5,7 @@
       "src/features/customers/risk"
     ],
     "pictures": "nb",
-    "seen": "8959dfa3922a378b"
+    "seen": "6fff955625366678"
   },
   "bills": {
     "code": [
@@ -14,14 +14,14 @@
       "src/features/invoices/components/ReturnSettlementDialog.tsx"
     ],
     "pictures": "bl",
-    "seen": "7d63e0c5e67a8fc9"
+    "seen": "93517387209f58a7"
   },
   "settle": {
     "code": [
       "src/features/settlement/components"
     ],
     "pictures": "st",
-    "seen": "25eefe8d0c039edf"
+    "seen": "04b2165628a28876"
   },
   "customers": {
     "code": [
@@ -40,7 +40,7 @@
       "src/features/collections/components/RowCallControls.tsx"
     ],
     "pictures": "ca pp",
-    "seen": "093d732e58bfea0c"
+    "seen": "11b51dbfbf0e7774"
   },
   "messages": {
     "code": [
@@ -58,7 +58,7 @@
       "src/features/equipment/form"
     ],
     "pictures": "ma",
-    "seen": "a90ddf5758a0eb26"
+    "seen": "21a81bc3091df0b1"
   },
   "repairs": {
     "code": [
@@ -89,7 +89,7 @@
       "src/features/dashboard/widgets/OpenMoneyWidget.tsx"
     ],
     "pictures": "dc",
-    "seen": "120be23d3511def9"
+    "seen": "003ab5e5c4e73285"
   },
   "home": {
     "code": [
@@ -99,7 +99,7 @@
       "src/features/dashboard/components"
     ],
     "pictures": "ho",
-    "seen": "e6b37e576e004460"
+    "seen": "a3a5d62218ac629a"
   },
   "start": {
     "code": [
@@ -109,7 +109,7 @@
       "src/features/invoices/billPrint"
     ],
     "pictures": "ss",
-    "seen": "b1def43ac7ca17b5"
+    "seen": "7c1c657920a7c3e5"
   },
   "team": {
     "code": [
@@ -125,6 +125,6 @@
       "src/features/activity/pages"
     ],
     "pictures": "ru",
-    "seen": "5cee9a34f958d87e"
+    "seen": "4ee2aee004d96b45"
   }
 }

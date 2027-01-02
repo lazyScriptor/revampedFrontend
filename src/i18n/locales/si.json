@@ -2455,6 +2455,11 @@
             "editUser": "පරිශීලකයා සංස්කරණය"
         },
         "UserManagement": {
+            "removePermanently": "මේ කෙනාව සදහටම අයින් කරන්න",
+            "removePermanentlyMessage": "\"{{username}}\" ට ආයෙත් පිවිසෙන්න බැහැ. මේක ආපහු හරවන්නත් බැහැ. පරණ බිල් තියෙන කෙනෙක් නම්, අක්‍රීය කෙනෙක් විදිහට ලැයිස්තුවේ ඉන්නවා.",
+            "removedPermanently": "{{username}} අයින් කළා.",
+            "keptOnRecord": "{{username}} ට ආයෙත් පිවිසෙන්න බැහැ. නම පරණ බිල් වල ඉතුරු වෙනවා.",
+            "removeFailed": "මේ කෙනාව අයින් කරන්න බැරි වුණා.",
             "deactivateUser": "පරිශීලකයා අක්‍රීය කරන්න",
             "bulkAssign": "සමූහ පැවරීම ({{selectedRowIdsCount}})",
             "of": "{{usersCount}}න් {{filteredRowsCount}}ක්",

@@ -32,6 +32,31 @@ const plan = (group, state) => ({
 
 export const PICTURES = {
   // ── New bill ── the card that says if this person may get a bill
+  // Nimal's bill from the lesson's story: a mixer and four scaffold frames for Rs. 9,000. Needs him and both
+  // machines in the shop (mixer 5,000, frame 1,000, for 1 day). It makes a real bill there.
+  "nb-after": {
+    at: "/invoices?mode=dispatch", size: [1360, 900],
+    before: async ({ page, press, type, wait, get }) => {
+      await type({ css: "main input" }, ["නිමල්", "Nimal"]);
+      await wait(1400);
+      await press({ text: ["නිමල් පෙරේරා", "Nimal Perera"], in: "main" });
+      await wait(1500);
+      for (const name of ["Concrete Mixer 1/2", "Scaffold Frame"]) {
+        await type({ key: "invoices.PosLedgerPanel.addEquipmentByNameOr", in: "main" }, name);
+        await wait(1500);
+        await press({ key: "common.add", in: "main" });
+      }
+      for (let i = 0; i < 3; i++) await press({ css: "[data-testid=rental-line] button[aria-label$='+']", in: "main", nth: 1 });
+      for (let i = 0; i < 2; i++) await press({ key: "invoices.newBill.addReturnDate", in: "main" });
+      await press({ css: "[data-testid=give-button]" });
+      await press({ key: "invoices.newBill.give", in: "dialog" });
+      await get({ css: "[data-testid=gee-out] svg" });
+      // Gee has just handed his piece over.
+      await wait(900);
+    },
+    area: { css: "[role=dialog]" },
+    marks: [{ key: "invoices.billPrint.sign", in: "dialog" }, { key: "invoices.billWindow.printBill", in: "dialog" }, { key: "invoices.newBill.next", in: "dialog" }],
+  },
   "risk-yellow": card(["ලලිත්", "Lalith"]),
   "risk-red": card(["රුවන්", "Ruwan"]),
   // ── Customers ──
