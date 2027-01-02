@@ -71,6 +71,21 @@ it.each([[8, "morning", "Good morning."], [13, "afternoon", "Good afternoon."], 
   expect(screen.getByText(words)).toBeTruthy();
 });
 
+it("Gee shuts his eyes for the password, and opens them when it was wrong", async () => {
+  const { Gee } = await import("@/features/gee/mascot.js");
+  const made: InstanceType<typeof Gee>[] = [];
+  const start = vi.spyOn(Gee.prototype, "start").mockImplementation(function (this: InstanceType<typeof Gee>) { made.push(this); return this; });
+  loginUser.mockRejectedValue(new Error("Incorrect"));
+  open();
+  await waitFor(() => expect(made.length).toBeGreaterThan(0));
+  fireEvent.focus(screen.getByLabelText("Password"));
+  await waitFor(() => expect(made[0].shut).toBe(true));
+  fill("kamal", "wrong-pass");
+  await screen.findByRole("alert");
+  expect(made[0].shut).toBe(false);
+  start.mockRestore();
+});
+
 it("leads to the console and to a new password", () => {
   open();
   expect(screen.getByRole("link", { name: "Super admin console" }).getAttribute("href")).toBe("/super-admin/login");

@@ -92,7 +92,7 @@ export default function LoginRoute() {
           </div>
           <div className="door-scene" aria-hidden="true">
             <div className="door-gee">
-              <GeeWatching size="100%" mode={login.isPending ? "loading" : login.isError ? "missing" : "rest"} look={look} shut={at === "password" && !showPassword && !login.isPending} />
+              <GeeWatching size="100%" mode={login.isPending ? "loading" : login.isError ? "missing" : "rest"} look={look} shut={at === "password" && !showPassword && !login.isPending && !login.isError} />
             </div>
             <div className="door-tools">
               {WALL.map((tool) => <div key={tool.name}><Tool {...tool} /></div>)}
